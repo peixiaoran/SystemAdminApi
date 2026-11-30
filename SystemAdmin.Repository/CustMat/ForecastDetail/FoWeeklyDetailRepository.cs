@@ -76,15 +76,16 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         }
 
         /// <summary>
-        /// 查询指定开始时间对应的预测版本（无论是否存在，不存在时返回null）
+        /// 查询指定开始时间之前最近的一个预测版本（即上个版本，不存在时返回null）
         /// </summary>
         /// <param name="startDate"></param>
         /// <returns></returns>
-        public async Task<ForecastVersionEntity?> GetVersionByStartDate(DateTime startDate)
+        public async Task<ForecastVersionEntity?> GetPreviousVersion(DateTime startDate)
         {
             return await _db.Queryable<ForecastVersionEntity>()
                             .With(SqlWith.NoLock)
-                            .Where(version => version.StartDate == startDate)
+                            .Where(version => version.StartDate < startDate)
+                            .OrderByDescending(version => version.StartDate)
                             .FirstAsync();
         }
 

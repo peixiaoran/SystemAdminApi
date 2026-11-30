@@ -30,13 +30,12 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         private readonly SysUserOperateService _sysUserOperateService;
         private readonly LocalizationService _localization;
         private readonly HybridCache _cache;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly string _this = "SystemBasicMgmt.SystemAuth.Passkey";
         private const string UserOperateKey = "SystemBasicMgmt.SystemAuth.SysUserOperate";
         public const int MaxPasskeysPerUser = 10;
         private const int MaxDeviceNameLength = 100;
 
-        public PasskeyService(ILogger<PasskeyService> logger, CurrentUser loginuser, SqlSugarScope db, IFido2 fido2, IOptions<PasskeyOptions> options, PasskeyRepository passkeyRepo, SysUserOperateRepository sysUserOperateRepo, SysUserOperateService sysUserOperateService, LocalizationService localization, HybridCache cache, IHttpContextAccessor httpContextAccessor)
+        public PasskeyService(ILogger<PasskeyService> logger, CurrentUser loginuser, SqlSugarScope db, IFido2 fido2, IOptions<PasskeyOptions> options, PasskeyRepository passkeyRepo, SysUserOperateRepository sysUserOperateRepo, SysUserOperateService sysUserOperateService, LocalizationService localization, HybridCache cache)
         {
             _logger = logger;
             _loginuser = loginuser;
@@ -48,7 +47,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
             _sysUserOperateService = sysUserOperateService;
             _localization = localization;
             _cache = cache;
-            _httpContextAccessor = httpContextAccessor;
         }
 
         /// <summary>

@@ -232,7 +232,7 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         }
 
         /// <summary>
-        /// 按料号填充本周/上周合计及环比变化百分比
+        /// 按料号填充本版本/上个版本合计及环比变化百分比
         /// </summary>
         /// <param name="version"></param>
         /// <param name="periods"></param>
@@ -247,7 +247,8 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
                 row.CurrentTotal = row.Quantities.Values.Sum();
             }
 
-            var previousVersion = await _foWeeklyDetailRepo.GetVersionByStartDate(version.StartDate.AddDays(-7));
+            // 与上个版本（开始时间早于当前版本的最近一个版本）对比，而不是固定取上一周
+            var previousVersion = await _foWeeklyDetailRepo.GetPreviousVersion(version.StartDate);
             var previousDetails = previousVersion == null
                 ? []
                 : await _foWeeklyDetailRepo.GetForecastWeeklyDetails(previousVersion.VersionId, [.. rows.Select(row => row.PartNumber)]);
