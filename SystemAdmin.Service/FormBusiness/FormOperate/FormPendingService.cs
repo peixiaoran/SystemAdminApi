@@ -1,5 +1,6 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SqlSugar;
+using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
@@ -125,10 +126,10 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
-                var isCan = await _formChecker.CanVoided(long.Parse(formId));
-                if (!isCan)
+                FormActionDeniedReason denied = await _formChecker.CheckVoided(long.Parse(formId));
+                if (denied != FormActionDeniedReason.None)
                 {
-                    return Result<int>.Ok(500, _localization.ReturnMsg($"{_this}NotCanVoided"));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
                 }
 
                 await _db.BeginTranAsync();

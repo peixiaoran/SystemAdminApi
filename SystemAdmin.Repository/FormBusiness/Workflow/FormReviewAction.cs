@@ -1079,8 +1079,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     AppointmentType = appointmentCode,
                     OriginalUserId = appoint.ReviewUserId,
                     OperationUserId = reviewUserId,
-                    ReviewDateTime = DateTime.Now,
-                    RecordStatus = 1
+                    ReviewDateTime = DateTime.Now
                 };
             }).ToList();
 

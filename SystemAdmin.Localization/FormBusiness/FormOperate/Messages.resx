@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -117,11 +117,32 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="FormPedingNotCanWithdraw" xml:space="preserve">
+  <data name="FormPendingNotCanWithdraw" xml:space="preserve">
     <value>只有待送审或审批中的表单才可以撤回，请确认表单当前状态</value>
   </data>
-  <data name="FormPendingNotVoided" xml:space="preserve">
+  <data name="FormPendingNotCanVoided" xml:space="preserve">
     <value>只有待送审阶段的表单才可以作废，请确认表单当前状态</value>
+  </data>
+  <data name="FormPendingWithdrawNotOwner" xml:space="preserve">
+    <value>只能撤回本人提交的单据</value>
+  </data>
+  <data name="FormPendingWithdrawNotFound" xml:space="preserve">
+    <value>表单不存在或已被删除</value>
+  </data>
+  <data name="FormPendingVoidedNotOwner" xml:space="preserve">
+    <value>只能作废本人提交的单据</value>
+  </data>
+  <data name="FormPendingVoidedNotFound" xml:space="preserve">
+    <value>表单不存在或已被删除</value>
+  </data>
+  <data name="FormPendingVoidedDeleteNotOwner" xml:space="preserve">
+    <value>只能删除本人作废的单据</value>
+  </data>
+  <data name="FormPendingVoidedDeleteNotVoided" xml:space="preserve">
+    <value>只能删除已作废的单据</value>
+  </data>
+  <data name="FormPendingVoidedDeleteNotFound" xml:space="preserve">
+    <value>表单不存在或已被删除</value>
   </data>
   <data name="FormPendingVoidedFailed" xml:space="preserve">
     <value>表单作废失败</value>

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.CommonSetup.Security;
@@ -112,16 +112,16 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
-                var isCan = await _formChecker.CanWithdraw(long.Parse(formId));
-                if (!isCan)
+                FormActionDeniedReason denied = await _formChecker.CheckWithdraw(long.Parse(formId));
+                if (denied != FormActionDeniedReason.None)
                 {
-                    return Result<int>.Ok(400, _localization.ReturnMsg($"{_this}NotCanWithdraw"));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Withdraw(denied)}"));
                 }
 
                 await _db.BeginTranAsync();
 
                 var stepInfo = await _applyHistoryRepo.GetStartStepInfo(long.Parse(formId));
-                var pendingCount = await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId), _loginuser.UserId);
+                await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId), _loginuser.UserId);
                 var withCount = await _applyHistoryRepo.WithdrawForm(long.Parse(formId), stepInfo.StepId, _loginuser.UserId);
 
                 var selfAppointments = await _formReviewAction.GetStepReviewUser(long.Parse(formId), stepInfo, _loginuser.UserId);
@@ -148,10 +148,10 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
-                var isCan = await _formChecker.CanVoided(long.Parse(formId));
-                if (!isCan)
+                FormActionDeniedReason denied = await _formChecker.CheckVoided(long.Parse(formId));
+                if (denied != FormActionDeniedReason.None)
                 {
-                    return Result<int>.Ok(500, _localization.ReturnMsg($"{_this}NotCanVoided"));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
                 }
 
                 await _db.BeginTranAsync();

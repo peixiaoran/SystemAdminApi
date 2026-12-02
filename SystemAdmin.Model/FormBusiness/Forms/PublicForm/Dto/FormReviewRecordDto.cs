@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using SystemAdmin.Model.ModelHelper.ModelConverter;
 
 namespace SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto
@@ -79,5 +79,10 @@ namespace SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto
         /// 审批时间
         /// </summary>
         public DateTime ReviewDateTime { get; set; }
+
+        /// <summary>
+        /// 是否有效（撤回之前的历史记录为 false，仍返回给前端展示，由前端置灰）
+        /// </summary>
+        public bool IsValid { get; set; } = true;
     }
 }

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -146,6 +146,9 @@
   </data>
   <data name="NotCanReview" xml:space="preserve">
     <value>You do not have permission to approve this form</value>
+  </data>
+  <data name="NotCanReviewClosed" xml:space="preserve">
+    <value>The form has been voided or approved and can no longer be approved</value>
   </data>
   <data name="NotCanVoided" xml:space="preserve">
     <value>You do not have permission to void this form</value>

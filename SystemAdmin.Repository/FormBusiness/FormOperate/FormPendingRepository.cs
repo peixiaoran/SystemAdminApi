@@ -1,4 +1,4 @@
-﻿using SqlSugar;
+using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
@@ -219,16 +219,26 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <param name="formId"></param>
         /// <param name="loginUserId"></param>
         /// <returns></returns>
-        public Task<int> VoidedForm(long formId, long loginUserId)
+        public async Task<int> VoidedForm(long formId, long loginUserId)
         {
-            return _db.Updateable<FormInstanceEntity>()
-                      .SetColumns(instance => new FormInstanceEntity
-                      {
-                          FormStatus = FormStatus.Voided.ToEnumString(),
-                          ModifiedBy = loginUserId,
-                          ModifiedDate = DateTime.Now,
-                      }).Where(instance => instance.FormId == formId)
-                      .ExecuteCommandAsync();
+            int count = await _db.Updateable<FormInstanceEntity>()
+                                 .SetColumns(instance => new FormInstanceEntity
+                                 {
+                                     FormStatus = FormStatus.Voided.ToEnumString(),
+                                     ModifiedBy = loginUserId,
+                                     ModifiedDate = DateTime.Now,
+                                 }).Where(instance => instance.FormId == formId)
+                                 .ExecuteCommandAsync();
+
+            // 作废后清空待签：否则残留的待审批人仍能签核，把单据从已作废改回审批中
+            if (count >= 1)
+            {
+                await _db.Deleteable<PendingReviewEntity>()
+                         .Where(pending => pending.FormId == formId)
+                         .ExecuteCommandAsync();
+            }
+
+            return count;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using SqlSugar;
+using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
@@ -331,7 +331,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         }
 
         /// <summary>
-        /// 表单撤回
+        /// 表单撤回：重置待审批人为申请人（历史记录以撤回记录为分界，无需标记作废）
         /// </summary>
         public async Task<int> WithdrawPendingSubmit(long formId, long loginUserId)
         {
@@ -351,20 +351,13 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                      .Where(pending => pending.FormId == formId)
                      .ExecuteCommandAsync();
 
-            await _db.Insertable(new PendingReviewEntity
+            return await _db.Insertable(new PendingReviewEntity
             {
                 FormId = formId,
                 StepId = startStepId,
                 AppointmentType = AppointmentType.Actual.ToEnumString(),
                 ReviewUserId = loginUserId
             }).ExecuteCommandAsync();
-
-            return await _db.Updateable<FormReviewRecordEntity>()
-                            .SetColumns(record => new FormReviewRecordEntity
-                            {
-                                RecordStatus = 0
-                            }).Where(instance => instance.FormId == formId)
-                            .ExecuteCommandAsync();
         }
 
         /// <summary>
@@ -433,8 +426,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                         AppointmentType = appointmentCode,
                         OriginalUserId = appoint.ReviewUserId,
                         OperationUserId = reviewUserId,
-                        ReviewDateTime = DateTime.Now,
-                        RecordStatus = 1
+                        ReviewDateTime = DateTime.Now
                     };
                 }).ToList();
                 return await _db.Insertable(records).ExecuteCommandAsync();
@@ -460,16 +452,26 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单作废
         /// </summary>
-        public Task<int> VoidedForm(long formId, long loginUserId)
+        public async Task<int> VoidedForm(long formId, long loginUserId)
         {
-            return _db.Updateable<FormInstanceEntity>()
-                      .SetColumns(instance => new FormInstanceEntity
-                      {
-                          FormStatus = FormStatus.Voided.ToEnumString(),
-                          ModifiedBy = loginUserId,
-                          ModifiedDate = DateTime.Now,
-                      }).Where(instance => instance.FormId == formId)
-                      .ExecuteCommandAsync();
+            int count = await _db.Updateable<FormInstanceEntity>()
+                                 .SetColumns(instance => new FormInstanceEntity
+                                 {
+                                     FormStatus = FormStatus.Voided.ToEnumString(),
+                                     ModifiedBy = loginUserId,
+                                     ModifiedDate = DateTime.Now,
+                                 }).Where(instance => instance.FormId == formId)
+                                 .ExecuteCommandAsync();
+
+            // 作废后清空待签：否则残留的待审批人仍能签核，把单据从已作废改回审批中
+            if (count >= 1)
+            {
+                await _db.Deleteable<PendingReviewEntity>()
+                         .Where(pending => pending.FormId == formId)
+                         .ExecuteCommandAsync();
+            }
+
+            return count;
         }
     }
 }

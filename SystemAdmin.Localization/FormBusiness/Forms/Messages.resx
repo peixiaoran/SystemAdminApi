@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -146,6 +146,9 @@
   </data>
   <data name="NotCanReview" xml:space="preserve">
     <value>您无权限审批此表单</value>
+  </data>
+  <data name="NotCanReviewClosed" xml:space="preserve">
+    <value>单据已作废或已批准，无法继续审批</value>
   </data>
   <data name="NotCanVoided" xml:space="preserve">
     <value>您无权限作废此表单</value>

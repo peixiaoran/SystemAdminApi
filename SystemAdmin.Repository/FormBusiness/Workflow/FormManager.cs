@@ -1,4 +1,4 @@
-﻿using Mapster;
+using Mapster;
 using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
@@ -631,7 +631,16 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                         ReviewDateTime = record.ReviewDateTime,
                                     }).ToListAsync();
 
-            return list.Adapt<List<FormReviewRecordDto>>();
+            var records = list.Adapt<List<FormReviewRecordDto>>();
+
+            // 撤回前的记录属于上一轮，标记为无效（仍全部返回，由前端置灰）
+            DateTime? roundStart = ReviewRound.Start(records.Select(record => (record.ReviewResult, record.ReviewDateTime)));
+            foreach (var record in records)
+            {
+                record.IsValid = ReviewRound.IsEffective(record.ReviewDateTime, roundStart);
+            }
+
+            return records;
         }
 
         /// <summary>

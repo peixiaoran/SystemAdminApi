@@ -1,9 +1,11 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SqlSugar;
+using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
 using SystemAdmin.Repository.FormBusiness.FormOperate;
+using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.FormOperate
 {
@@ -12,13 +14,18 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         private readonly CurrentUser _loginuser;
         private readonly ILogger<VoidedFormService> _logger;
         private readonly VoidedFormRepository _voidedFormRepo;
+        private readonly FormPermissionChecker _formChecker;
+        private readonly LocalizationService _localization;
         private readonly SqlSugarScope _db;
+        private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public VoidedFormService(CurrentUser loginuser, ILogger<VoidedFormService> logger, VoidedFormRepository voidedFormRepo, SqlSugarScope db)
+        public VoidedFormService(CurrentUser loginuser, ILogger<VoidedFormService> logger, VoidedFormRepository voidedFormRepo, FormPermissionChecker formChecker, LocalizationService localization, SqlSugarScope db)
         {
             _loginuser = loginuser;
             _logger = logger;
             _voidedFormRepo = voidedFormRepo;
+            _formChecker = formChecker;
+            _localization = localization;
             _db = db;
         }
 
@@ -84,6 +91,13 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
+                // 只能删除本人提交、且已作废的单据
+                FormActionDeniedReason denied = await _formChecker.CheckDeleteVoided(long.Parse(formId));
+                if (denied != FormActionDeniedReason.None)
+                {
+                    return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.DeleteVoided(denied)}"));
+                }
+
                 await _db.BeginTranAsync();
                 await _voidedFormRepo.DeleteForm(long.Parse(formId));
                 await _db.CommitTranAsync();

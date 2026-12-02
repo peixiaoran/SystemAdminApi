@@ -49,13 +49,18 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                          .OrderBy(record => record.ReviewDateTime)
                                          .ToListAsync();
 
-            FillUserReviewResult(formDetail.CurrentStepId, context.RuleStepSortMap, stepReviewList, reviewRecords);
+            // 撤回前的记录属于上一轮、已作废，只认本轮记录
+            DateTime? roundStart = ReviewRound.Start(reviewRecords.Select(record => (record.ReviewResult, record.ReviewDateTime)));
+            var effectiveRecords = reviewRecords.Where(record => ReviewRound.IsEffective(record.ReviewDateTime, roundStart)).ToList();
+
+            FillUserReviewResult(formDetail.CurrentStepId, context.RuleStepSortMap, stepReviewList, effectiveRecords);
 
             return new FormReview
             {
                 FormId = formId,
                 StepReviewList = stepReviewList,
-                RejectCount = reviewRecords.Count(record => record.ReviewResult == ReviewResult.Reject.ToEnumString()),
+                // 驳回次数：撤回不算驳回，作废的历史记录不计入
+                RejectCount = effectiveRecords.Count(record => record.ReviewResult == ReviewResult.Reject.ToEnumString()),
             };
         }
 
@@ -883,17 +888,15 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 按审批记录填充各步骤人员的审批状态（纯内存计算）
         /// </summary>
-        private static void FillUserReviewResult(long? currentStepId, Dictionary<long, int> stepOrderMap, List<StepReview> reviewFlow, List<FormReviewRecordEntity> reviewRecords)
+        private static void FillUserReviewResult(long? currentStepId, Dictionary<long, int> stepOrderMap, List<StepReview> reviewFlow, List<FormReviewRecordEntity> effectiveRecords)
         {
-            // 只认有效记录：驳回按时间倒序，核准按步骤分组
-            var validRecords = reviewRecords.Where(record => record.RecordStatus == 1).ToList();
-
-            var rejectRecords = validRecords
+            // 传入的已排除撤回前作废记录：驳回按时间倒序，核准按步骤分组
+            var rejectRecords = effectiveRecords
                                 .Where(record => record.ReviewResult == ReviewResult.Reject.ToEnumString())
                                 .OrderByDescending(record => record.ReviewDateTime)
                                 .ToList();
 
-            var approvesByStep = validRecords
+            var approvesByStep = effectiveRecords
                                  .Where(record => record.ReviewResult == ReviewResult.Approve.ToEnumString())
                                  .ToLookup(record => record.StepId);
 

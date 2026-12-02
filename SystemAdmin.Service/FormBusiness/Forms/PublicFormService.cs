@@ -1,4 +1,4 @@
-﻿using Mapster;
+using Mapster;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -43,7 +43,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms";
         private const string WorkflowLocalizationPrefix = "FormBusiness.Workflow";
-        private readonly string _formLocalizationPrefix = "Form";
 
         public PublicFormService(CurrentUser loginuser, ILogger<PublicFormService> logger, SqlSugarScope db, EmailQueue email, IOptions<AppUrlOptions> formNotice, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService, JwtTokenService jwt, FormManager formmanger, FormPermissionChecker formchecker, FormReviewAction formaction, FormReviewFlow formflow, LocalizationService localization)
         {
@@ -455,7 +454,20 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             {
                 if (!await _formchecker.CanReview(formIdValue))
                 {
-                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_formLocalizationPrefix}NotCanReview"));
+                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+                    return;
+                }
+
+                // 已作废 / 已批准的单据一律不再允许签核或驳回，
+                // 防止作废后残留的待签把单据从已作废改回审批中
+                string? currentFormStatus = await _db.Queryable<FormInstanceEntity>()
+                                                     .Where(instance => instance.FormId == formIdValue)
+                                                     .Select(instance => instance.FormStatus)
+                                                     .FirstAsync();
+
+                if (!CanBeReviewed(currentFormStatus))
+                {
+                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
                     return;
                 }
 
@@ -491,6 +503,17 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             await SendReviewNotificationsAsync(formIdValue, operation, originalStepId, rejectStepId);
 
             return reviewResult;
+        }
+
+        /// <summary>
+        /// 单据状态是否允许签核/驳回：待送审（起始步骤提交）、审批中、已驳回（退回后重审）可审；
+        /// 已作废与已批准为终态，不可再动
+        /// </summary>
+        private static bool CanBeReviewed(string? formStatus)
+        {
+            return formStatus == FormStatus.PendingSubmit.ToEnumString()
+                || formStatus == FormStatus.UnderReview.ToEnumString()
+                || formStatus == FormStatus.Rejected.ToEnumString();
         }
 
         #endregion
