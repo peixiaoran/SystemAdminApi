@@ -220,6 +220,10 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
                 if (version == null)
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
 
+                // 只有解锁状态的版本才允许上传周明细（预备/锁定状态均不可改数）
+                if (version.Status != ForecastVersionStatus.Unlock.ToEnumString())
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", version.VersionCode));
+
                 ExcelPackage.License.SetNonCommercialPersonal("Your Name");
 
                 using var stream = file.OpenReadStream();

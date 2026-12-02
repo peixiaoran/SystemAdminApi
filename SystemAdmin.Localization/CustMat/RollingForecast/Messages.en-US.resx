@@ -240,6 +240,9 @@
   <data name="FoWeeklyDetailImport_QtyNotNumeric" xml:space="preserve">
     <value>Row {0}, column {1}: quantity is not a valid number: "{2}"</value>
   </data>
+  <data name="FoWeeklyDetailImport_VersionNotUnlock" xml:space="preserve">
+    <value>Version "{0}" is not unlocked, so the forecast weekly details cannot be uploaded. Please unlock it first.</value>
+  </data>
   <data name="FoWeeklyDetailImport_Success" xml:space="preserve">
     <value>Import completed successfully. {0} rows imported</value>
   </data>
