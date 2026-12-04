@@ -118,10 +118,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="FormPendingNotCanWithdraw" xml:space="preserve">
-    <value>只有待送审或审批中的表单才可以撤回，请确认表单当前状态</value>
+    <value>只有审批中或已驳回（未驳回到申请人）的表单才可以撤回，请确认表单当前状态</value>
   </data>
   <data name="FormPendingNotCanVoided" xml:space="preserve">
-    <value>只有待送审阶段的表单才可以作废，请确认表单当前状态</value>
+    <value>只有待送审或已驳回的表单才可以作废，请确认表单当前状态</value>
   </data>
   <data name="FormPendingWithdrawNotOwner" xml:space="preserve">
     <value>只能撤回本人提交的单据</value>
@@ -191,5 +191,8 @@
   </data>
   <data name="FormPendingExcelApplyUserDeptName" xml:space="preserve">
     <value>申请人部门</value>
+  </data>
+  <data name="FormPendingWithdrawRejectedToStart" xml:space="preserve">
+    <value>已驳回到申请人的表单无需撤回，可直接修改后重新送审或作废</value>
   </data>
 </root>

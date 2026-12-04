@@ -415,7 +415,17 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             ToReviewResult(await ExecuteReviewAsync(
                 rejectForm.FormId,
                 ReviewResult.Reject,
-                () => _formction.FromReject(rejectForm),
+                async () =>
+                {
+                    // 校验驳回步骤
+                    var rejectSteps = await _formflow.GetRejectStepDrop(long.Parse(rejectForm.FormId));
+                    if (!long.TryParse(rejectForm.RejectStepId, out long rejectStepId) || !rejectSteps.Any(step => step.StepId == rejectStepId))
+                    {
+                        return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.RejectStepInvalid"));
+                    }
+
+                    return await _formction.FromReject(rejectForm);
+                },
                 rejectForm.RejectStepId));
 
         /// <summary>
@@ -442,8 +452,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private async Task<Result<bool>> ExecuteReviewAsync(string formId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, string? rejectStepIdText = null)
         {
             long formIdValue = long.Parse(formId);
-            long? rejectStepId = operation == ReviewResult.Reject && !string.IsNullOrEmpty(rejectStepIdText)
-                ? long.Parse(rejectStepIdText)
+            long? rejectStepId = operation == ReviewResult.Reject && long.TryParse(rejectStepIdText, out long parsedRejectStepId)
+                ? parsedRejectStepId
                 : null;
 
             long? originalStepId = null;
@@ -452,6 +462,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             // 事务内：校验 + 业务执行，UseTranAsync 自动提交/回滚
             var tranResult = await _db.Ado.UseTranAsync(async () =>
             {
+                // 先锁单据行
+                var lockedForm = await _formchecker.LockFormAsync(formIdValue);
+
                 if (!await _formchecker.CanReview(formIdValue))
                 {
                     reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
@@ -460,12 +473,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
                 // 已作废 / 已批准的单据一律不再允许签核或驳回，
                 // 防止作废后残留的待签把单据从已作废改回审批中
-                string? currentFormStatus = await _db.Queryable<FormInstanceEntity>()
-                                                     .Where(instance => instance.FormId == formIdValue)
-                                                     .Select(instance => instance.FormStatus)
-                                                     .FirstAsync();
-
-                if (!CanBeReviewed(currentFormStatus))
+                if (!CanBeReviewed(lockedForm?.FormStatus))
                 {
                     reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
                     return;
@@ -473,10 +481,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
                 if (operation == ReviewResult.Approve)
                 {
-                    originalStepId = await _db.Queryable<FormInstanceEntity>()
-                                              .Where(instance => instance.FormId == formIdValue)
-                                              .Select(instance => instance.CurrentStepId)
-                                              .FirstAsync();
+                    originalStepId = lockedForm!.CurrentStepId;
                 }
 
                 reviewResult = await reviewAction();

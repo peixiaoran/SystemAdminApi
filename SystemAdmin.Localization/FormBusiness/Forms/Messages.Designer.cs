@@ -250,6 +250,15 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
         }
         
         /// <summary>
+        ///   查找类似 驳回步骤不在可驳回范围内，请重新选择 的本地化字符串。
+        /// </summary>
+        internal static string RejectStepInvalid {
+            get {
+                return ResourceManager.GetString("RejectStepInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 单据已作废或已批准，无法继续审批 的本地化字符串。
         /// </summary>
         internal static string NotCanReviewClosed {

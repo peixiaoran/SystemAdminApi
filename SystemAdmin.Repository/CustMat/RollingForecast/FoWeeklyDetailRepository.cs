@@ -74,6 +74,20 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         }
 
         /// <summary>
+        /// 加锁读取版本状态（须在事务内调用）
+        /// </summary>
+        /// <param name="versionId"></param>
+        /// <returns></returns>
+        public async Task<string?> LockForecastVersionStatus(long versionId)
+        {
+            return await _db.Queryable<ForecastVersionEntity>()
+                            .With(SqlWith.UpdLock)
+                            .Where(version => version.VersionId == versionId)
+                            .Select(version => version.Status)
+                            .FirstAsync();
+        }
+
+        /// <summary>
         /// 查询指定开始时间之前最近的一个预测版本（上一周版本）
         /// </summary>
         /// <param name="startDate"></param>

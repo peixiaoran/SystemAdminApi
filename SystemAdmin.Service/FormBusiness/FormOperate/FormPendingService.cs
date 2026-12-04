@@ -15,16 +15,18 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         private readonly ILogger<FormPendingService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
+        private readonly FormReviewAction _formReviewAction;
         private readonly FormPendingRepository _formPendingRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public FormPendingService(CurrentUser loginuser, ILogger<FormPendingService> logger, SqlSugarScope db, FormPermissionChecker formChecker,  FormPendingRepository formPendingRepo, LocalizationService localization)
+        public FormPendingService(CurrentUser loginuser, ILogger<FormPendingService> logger, SqlSugarScope db, FormPermissionChecker formChecker, FormReviewAction formReviewAction, FormPendingRepository formPendingRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _logger = logger;
             _db = db;
             _formChecker = formChecker;
+            _formReviewAction = formReviewAction;
             _formPendingRepo = formPendingRepo;
             _localization = localization;
         }
@@ -126,14 +128,16 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
+                await _db.BeginTranAsync();
+
                 FormActionDeniedReason denied = await _formChecker.CheckVoided(long.Parse(formId));
                 if (denied != FormActionDeniedReason.None)
                 {
+                    await _db.RollbackTranAsync();
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
                 }
 
-                await _db.BeginTranAsync();
-                var count = await _formPendingRepo.VoidedForm(long.Parse(formId), _loginuser.UserId);
+                var count = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
                 await _db.CommitTranAsync();
 
                 return count >= 1

@@ -212,33 +212,5 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                                            : agentuser.UserNameEn,
                             }).ToListAsync();
         }
-
-        /// <summary>
-        /// 表单作废
-        /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="loginUserId"></param>
-        /// <returns></returns>
-        public async Task<int> VoidedForm(long formId, long loginUserId)
-        {
-            int count = await _db.Updateable<FormInstanceEntity>()
-                                 .SetColumns(instance => new FormInstanceEntity
-                                 {
-                                     FormStatus = FormStatus.Voided.ToEnumString(),
-                                     ModifiedBy = loginUserId,
-                                     ModifiedDate = DateTime.Now,
-                                 }).Where(instance => instance.FormId == formId)
-                                 .ExecuteCommandAsync();
-
-            // 作废后清空待签：否则残留的待审批人仍能签核，把单据从已作废改回审批中
-            if (count >= 1)
-            {
-                await _db.Deleteable<PendingReviewEntity>()
-                         .Where(pending => pending.FormId == formId)
-                         .ExecuteCommandAsync();
-            }
-
-            return count;
-        }
     }
 }

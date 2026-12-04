@@ -61,7 +61,7 @@ namespace SystemAdmin.Localization.FormBusiness.FormOperate {
         }
         
         /// <summary>
-        ///   查找类似 表单必须为待送审或审批中才可撤回 的本地化字符串。
+        ///   查找类似 只有审批中或已驳回（未驳回到申请人）的表单才可以撤回 的本地化字符串。
         /// </summary>
         internal static string FormPendingNotCanWithdraw {
             get {
@@ -70,11 +70,20 @@ namespace SystemAdmin.Localization.FormBusiness.FormOperate {
         }
         
         /// <summary>
-        ///   查找类似 表单不是待送审阶段，不可作废 的本地化字符串。
+        ///   查找类似 只有待送审或已驳回的表单才可以作废 的本地化字符串。
         /// </summary>
         internal static string FormPendingNotCanVoided {
             get {
                 return ResourceManager.GetString("FormPendingNotCanVoided", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 已驳回到申请人的表单无需撤回，可直接修改后重新送审或作废 的本地化字符串。
+        /// </summary>
+        internal static string FormPendingWithdrawRejectedToStart {
+            get {
+                return ResourceManager.GetString("FormPendingWithdrawRejectedToStart", resourceCulture);
             }
         }
         

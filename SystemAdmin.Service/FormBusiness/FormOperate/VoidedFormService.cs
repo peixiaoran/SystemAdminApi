@@ -92,13 +92,15 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
             try
             {
                 // 只能删除本人提交、且已作废的单据
+                await _db.BeginTranAsync();
+
                 FormActionDeniedReason denied = await _formChecker.CheckDeleteVoided(long.Parse(formId));
                 if (denied != FormActionDeniedReason.None)
                 {
+                    await _db.RollbackTranAsync();
                     return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.DeleteVoided(denied)}"));
                 }
 
-                await _db.BeginTranAsync();
                 await _voidedFormRepo.DeleteForm(long.Parse(formId));
                 await _db.CommitTranAsync();
                 return Result<bool>.Ok(true);

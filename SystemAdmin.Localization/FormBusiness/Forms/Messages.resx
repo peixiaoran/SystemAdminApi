@@ -396,4 +396,7 @@
   <data name="LeaveBusy" xml:space="preserve">
     <value>系统繁忙，同一用户的请假、销假正在处理中，请稍后重试</value>
   </data>
+  <data name="RejectStepInvalid" xml:space="preserve">
+    <value>驳回步骤不在可驳回范围内，请重新选择</value>
+  </data>
 </root>

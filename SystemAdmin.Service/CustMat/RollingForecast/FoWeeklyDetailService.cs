@@ -367,6 +367,13 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
                 await _db.BeginTranAsync();
 
+                // 事务内加锁复核版本状态
+                if (await _foWeeklyDetailRepo.LockForecastVersionStatus(version.VersionId) != ForecastVersionStatus.Unlock.ToEnumString())
+                {
+                    await _db.RollbackTranAsync();
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", version.VersionCode));
+                }
+
                 // 一次性查出该版本下文件中这些料号已有的明细，内存中区分新增与修改
                 var existingOfKey = new Dictionary<(string PartNumber, DateTime HorizonDays), ForecastWeeklyDetailEntity>();
                 foreach (var existing in await _foWeeklyDetailRepo.GetForecastWeeklyDetails(version.VersionId, distinctPartNumbers))

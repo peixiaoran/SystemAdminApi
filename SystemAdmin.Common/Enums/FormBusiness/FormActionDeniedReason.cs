@@ -24,5 +24,10 @@ namespace SystemAdmin.Common.Enums.FormBusiness
         /// 单据当前状态不允许该操作
         /// </summary>
         InvalidStatus = 3,
+
+        /// <summary>
+        /// 已驳回到开始步骤，不可撤回
+        /// </summary>
+        RejectedToStart = 4,
     }
 }

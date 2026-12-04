@@ -112,20 +112,22 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
+                await _db.BeginTranAsync();
+
                 FormActionDeniedReason denied = await _formChecker.CheckWithdraw(long.Parse(formId));
                 if (denied != FormActionDeniedReason.None)
                 {
+                    await _db.RollbackTranAsync();
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Withdraw(denied)}"));
                 }
 
-                await _db.BeginTranAsync();
 
                 var stepInfo = await _applyHistoryRepo.GetStartStepInfo(long.Parse(formId));
                 await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId), _loginuser.UserId);
                 var withCount = await _applyHistoryRepo.WithdrawForm(long.Parse(formId), stepInfo.StepId, _loginuser.UserId);
 
                 var selfAppointments = await _formReviewAction.GetStepReviewUser(long.Parse(formId), stepInfo, _loginuser.UserId);
-                var reacordsCount = await _applyHistoryRepo.InsertReviewRecords(long.Parse(formId), stepInfo.StepId, ReviewResult.Withdraw, null, selfAppointments, "", ReviewType.Manual, _loginuser.UserId);
+                var reacordsCount = await _formReviewAction.InsertReviewRecords(long.Parse(formId), stepInfo.StepId, ReviewResult.Withdraw, null, selfAppointments, "", ReviewType.Manual, _loginuser.UserId);
                 await _db.CommitTranAsync();
 
                 return withCount >= 1
@@ -148,14 +150,16 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             try
             {
+                await _db.BeginTranAsync();
+
                 FormActionDeniedReason denied = await _formChecker.CheckVoided(long.Parse(formId));
                 if (denied != FormActionDeniedReason.None)
                 {
+                    await _db.RollbackTranAsync();
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
                 }
 
-                await _db.BeginTranAsync();
-                var count = await _applyHistoryRepo.VoidedForm(long.Parse(formId), _loginuser.UserId);
+                var count = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
                 await _db.CommitTranAsync();
 
                 return count >= 1

@@ -118,10 +118,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="FormPendingNotCanWithdraw" xml:space="preserve">
-    <value>Only forms that are pending submission or currently under approval can be withdrawn. Please check the form's current status.</value>
+    <value>Only forms that are under approval, or rejected to a step other than the applicant, can be withdrawn. Please check the form's current status.</value>
   </data>
   <data name="FormPendingNotCanVoided" xml:space="preserve">
-    <value>Only forms in "Pending Submission" status can be voided. Please check the form's current status.</value>
+    <value>Only forms that are pending submission or rejected can be voided. Please check the form's current status.</value>
   </data>
   <data name="FormPendingWithdrawNotOwner" xml:space="preserve">
     <value>You can only withdraw forms you submitted</value>
@@ -191,5 +191,8 @@
   </data>
   <data name="FormPendingExcelApplyUserDeptName" xml:space="preserve">
     <value>Applicant Department</value>
+  </data>
+  <data name="FormPendingWithdrawRejectedToStart" xml:space="preserve">
+    <value>This form has been rejected back to the applicant and does not need to be withdrawn. You can edit and resubmit it, or void it.</value>
   </data>
 </root>

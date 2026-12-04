@@ -86,7 +86,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <returns>Code=200 时 Data=true 表示当前步骤还有剩余待审批人</returns>
         public async Task<Result<bool>> ProcessApprove(long formId, WorkflowStepEntity stepInfo, ReviewType reviewType, string? comment)
         {
-            var selfAppointments = await GetStepReviewUser(formId, stepInfo, _loginuser.UserId);
+            var selfAppointments = await GetSelfReviewAppointments(formId, stepInfo);
 
             // 自定义、加审可能找不到人
             if (selfAppointments.Count > 0)
@@ -165,7 +165,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     return Result<bool>.Ok(false);
                 }
 
-                var selfAppointments = await GetStepReviewUser(formId, stepInfo, _loginuser.UserId);
+                var selfAppointments = await GetSelfReviewAppointments(formId, stepInfo);
 
                 if (selfAppointments.Count > 0)
                 {
@@ -220,28 +220,38 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             else if (reviewMode == ReviewMode.OrReview.ToEnumString())
             {
                 // 或审：一人签核即完成，其余待审批人补自动核准记录
-                var otherPendingUserIds = await _db.Queryable<PendingReviewEntity>()
-                                                   .With(SqlWith.NoLock)
-                                                   .Where(pending =>
-                                                       pending.FormId == formId &&
-                                                       pending.StepId == stepInfo.StepId &&
-                                                       pending.ReviewUserId != selfOriginalUserId)
-                                                   .Select(pending => pending.ReviewUserId)
-                                                   .ToListAsync();
+                var otherPendings = await _db.Queryable<PendingReviewEntity>()
+                                             .With(SqlWith.NoLock)
+                                             .Where(pending =>
+                                                 pending.FormId == formId &&
+                                                 pending.StepId == stepInfo.StepId &&
+                                                 pending.ReviewUserId != selfOriginalUserId)
+                                             .ToListAsync();
 
                 await DeletePendingReview(formId, stepInfo.StepId);
 
                 await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, _loginuser.UserId);
 
-                if (otherPendingUserIds.Count > 0)
+                if (otherPendings.Count > 0)
                 {
                     // 审批人身份只查一次，再按人在内存中筛选
                     var allAppointments = await GetStepReviewUser(formId, stepInfo);
 
-                    foreach (long otherUserId in otherPendingUserIds)
+                    foreach (var otherUserPendings in otherPendings.GroupBy(pending => pending.ReviewUserId))
                     {
-                        // 其他人的自动核准记录，操作人即归属人
+                        long otherUserId = otherUserPendings.Key;
+
+                        // 查不到身份时按待签记录补
                         var otherAppointments = allAppointments.Where(user => user.ReviewUserId == otherUserId || user.AgentUserId == otherUserId).ToList();
+                        if (otherAppointments.Count == 0)
+                        {
+                            otherAppointments = otherUserPendings.Select(pending => new UserAppointment
+                            {
+                                ReviewUserId = pending.ReviewUserId,
+                                AppointmentType = pending.AppointmentType,
+                            }).ToList();
+                        }
+
                         await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, otherAppointments, string.Empty, ReviewType.Automatic, otherUserId);
                     }
                 }
@@ -288,6 +298,50 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                  }).ToList();
             await _db.Insertable(pendingRecords).ExecuteCommandAsync();
         }
+
+        /// <summary>
+        /// 取本人签核身份，查不到时按待签记录
+        /// </summary>
+        private async Task<List<UserAppointment>> GetSelfReviewAppointments(long formId, WorkflowStepEntity stepInfo)
+        {
+            var appointments = await GetStepReviewUser(formId, stepInfo, _loginuser.UserId);
+            if (appointments.Count > 0)
+            {
+                return appointments;
+            }
+
+            var pendings = await _db.Queryable<PendingReviewEntity>()
+                                    .With(SqlWith.NoLock)
+                                    .LeftJoin<UserAgentEntity>((pending, agent) =>
+                                        pending.ReviewUserId == agent.SubstituteUserId &&
+                                        agent.StartTime <= DateTime.Now &&
+                                        agent.EndTime >= DateTime.Now)
+                                    .Where((pending, agent) =>
+                                        pending.FormId == formId &&
+                                        pending.StepId == stepInfo.StepId &&
+                                        (pending.ReviewUserId == _loginuser.UserId ||
+                                         agent.AgentUserId == _loginuser.UserId))
+                                    .Select((pending, agent) => pending)
+                                    .ToListAsync();
+
+            return pendings.DistinctBy(pending => (pending.ReviewUserId, pending.AppointmentType))
+                           .Select(pending => pending.ReviewUserId == _loginuser.UserId
+                               ? new UserAppointment { ReviewUserId = pending.ReviewUserId, AppointmentType = pending.AppointmentType }
+                               : new UserAppointment { ReviewUserId = pending.ReviewUserId, AgentUserId = _loginuser.UserId, AppointmentType = ToAgentAppointment(pending.AppointmentType) })
+                           .ToList();
+        }
+
+        /// <summary>
+        /// 实/兼转代理身份
+        /// </summary>
+        private static string ToAgentAppointment(string appointmentType) => appointmentType switch
+        {
+            var c when c == AppointmentType.Actual.ToEnumString() => AppointmentType.Agent.ToEnumString(),
+            var c when c == AppointmentType.Concurrent.ToEnumString() => AppointmentType.ConcurrentAgent.ToEnumString(),
+            var c when c == AppointmentType.AutoActual.ToEnumString() => AppointmentType.AutoAgent.ToEnumString(),
+            var c when c == AppointmentType.AutoConcurrent.ToEnumString() => AppointmentType.AutoConcurrentAgent.ToEnumString(),
+            _ => appointmentType,
+        };
 
         /// <summary>
         /// 取登录用户在待审批人中对应的归属人 UserId，无匹配返回 0
@@ -906,6 +960,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                          CurrentStepId = null,
                      }).Where(instance => instance.FormId == formId)
                      .ExecuteCommandAsync();
+
+            // 核准后清空待签
+            await _db.Deleteable<PendingReviewEntity>()
+                     .Where(pending => pending.FormId == formId)
+                     .ExecuteCommandAsync();
         }
 
         /// <summary>
@@ -991,7 +1050,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                        .Select((instance, step) => step)
                                        .FirstAsync();
 
-            var selfAppointments = await GetStepReviewUser(formId, currentStep, _loginuser.UserId);
+            var selfAppointments = await GetSelfReviewAppointments(formId, currentStep);
 
             // 清空该表单所有待审批人
             await _db.Deleteable<PendingReviewEntity>()
@@ -1021,6 +1080,34 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             // Data=false：驳回到的步骤包含当前操作人
             return Result<bool>.Ok(await GetSelfPendingOriginalUserId(formId, rejectStepId) == 0);
+        }
+
+        #endregion
+
+        #region 表单作废
+
+        /// <summary>
+        /// 表单作废并清空待签
+        /// </summary>
+        public async Task<int> VoidForm(long formId, long loginUserId)
+        {
+            int count = await _db.Updateable<FormInstanceEntity>()
+                                 .SetColumns(instance => new FormInstanceEntity
+                                 {
+                                     FormStatus = FormStatus.Voided.ToEnumString(),
+                                     ModifiedBy = loginUserId,
+                                     ModifiedDate = DateTime.Now,
+                                 }).Where(instance => instance.FormId == formId)
+                                 .ExecuteCommandAsync();
+
+            if (count >= 1)
+            {
+                await _db.Deleteable<PendingReviewEntity>()
+                         .Where(pending => pending.FormId == formId)
+                         .ExecuteCommandAsync();
+            }
+
+            return count;
         }
 
         #endregion

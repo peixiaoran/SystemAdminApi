@@ -1,0 +1,50 @@
+# SystemAdminApi 开发约定
+
+使用简体中文交流和写注释。
+
+## 项目结构
+
+- .NET（net11.0）Web API + SqlSugar（SQL Server），`SqlSugarScope` 单例；Service / Repository 通过反射注册为 Scoped。
+- 分层：`WebApi`（Controller）→ `Service`（事务、邮件、Excel）→ `Repository`（查询与业务逻辑）→ `Model`（Entity / Dto / Upsert / Queries）。
+- 业务模块：`SystemBasicMgmt`（基础配置、权限）、`FormBusiness`（表单申请审批，审批引擎在 `Repository/FormBusiness/Workflow`）、`CustMat`（客户料号、每周 FO 预测）。
+- `Result<T>` / `ResultPaged<T>` 来自闭源的 `SystemAdmin.WebApi/Libs/SystemAdmin.Tool.dll`。
+- 编译验证：`dotnet build SystemAdmin.WebApi/SystemAdmin.WebApi.csproj`。仓库没有测试，编译通过不代表逻辑正确。
+
+## 关键约定
+
+- 枚举以**名称字符串**存库：`FormStatus.Voided.ToEnumString()` → `"Voided"`，比较时也用 `ToEnumString()`。
+- 事务在 Service 层开启：`_db.BeginTranAsync` / `CommitTranAsync` / `RollbackTranAsync`，或 `_db.Ado.UseTranAsync`。
+- 多语言：`_localization.ReturnMsg("{模块路径}.{Key}")`，按最后一个 `.` 拆分。每个模块有 `Messages.resx`、`Messages.zh-CN.resx`、`Messages.en-US.resx` 和 `Messages.Designer.cs` 四个文件，**新增 key 必须四处同步**。注意部分模块 key 自带前缀（如 FormOperate 的 `FormPending`）。
+- 失败返回用 `Result<T>.Failure(code, msg)`，不要用 `Ok(400, ...)`（会以 200 返回）。
+
+## 审批引擎（Workflow）要点
+
+- 表单状态：待送审 PendingSubmit → 审批中 UnderReview → 已核准 Approved；可驳回 Rejected（驳回后**仍会继续流转**，不是终态）；已作废 Voided。只有 Approved / Voided 是终态。
+- 待签（`PendingReview`）只挂在**当前步骤**上；驳回、撤回、作废、核准完成都要清理待签。
+- 审批记录有效性按轮次推导：最后一次撤回之前的记录无效。
+- 签核身份先按指派规则计算，查不到时（组织变动）以待签记录为准。
+- 撤回 / 作废 / 删除 / 签核的权限校验使用 `FormPermissionChecker`，它会对单据行加 UPDLOCK，**必须在事务内调用**。
+
+## 改动后自查清单
+
+每次提交前逐项确认，并在回复中说明哪些项涉及、如何处理：
+
+1. **并发与事务**
+   - 是否存在"先查后改"？状态校验必须在事务内，并用 `.With(SqlWith.UpdLock)` 锁住要改的行。
+   - 校验失败时是否回滚了事务？
+   - 耗时操作（解析 Excel、调用外部服务）是否放在事务外，而写入前的关键状态在事务内复核？
+2. **状态语义**
+   - 涉及状态判断时，确认每个状态之后是否还会流转，不要按字面把状态当成终态。
+   - 新增或放开某个状态的操作时，检查待签、审批记录、邮件通知是否都一致。
+3. **重复实现**
+   - 新增方法前，先全局搜索是否已有相同或相似实现（尤其是 Repository 之间、Workflow 引擎内），优先复用。
+   - 修改某段逻辑时，搜索是否还有复制的副本需要同步修改。
+4. **影响面**
+   - 修改表结构或字段含义时，搜索所有使用方：查询、导出 Excel、PDF 打印、邮件、报表。
+   - 删除或改名列时，说明部署顺序（先兼容再删列）。
+5. **多语言**：新增或修改的提示语在三个 resx 和 Designer 中都已同步，且 key 前缀正确。
+6. **返回值**：失败使用 `Failure` 并带正确的 HTTP 码；接口返回的提示语来自多语言资源。
+7. **工程卫生**
+   - 不要顺带改动无关文件（编码、BOM、空白、格式化），保持 diff 只包含本次需求。
+   - 注释简短，说明"为什么"，不复述代码。
+8. **验证**：执行编译命令并确认 0 错误；说明哪些逻辑无法靠编译验证、需要人工测试的场景。

@@ -374,66 +374,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         }
 
         /// <summary>
-        /// 新增审批记录
-        /// </summary>
-        public async Task<int> InsertReviewRecords(long formId, long stepId, ReviewResult result, long? rejectStepId, List<UserAppointment> appointments, string? comment, ReviewType reviewType, long operatorUserId)
-        {
-            if (!appointments.Any())
-            {
-                return 0;
-            }
-            else
-            {
-                var agentActual = AppointmentType.Agent.ToEnumString();
-                var agentConcurrent = AppointmentType.ConcurrentAgent.ToEnumString();
-                var autoAgentActual = AppointmentType.AutoAgent.ToEnumString();
-                var autoAgentConc = AppointmentType.AutoConcurrentAgent.ToEnumString();
-
-                var records = appointments.Select(appoint =>
-                {
-                    bool isAgentOp = appoint.AgentUserId != null && appoint.AgentUserId == operatorUserId;
-
-                    // 代理操作取代理人并保持代理身份，本人操作取归属人并还原实/兼身份
-                    string appointmentCode;
-                    long reviewUserId;
-
-                    if (isAgentOp)
-                    {
-                        appointmentCode = appoint.AppointmentType;
-                        reviewUserId = operatorUserId;
-                    }
-                    else
-                    {
-                        appointmentCode = appoint.AppointmentType switch
-                        {
-                            var c when c == agentActual => AppointmentType.Actual.ToEnumString(),
-                            var c when c == agentConcurrent => AppointmentType.Concurrent.ToEnumString(),
-                            var c when c == autoAgentActual => AppointmentType.AutoActual.ToEnumString(),
-                            var c when c == autoAgentConc => AppointmentType.AutoConcurrent.ToEnumString(),
-                            _ => appoint.AppointmentType,
-                        };
-                        reviewUserId = appoint.ReviewUserId;
-                    }
-
-                    return new FormReviewRecordEntity
-                    {
-                        FormId = formId,
-                        StepId = stepId,
-                        ReviewResult = result.ToEnumString(),
-                        RejectStepId = rejectStepId,
-                        Comment = comment,
-                        ReviewType = reviewType.ToEnumString(),
-                        AppointmentType = appointmentCode,
-                        OriginalUserId = appoint.ReviewUserId,
-                        OperationUserId = reviewUserId,
-                        ReviewDateTime = DateTime.Now
-                    };
-                }).ToList();
-                return await _db.Insertable(records).ExecuteCommandAsync();
-            }
-        }
-
-        /// <summary>
         /// 表单撤回
         /// </summary>
         public Task<int> WithdrawForm(long formId, long stepId, long loginUserId)
@@ -447,31 +387,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                           ModifiedDate = DateTime.Now,
                       }).Where(instance => instance.FormId == formId)
                       .ExecuteCommandAsync();
-        }
-
-        /// <summary>
-        /// 表单作废
-        /// </summary>
-        public async Task<int> VoidedForm(long formId, long loginUserId)
-        {
-            int count = await _db.Updateable<FormInstanceEntity>()
-                                 .SetColumns(instance => new FormInstanceEntity
-                                 {
-                                     FormStatus = FormStatus.Voided.ToEnumString(),
-                                     ModifiedBy = loginUserId,
-                                     ModifiedDate = DateTime.Now,
-                                 }).Where(instance => instance.FormId == formId)
-                                 .ExecuteCommandAsync();
-
-            // 作废后清空待签：否则残留的待审批人仍能签核，把单据从已作废改回审批中
-            if (count >= 1)
-            {
-                await _db.Deleteable<PendingReviewEntity>()
-                         .Where(pending => pending.FormId == formId)
-                         .ExecuteCommandAsync();
-            }
-
-            return count;
         }
     }
 }

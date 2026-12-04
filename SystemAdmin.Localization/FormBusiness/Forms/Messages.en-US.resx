@@ -474,4 +474,7 @@
   <data name="LeaveBusy" xml:space="preserve">
     <value>The system is busy processing another leave or leave cancellation for the same user. Please try again later</value>
   </data>
+  <data name="RejectStepInvalid" xml:space="preserve">
+    <value>The selected step is not allowed for rejection. Please choose again.</value>
+  </data>
 </root>

@@ -12,6 +12,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         {
             FormActionDeniedReason.NotFound => "WithdrawNotFound",
             FormActionDeniedReason.NotApplicant => "WithdrawNotOwner",
+            FormActionDeniedReason.RejectedToStart => "WithdrawRejectedToStart",
             _ => "NotCanWithdraw",
         };
 

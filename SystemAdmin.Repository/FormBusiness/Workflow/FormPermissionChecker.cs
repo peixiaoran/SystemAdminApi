@@ -3,6 +3,7 @@ using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
+using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 
@@ -91,60 +92,55 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以作废：仅本人提交、且处于待送审的单据可作废
+        /// 验证是否可以作废：本人提交，且为待送审或已驳回
         /// </summary>
         /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckVoided(long formId)
         {
-            var form = await _db.Queryable<FormInstanceEntity>()
-                                .With(SqlWith.NoLock)
-                                .Where(instance => instance.FormId == formId)
-                                .Select(instance => new { instance.ApplicantUserId, instance.FormStatus })
-                                .FirstAsync();
-
-            if (form == null)
+            var form = await LockFormAsync(formId);
+            var denied = CheckOwner(form);
+            if (denied != FormActionDeniedReason.None)
             {
-                return FormActionDeniedReason.NotFound;
+                return denied;
             }
 
-            if (form.ApplicantUserId != _loginuser.UserId)
-            {
-                return FormActionDeniedReason.NotApplicant;
-            }
-
-            // 作废只允许待送审状态
-            return form.FormStatus == FormStatus.PendingSubmit.ToEnumString()
+            return form!.FormStatus == FormStatus.PendingSubmit.ToEnumString()
+                || form.FormStatus == FormStatus.Rejected.ToEnumString()
                 ? FormActionDeniedReason.None
                 : FormActionDeniedReason.InvalidStatus;
         }
 
         /// <summary>
-        /// 验证是否可以撤回：仅本人提交、且处于待送审或审批中的单据可撤回
+        /// 验证是否可以撤回：本人提交，且为审批中或已驳回（非开始步骤）
         /// </summary>
         /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckWithdraw(long formId)
         {
-            var form = await _db.Queryable<FormInstanceEntity>()
+            var form = await LockFormAsync(formId);
+            var denied = CheckOwner(form);
+            if (denied != FormActionDeniedReason.None)
+            {
+                return denied;
+            }
+
+            if (form!.FormStatus == FormStatus.UnderReview.ToEnumString())
+            {
+                return FormActionDeniedReason.None;
+            }
+
+            if (form.FormStatus == FormStatus.Rejected.ToEnumString())
+            {
+                // 驳回到开始步骤不可撤回
+                bool atStartStep = form.CurrentStepId == null
+                    || await _db.Queryable<WorkflowStepEntity>()
                                 .With(SqlWith.NoLock)
-                                .Where(instance => instance.FormId == formId)
-                                .Select(instance => new { instance.ApplicantUserId, instance.FormStatus })
-                                .FirstAsync();
+                                .Where(step => step.StepId == form.CurrentStepId && step.IsStartStep == 1)
+                                .AnyAsync();
 
-            if (form == null)
-            {
-                return FormActionDeniedReason.NotFound;
+                return atStartStep ? FormActionDeniedReason.RejectedToStart : FormActionDeniedReason.None;
             }
 
-            if (form.ApplicantUserId != _loginuser.UserId)
-            {
-                return FormActionDeniedReason.NotApplicant;
-            }
-
-            // 已批准、已驳回、已作废均为终态，不允许再撤回到待送审
-            return form.FormStatus == FormStatus.PendingSubmit.ToEnumString()
-                || form.FormStatus == FormStatus.UnderReview.ToEnumString()
-                ? FormActionDeniedReason.None
-                : FormActionDeniedReason.InvalidStatus;
+            return FormActionDeniedReason.InvalidStatus;
         }
 
         /// <summary>
@@ -153,26 +149,57 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckDeleteVoided(long formId)
         {
-            var form = await _db.Queryable<FormInstanceEntity>()
-                                .With(SqlWith.NoLock)
-                                .Where(instance => instance.FormId == formId)
-                                .Select(instance => new { instance.ApplicantUserId, instance.FormStatus })
-                                .FirstAsync();
+            var form = await LockFormAsync(formId);
+            var denied = CheckOwner(form);
+            if (denied != FormActionDeniedReason.None)
+            {
+                return denied;
+            }
 
+            return form!.FormStatus == FormStatus.Voided.ToEnumString()
+                ? FormActionDeniedReason.None
+                : FormActionDeniedReason.InvalidStatus;
+        }
+
+        /// <summary>
+        /// 加锁读取单据状态（须在事务内调用）
+        /// </summary>
+        public async Task<FormLockState?> LockFormAsync(long formId)
+        {
+            return await _db.Queryable<FormInstanceEntity>()
+                            .With(SqlWith.UpdLock)
+                            .Where(instance => instance.FormId == formId)
+                            .Select(instance => new FormLockState
+                            {
+                                ApplicantUserId = instance.ApplicantUserId,
+                                FormStatus = instance.FormStatus,
+                                CurrentStepId = instance.CurrentStepId,
+                            })
+                            .FirstAsync();
+        }
+
+        private FormActionDeniedReason CheckOwner(FormLockState? form)
+        {
             if (form == null)
             {
                 return FormActionDeniedReason.NotFound;
             }
 
-            if (form.ApplicantUserId != _loginuser.UserId)
-            {
-                return FormActionDeniedReason.NotApplicant;
-            }
-
-            // 只能删除已作废的单据
-            return form.FormStatus == FormStatus.Voided.ToEnumString()
+            return form.ApplicantUserId == _loginuser.UserId
                 ? FormActionDeniedReason.None
-                : FormActionDeniedReason.InvalidStatus;
+                : FormActionDeniedReason.NotApplicant;
         }
+    }
+
+    /// <summary>
+    /// 加锁读取到的单据状态
+    /// </summary>
+    public class FormLockState
+    {
+        public long ApplicantUserId { get; set; }
+
+        public string FormStatus { get; set; } = string.Empty;
+
+        public long? CurrentStepId { get; set; }
     }
 }
