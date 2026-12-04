@@ -22,17 +22,21 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         private readonly SqlSugarScope _db;
         private readonly WorkflowCustomResolver _personResolver;
         private readonly WorkflowStepCompletion _stepcomletion;
+        private readonly LocalizationService _localization;
+        private readonly string _form = "FormBusiness.Forms.";
 
         public FormReviewAction(
             CurrentUser loginuser,
             SqlSugarScope db,
             WorkflowCustomResolver personResolver,
-            WorkflowStepCompletion stepcomletion)
+            WorkflowStepCompletion stepcomletion,
+            LocalizationService localization)
         {
             _loginuser = loginuser;
             _db = db;
             _personResolver = personResolver;
             _stepcomletion = stepcomletion;
+            _localization = localization;
         }
 
         #region 表单核准
@@ -327,21 +331,9 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             return pendings.DistinctBy(pending => (pending.ReviewUserId, pending.AppointmentType))
                            .Select(pending => pending.ReviewUserId == _loginuser.UserId
                                ? new UserAppointment { ReviewUserId = pending.ReviewUserId, AppointmentType = pending.AppointmentType }
-                               : new UserAppointment { ReviewUserId = pending.ReviewUserId, AgentUserId = _loginuser.UserId, AppointmentType = ToAgentAppointment(pending.AppointmentType) })
+                               : new UserAppointment { ReviewUserId = pending.ReviewUserId, AgentUserId = _loginuser.UserId, AppointmentType = pending.AppointmentType.ToAgentAppointment() })
                            .ToList();
         }
-
-        /// <summary>
-        /// 实/兼转代理身份
-        /// </summary>
-        private static string ToAgentAppointment(string appointmentType) => appointmentType switch
-        {
-            var c when c == AppointmentType.Actual.ToEnumString() => AppointmentType.Agent.ToEnumString(),
-            var c when c == AppointmentType.Concurrent.ToEnumString() => AppointmentType.ConcurrentAgent.ToEnumString(),
-            var c when c == AppointmentType.AutoActual.ToEnumString() => AppointmentType.AutoAgent.ToEnumString(),
-            var c when c == AppointmentType.AutoConcurrent.ToEnumString() => AppointmentType.AutoConcurrentAgent.ToEnumString(),
-            _ => appointmentType,
-        };
 
         /// <summary>
         /// 取登录用户在待审批人中对应的归属人 UserId，无匹配返回 0
@@ -1037,10 +1029,16 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 表单驳回（仅执行数据库流程，不发送邮件）
         /// </summary>
-        public async Task<Result<bool>> FromReject(RejectForm rejectForm)
+        /// <param name="rejectStepId">已解析的步骤Id，解析由调用方负责</param>
+        public async Task<Result<bool>> FromReject(RejectForm rejectForm, long rejectStepId)
         {
             long formId = long.Parse(rejectForm.FormId);
-            long rejectStepId = long.Parse(rejectForm.RejectStepId);
+
+            // 按流程结构校验，不复用前端下拉口径
+            if (!await CanRejectTo(formId, rejectStepId))
+            {
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}RejectStepInvalid"));
+            }
 
             var currentStep = await _db.Queryable<FormInstanceEntity>()
                                        .With(SqlWith.NoLock)
@@ -1078,8 +1076,53 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             await EnsurePendingReviewExists(formId, rejectStepId);
 
+            // 目标步骤无人可审时视为无效驳回，避免单据卡死
+            if (!await HasPendingReview(formId, rejectStepId))
+            {
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}RejectStepInvalid"));
+            }
+
             // Data=false：驳回到的步骤包含当前操作人
             return Result<bool>.Ok(await GetSelfPendingOriginalUserId(formId, rejectStepId) == 0);
+        }
+
+        /// <summary>
+        /// 驳回目标步骤是否合法：同表单类型，且为起始步骤或当前步骤之前
+        /// </summary>
+        private async Task<bool> CanRejectTo(long formId, long rejectStepId)
+        {
+            var form = await _db.Queryable<FormInstanceEntity>()
+                                .With(SqlWith.NoLock)
+                                .Where(instance => instance.FormId == formId)
+                                .Select(instance => new { instance.FormTypeId, instance.CurrentStepId })
+                                .FirstAsync();
+
+            if (form?.CurrentStepId == null)
+            {
+                return false;
+            }
+
+            var currentStep = await _db.Queryable<WorkflowStepEntity>()
+                                      .With(SqlWith.NoLock)
+                                      .Where(step => step.StepId == form.CurrentStepId)
+                                      .Select(step => new { step.SortOrder, step.IsStartStep })
+                                      .FirstAsync();
+
+            // 起始步骤没有可驳回的步骤
+            if (currentStep == null || currentStep.IsStartStep == 1)
+            {
+                return false;
+            }
+
+            long formTypeId = form.FormTypeId;
+            int currentSortOrder = currentStep.SortOrder;
+
+            // 起始步骤即退回申请人，其余只允许退回当前步骤之前
+            return await _db.Queryable<WorkflowStepEntity>()
+                            .With(SqlWith.NoLock)
+                            .AnyAsync(step => step.StepId == rejectStepId
+                                           && step.FormTypeId == formTypeId
+                                           && (step.IsStartStep == 1 || step.SortOrder < currentSortOrder));
         }
 
         #endregion
@@ -1095,6 +1138,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                  .SetColumns(instance => new FormInstanceEntity
                                  {
                                      FormStatus = FormStatus.Voided.ToEnumString(),
+                                     CurrentStepId = null,
                                      ModifiedBy = loginUserId,
                                      ModifiedDate = DateTime.Now,
                                  }).Where(instance => instance.FormId == formId)
@@ -1124,11 +1168,6 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return 0;
             }
 
-            var agentActual = AppointmentType.Agent.ToEnumString();
-            var agentConcurrent = AppointmentType.ConcurrentAgent.ToEnumString();
-            var autoAgentActual = AppointmentType.AutoAgent.ToEnumString();
-            var autoAgentConc = AppointmentType.AutoConcurrentAgent.ToEnumString();
-
             var records = appointments.Select(appoint =>
             {
                 bool isAgentOp = appoint.AgentUserId != null && appoint.AgentUserId == operatorUserId;
@@ -1144,14 +1183,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 }
                 else
                 {
-                    appointmentCode = appoint.AppointmentType switch
-                    {
-                        var c when c == agentActual => AppointmentType.Actual.ToEnumString(),
-                        var c when c == agentConcurrent => AppointmentType.Concurrent.ToEnumString(),
-                        var c when c == autoAgentActual => AppointmentType.AutoActual.ToEnumString(),
-                        var c when c == autoAgentConc => AppointmentType.AutoConcurrent.ToEnumString(),
-                        _ => appoint.AppointmentType,
-                    };
+                    appointmentCode = appoint.AppointmentType.ToActualAppointment();
                     reviewUserId = appoint.ReviewUserId;
                 }
 

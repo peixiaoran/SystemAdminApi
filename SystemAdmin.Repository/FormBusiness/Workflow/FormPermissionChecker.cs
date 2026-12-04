@@ -5,6 +5,7 @@ using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
+using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.Workflow
@@ -92,7 +93,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以作废：本人提交，且为待送审或已驳回
+        /// 验证是否可以作废：本人提交，且为待送审或已驳回到申请人
         /// </summary>
         /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckVoided(long formId)
@@ -104,10 +105,17 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return denied;
             }
 
-            return form!.FormStatus == FormStatus.PendingSubmit.ToEnumString()
-                || form.FormStatus == FormStatus.Rejected.ToEnumString()
-                ? FormActionDeniedReason.None
-                : FormActionDeniedReason.InvalidStatus;
+            if (form!.FormStatus == FormStatus.PendingSubmit.ToEnumString())
+            {
+                return FormActionDeniedReason.None;
+            }
+
+            if (form.FormStatus == FormStatus.Rejected.ToEnumString() && await IsAtStartStep(form.CurrentStepId))
+            {
+                return FormActionDeniedReason.None;
+            }
+
+            return FormActionDeniedReason.InvalidStatus;
         }
 
         /// <summary>
@@ -130,14 +138,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (form.FormStatus == FormStatus.Rejected.ToEnumString())
             {
-                // 驳回到开始步骤不可撤回
-                bool atStartStep = form.CurrentStepId == null
-                    || await _db.Queryable<WorkflowStepEntity>()
-                                .With(SqlWith.NoLock)
-                                .Where(step => step.StepId == form.CurrentStepId && step.IsStartStep == 1)
-                                .AnyAsync();
-
-                return atStartStep ? FormActionDeniedReason.RejectedToStart : FormActionDeniedReason.None;
+                // 已退回申请人，无需撤回
+                return await IsAtStartStep(form.CurrentStepId)
+                    ? FormActionDeniedReason.RejectedToStart
+                    : FormActionDeniedReason.None;
             }
 
             return FormActionDeniedReason.InvalidStatus;
@@ -178,6 +182,24 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                             .FirstAsync();
         }
 
+        /// <summary>
+        /// 当前步骤是否起始步骤（无当前步骤视为起始步骤）
+        /// </summary>
+        private async Task<bool> IsAtStartStep(long? stepId)
+        {
+            if (stepId == null)
+            {
+                return true;
+            }
+
+            long currentStepId = stepId.Value;
+
+            return await _db.Queryable<WorkflowStepEntity>()
+                            .With(SqlWith.NoLock)
+                            .Where(step => step.StepId == currentStepId && step.IsStartStep == 1)
+                            .AnyAsync();
+        }
+
         private FormActionDeniedReason CheckOwner(FormLockState? form)
         {
             if (form == null)
@@ -189,17 +211,5 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 ? FormActionDeniedReason.None
                 : FormActionDeniedReason.NotApplicant;
         }
-    }
-
-    /// <summary>
-    /// 加锁读取到的单据状态
-    /// </summary>
-    public class FormLockState
-    {
-        public long ApplicantUserId { get; set; }
-
-        public string FormStatus { get; set; } = string.Empty;
-
-        public long? CurrentStepId { get; set; }
     }
 }

@@ -138,11 +138,15 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
                 }
 
                 var count = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
-                await _db.CommitTranAsync();
+                if (count < 1)
+                {
+                    // 状态已被改动：回滚后返回失败，不能先提交再报错
+                    await _db.RollbackTranAsync();
+                    return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}VoidedFailed"));
+                }
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}VoidedSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}VoidedFailed"));
+                await _db.CommitTranAsync();
+                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}VoidedSuccess"));
             }
             catch (Exception ex)
             {

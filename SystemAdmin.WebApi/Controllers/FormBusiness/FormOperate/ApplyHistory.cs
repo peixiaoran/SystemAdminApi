@@ -65,14 +65,6 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
-        [EndpointSummary("[申请历史记录] 表单作废")]
-        public async Task<Result<int>> VoidedForm([FromForm] string formId)
-        {
-            return await _appHistoryService.VoidedForm(formId);
-        }
-
-        [HttpPost]
-        [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[审批历史记录] 打印PDF")]
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {

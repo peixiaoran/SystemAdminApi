@@ -155,8 +155,31 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                                ? applydept.DepartmentNameCn
                                : applydept.DepartmentNameEn,
                 ApplicantDate = instance.ApplicantDate,
-                ViewPath = formtype.ViewPath
+                ViewPath = formtype.ViewPath,
+                CurrentStepId = instance.CurrentStepId
             }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
+
+            // 撤回口径与 FormPermissionChecker.CheckWithdraw 一致：审批中，或已驳回但未退回申请人步骤
+            var stepIds = page.Where(item => item.CurrentStepId.HasValue)
+                              .Select(item => item.CurrentStepId.Value)
+                              .Distinct()
+                              .ToList();
+            var startStepIds = stepIds.Count == 0
+                ? new List<long>()
+                : await _db.Queryable<WorkflowStepEntity>()
+                           .With(SqlWith.NoLock)
+                           .Where(step => stepIds.Contains(step.StepId) && step.IsStartStep == 1)
+                           .Select(step => step.StepId)
+                           .ToListAsync();
+
+            // 当前步骤为空视为起始步骤，与 CheckWithdraw 一致
+            foreach (var item in page)
+            {
+                bool atStartStep = !item.CurrentStepId.HasValue || startStepIds.Contains(item.CurrentStepId.Value);
+                item.CanWithdraw = item.FormStatus == FormStatus.UnderReview.ToEnumString()
+                                   || (item.FormStatus == FormStatus.Rejected.ToEnumString() && !atStartStep);
+            }
+
             return ResultPaged<FormHistoryDto>.Ok(page, totalCount, "");
         }
 

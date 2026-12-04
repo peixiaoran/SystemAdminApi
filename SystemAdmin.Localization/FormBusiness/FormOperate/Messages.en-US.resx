@@ -121,7 +121,7 @@
     <value>Only forms that are under approval, or rejected to a step other than the applicant, can be withdrawn. Please check the form's current status.</value>
   </data>
   <data name="FormPendingNotCanVoided" xml:space="preserve">
-    <value>Only forms that are pending submission or rejected can be voided. Please check the form's current status.</value>
+    <value>Only forms that are pending submission, or rejected back to the applicant, can be voided. Please check the form's current status.</value>
   </data>
   <data name="FormPendingWithdrawNotOwner" xml:space="preserve">
     <value>You can only withdraw forms you submitted</value>

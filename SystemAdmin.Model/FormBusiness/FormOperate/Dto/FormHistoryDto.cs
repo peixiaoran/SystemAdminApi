@@ -64,5 +64,16 @@ namespace SystemAdmin.Model.FormBusiness.FormOperate.Dto
         /// 表单视图路径
         /// </summary>
         public string ViewPath { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 当前步骤Id（仅用于计算是否可撤回，不返回前端）
+        /// </summary>
+        [JsonIgnore]
+        public long? CurrentStepId { get; set; }
+
+        /// <summary>
+        /// 是否可撤回（与 FormPermissionChecker.CheckWithdraw 同口径：审批中，或已驳回但未退回申请人步骤）
+        /// </summary>
+        public bool CanWithdraw { get; set; }
     }
 }

@@ -70,7 +70,7 @@ namespace SystemAdmin.Localization.FormBusiness.FormOperate {
         }
         
         /// <summary>
-        ///   查找类似 只有待送审或已驳回的表单才可以作废 的本地化字符串。
+        ///   查找类似 只有待送审或已驳回到申请人的表单才可以作废 的本地化字符串。
         /// </summary>
         internal static string FormPendingNotCanVoided {
             get {

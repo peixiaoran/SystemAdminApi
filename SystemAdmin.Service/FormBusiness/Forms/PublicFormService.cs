@@ -411,22 +411,20 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// </summary>
         /// <param name="rejectForm"></param>
         /// <returns></returns>
-        public async Task<Result<ReviewResultDto>> FromReject(RejectForm rejectForm) =>
-            ToReviewResult(await ExecuteReviewAsync(
+        public async Task<Result<ReviewResultDto>> FromReject(RejectForm rejectForm)
+        {
+            // 解析失败按 400 返回，不能落到仓储层抛异常成 500
+            if (!long.TryParse(rejectForm.RejectStepId, out long rejectStepId))
+            {
+                return Result<ReviewResultDto>.Failure(400, _localization.ReturnMsg($"{_form}.RejectStepInvalid"));
+            }
+
+            return ToReviewResult(await ExecuteReviewAsync(
                 rejectForm.FormId,
                 ReviewResult.Reject,
-                async () =>
-                {
-                    // 校验驳回步骤
-                    var rejectSteps = await _formflow.GetRejectStepDrop(long.Parse(rejectForm.FormId));
-                    if (!long.TryParse(rejectForm.RejectStepId, out long rejectStepId) || !rejectSteps.Any(step => step.StepId == rejectStepId))
-                    {
-                        return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.RejectStepInvalid"));
-                    }
-
-                    return await _formction.FromReject(rejectForm);
-                },
-                rejectForm.RejectStepId));
+                () => _formction.FromReject(rejectForm, rejectStepId),
+                rejectStepId));
+        }
 
         /// <summary>
         /// 仓储层 Data=false 转为 Automatic=0
@@ -449,12 +447,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 统一执行签核或驳回
         /// </summary>
-        private async Task<Result<bool>> ExecuteReviewAsync(string formId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, string? rejectStepIdText = null)
+        private async Task<Result<bool>> ExecuteReviewAsync(string formId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, long? rejectStepId = null)
         {
             long formIdValue = long.Parse(formId);
-            long? rejectStepId = operation == ReviewResult.Reject && long.TryParse(rejectStepIdText, out long parsedRejectStepId)
-                ? parsedRejectStepId
-                : null;
 
             long? originalStepId = null;
             Result<bool> reviewResult = Result<bool>.Ok(true);

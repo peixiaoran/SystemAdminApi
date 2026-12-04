@@ -125,46 +125,18 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
                 var stepInfo = await _applyHistoryRepo.GetStartStepInfo(long.Parse(formId));
                 await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId), _loginuser.UserId);
                 var withCount = await _applyHistoryRepo.WithdrawForm(long.Parse(formId), stepInfo.StepId, _loginuser.UserId);
+                if (withCount < 1)
+                {
+                    // 状态已被改动：回滚后返回失败，不能先提交再报错
+                    await _db.RollbackTranAsync();
+                    return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}WithdrawFailed"));
+                }
 
                 var selfAppointments = await _formReviewAction.GetStepReviewUser(long.Parse(formId), stepInfo, _loginuser.UserId);
                 var reacordsCount = await _formReviewAction.InsertReviewRecords(long.Parse(formId), stepInfo.StepId, ReviewResult.Withdraw, null, selfAppointments, "", ReviewType.Manual, _loginuser.UserId);
                 await _db.CommitTranAsync();
 
-                return withCount >= 1
-                        ? Result<int>.Ok(withCount, _localization.ReturnMsg($"{_this}WithdrawSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}WithdrawFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// 表单作废
-        /// </summary>
-        /// <returns></returns>
-        public async Task<Result<int>> VoidedForm(string formId)
-        {
-            try
-            {
-                await _db.BeginTranAsync();
-
-                FormActionDeniedReason denied = await _formChecker.CheckVoided(long.Parse(formId));
-                if (denied != FormActionDeniedReason.None)
-                {
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
-                }
-
-                var count = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
-                await _db.CommitTranAsync();
-
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}VoidedSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}VoidedFailed"));
+                return Result<int>.Ok(withCount, _localization.ReturnMsg($"{_this}WithdrawSuccess"));
             }
             catch (Exception ex)
             {
