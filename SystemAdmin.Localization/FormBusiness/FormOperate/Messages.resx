@@ -124,7 +124,7 @@
     <value>只有待送审或已驳回到申请人的表单才可以作废，请确认表单当前状态</value>
   </data>
   <data name="FormPendingWithdrawNotOwner" xml:space="preserve">
-    <value>只能撤回本人提交的单据</value>
+    <value>只能撤回本人提交或本人代理的单据</value>
   </data>
   <data name="FormPendingWithdrawNotFound" xml:space="preserve">
     <value>表单不存在或已被删除</value>
@@ -151,7 +151,7 @@
     <value>表单作废成功</value>
   </data>
   <data name="FormPendingWithdrawFailed" xml:space="preserve">
-    <value>表单撤回失败</value>
+    <value>该单据已被其他操作处理，请刷新后重试</value>
   </data>
   <data name="FormPendingWithdrawSuccess" xml:space="preserve">
     <value>表单撤回成功</value>

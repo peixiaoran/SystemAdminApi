@@ -356,13 +356,20 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单撤回：重置待审批人为申请人（历史记录以撤回记录为分界，无需标记作废）
         /// </summary>
-        public async Task<int> WithdrawPendingSubmit(long formId, long loginUserId)
+        public async Task<int> WithdrawPendingSubmit(long formId)
         {
             var formTypeId = await _db.Queryable<FormInstanceEntity>()
                                       .With(SqlWith.NoLock)
                                       .Where(instance => instance.FormId == formId)
                                       .Select(instance => instance.FormTypeId)
                                       .FirstAsync();
+
+            // 待签回到申请人
+            var applicantUserId = await _db.Queryable<FormInstanceEntity>()
+                                           .With(SqlWith.NoLock)
+                                           .Where(instance => instance.FormId == formId)
+                                           .Select(instance => instance.ApplicantUserId)
+                                           .FirstAsync();
 
             var startStepId = await _db.Queryable<WorkflowStepEntity>()
                                        .With(SqlWith.NoLock)
@@ -379,7 +386,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                 FormId = formId,
                 StepId = startStepId,
                 AppointmentType = AppointmentType.Actual.ToEnumString(),
-                ReviewUserId = loginUserId
+                ReviewUserId = applicantUserId
             }).ExecuteCommandAsync();
         }
 
@@ -401,6 +408,9 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// </summary>
         public Task<int> WithdrawForm(long formId, long stepId, long loginUserId)
         {
+            string underReview = FormStatus.UnderReview.ToEnumString();
+            string rejected = FormStatus.Rejected.ToEnumString();
+
             return _db.Updateable<FormInstanceEntity>()
                       .SetColumns(instance => new FormInstanceEntity
                       {
@@ -408,7 +418,9 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                           CurrentStepId = stepId,
                           ModifiedBy = loginUserId,
                           ModifiedDate = DateTime.Now,
-                      }).Where(instance => instance.FormId == formId)
+                      })
+                      .Where(instance => instance.FormId == formId &&
+                                         (instance.FormStatus == underReview || instance.FormStatus == rejected))
                       .ExecuteCommandAsync();
         }
     }

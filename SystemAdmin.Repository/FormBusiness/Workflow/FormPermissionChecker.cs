@@ -99,7 +99,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         public async Task<FormActionDeniedReason> CheckVoided(long formId)
         {
             var form = await LockFormAsync(formId);
-            var denied = CheckOwner(form);
+            var denied = await CheckOwner(form);
             if (denied != FormActionDeniedReason.None)
             {
                 return denied;
@@ -119,13 +119,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以撤回：本人提交，且为审批中或已驳回（非开始步骤）
+        /// 验证是否可以撤回：审批中或已驳回（非开始步骤）
         /// </summary>
         /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckWithdraw(long formId)
         {
             var form = await LockFormAsync(formId);
-            var denied = CheckOwner(form);
+            var denied = await CheckOwner(form, withAgent: true);
             if (denied != FormActionDeniedReason.None)
             {
                 return denied;
@@ -154,7 +154,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         public async Task<FormActionDeniedReason> CheckDeleteVoided(long formId)
         {
             var form = await LockFormAsync(formId);
-            var denied = CheckOwner(form);
+            var denied = await CheckOwner(form);
             if (denied != FormActionDeniedReason.None)
             {
                 return denied;
@@ -200,14 +200,34 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                             .AnyAsync();
         }
 
-        private FormActionDeniedReason CheckOwner(FormLockState? form)
+        private async Task<FormActionDeniedReason> CheckOwner(FormLockState? form, bool withAgent = false)
         {
             if (form == null)
             {
                 return FormActionDeniedReason.NotFound;
             }
 
-            return form.ApplicantUserId == _loginuser.UserId
+            if (form.ApplicantUserId == _loginuser.UserId)
+            {
+                return FormActionDeniedReason.None;
+            }
+
+            if (!withAgent)
+            {
+                return FormActionDeniedReason.NotApplicant;
+            }
+
+            long applicantUserId = form.ApplicantUserId;
+
+            bool isAgent = await _db.Queryable<UserAgentEntity>()
+                                    .With(SqlWith.NoLock)
+                                    .Where(agent => agent.SubstituteUserId == applicantUserId &&
+                                                    agent.AgentUserId == _loginuser.UserId &&
+                                                    agent.StartTime <= DateTime.Now &&
+                                                    agent.EndTime >= DateTime.Now)
+                                    .AnyAsync();
+
+            return isAgent
                 ? FormActionDeniedReason.None
                 : FormActionDeniedReason.NotApplicant;
         }

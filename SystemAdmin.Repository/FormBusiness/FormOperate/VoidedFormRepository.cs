@@ -6,9 +6,14 @@ using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
+using SystemAdmin.Model.FormBusiness.Forms.DocumentCirculate.Entity;
+using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveCancell.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Entity;
+using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
+using SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Entity;
+using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
@@ -115,30 +120,44 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         }
 
         /// <summary>
-        /// 删除表单（基础表 + 表单前缀对应的业务表）
+        /// 删除表单及其全部关联数据
         /// </summary>
         /// <param name="formId"></param>
         /// <returns></returns>
         public async Task<int> DeleteForm(long formId)
         {
-            // 先取前缀，FormInstance 删除后就查不到了
-            var prefix = await _db.Queryable<FormInstanceEntity>()
-                                  .With(SqlWith.NoLock)
-                                  .InnerJoin<FormTypeEntity>((instance, formtype) => instance.FormTypeId == formtype.FormTypeId)
-                                  .Where((instance, formtype) => instance.FormId == formId)
-                                  .Select((instance, formtype) => formtype.Prefix)
-                                  .FirstAsync();
-
             await _db.Deleteable<FormInstanceEntity>().Where(instance => instance.FormId == formId).ExecuteCommandAsync();
             await _db.Deleteable<PendingReviewEntity>().Where(pending => pending.FormId == formId).ExecuteCommandAsync();
             await _db.Deleteable<FormReviewRecordEntity>().Where(record => record.FormId == formId).ExecuteCommandAsync();
+            await _db.Deleteable<FormAttachmentEntity>().Where(attach => attach.FormId == formId).ExecuteCommandAsync();
+            await _db.Deleteable<FormAddReviewEntity>().Where(addreview => addreview.FormId == formId).ExecuteCommandAsync();
+            await _db.Deleteable<FormSearchEntity>().Where(search => search.FormId == formId).ExecuteCommandAsync();
+            await _db.Deleteable<FormNotifyTokenEntity>().Where(token => token.FormId == formId).ExecuteCommandAsync();
 
-            return prefix switch
-            {
-                "LCF" => await _db.Deleteable<LeaveCancellEntity>().Where(cancell => cancell.FormId == formId).ExecuteCommandAsync(),
-                "LVR" => await _db.Deleteable<LeaveRequestEntity>().Where(leave => leave.FormId == formId).ExecuteCommandAsync(),
-                _ => 0,
-            };
+            // 业务表统一按 FormId 删，不再按前缀匹配，新增表单类型也不会漏
+            int count = 0;
+            count += await _db.Deleteable<LeaveRequestEntity>().Where(leave => leave.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<LeaveCancellEntity>().Where(cancell => cancell.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<OverseasTripAppEntity>().Where(trip => trip.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<SystemAccountRequestDetailsEntity>().Where(detail => detail.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<SystemAccountRequestEntity>().Where(request => request.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<PersonInChargeResultEntity>().Where(result => result.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<InformationRequestEntity>().Where(info => info.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<DocumentCirculateEntity>().Where(circulate => circulate.FormId == formId).ExecuteCommandAsync();
+
+            return count;
+        }
+
+        /// <summary>
+        /// 单据附件对象名（须在删除附件行之前取）
+        /// </summary>
+        public async Task<List<string>> GetAttachmentPaths(long formId)
+        {
+            return await _db.Queryable<FormAttachmentEntity>()
+                            .With(SqlWith.NoLock)
+                            .Where(attach => attach.FormId == formId)
+                            .Select(attach => attach.AttachmentPath)
+                            .ToListAsync();
         }
     }
 }

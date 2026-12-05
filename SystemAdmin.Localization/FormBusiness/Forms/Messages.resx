@@ -399,4 +399,7 @@
   <data name="RejectStepInvalid" xml:space="preserve">
     <value>驳回步骤不在可驳回范围内，请重新选择</value>
   </data>
+  <data name="ReviewAlreadyHandled" xml:space="preserve">
+    <value>该单据已被其他操作处理，请刷新后重试</value>
+  </data>
 </root>

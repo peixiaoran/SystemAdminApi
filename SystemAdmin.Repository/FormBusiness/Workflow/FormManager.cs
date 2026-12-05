@@ -74,6 +74,9 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var ym = now.ToString("yyyyMM");
             var formId = SnowFlakeSingle.Instance.NextId();
 
+            // 同类型同月份并发生成单号时串行，事务提交或回滚时自动释放
+            await LockFormSequenceAsync(formTypeId, ym);
+
             var prefix = await _db.Queryable<FormTypeEntity>()
                                   .With(SqlWith.NoLock)
                                   .Where(formtype => formtype.FormTypeId == formTypeId)
@@ -144,6 +147,23 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }).ExecuteCommandAsync();
 
             return formId.ToString();
+        }
+
+        /// <summary>
+        /// 单号计数加事务级排他锁（须在事务内调用）
+        /// </summary>
+        private async Task LockFormSequenceAsync(long formTypeId, string ym)
+        {
+            // 返回值 >= 0 表示已获得锁
+            var code = await _db.Ado.GetIntAsync(
+                "DECLARE @code INT; EXEC @code = sp_getapplock @Resource = @Resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = @Timeout; SELECT @code;",
+                new SugarParameter("@Resource", $"FormSequence:{formTypeId}:{ym}"),
+                new SugarParameter("@Timeout", 10000));
+
+            if (code < 0)
+            {
+                throw new InvalidOperationException("单号生成繁忙，请稍后重试");
+            }
         }
 
         /// <summary>

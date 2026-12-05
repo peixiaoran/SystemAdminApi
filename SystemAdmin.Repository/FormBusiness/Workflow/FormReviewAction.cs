@@ -98,6 +98,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 登录用户可能是代理人，取其归属人
                 long selfOriginalUserId = await GetSelfPendingOriginalUserId(formId, stepInfo.StepId);
 
+                // 待签一次性消费：本步骤还有待签却没有本人的，说明已被另一个页面签掉
+                if (await ClaimPendingReview(formId, stepInfo.StepId) == 0)
+                {
+                    return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
+                }
+
                 await ApproveStepByMode(formId, stepInfo, selfOriginalUserId, selfAppointments, comment, reviewType);
 
                 await _db.Updateable<FormInstanceEntity>()
@@ -358,7 +364,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 删除步骤待审批人；传入 reviewUserId 时只删除该归属人的记录
         /// </summary>
-        private async Task DeletePendingReview(long formId, long stepId, long? reviewUserId = null)
+        private async Task<int> DeletePendingReview(long formId, long stepId, long? reviewUserId = null)
         {
             var deleteable = _db.Deleteable<PendingReviewEntity>()
                                 .Where(pending => pending.FormId == formId && pending.StepId == stepId);
@@ -368,7 +374,48 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 deleteable = deleteable.Where(pending => pending.ReviewUserId == reviewUserId.Value);
             }
 
-            await deleteable.ExecuteCommandAsync();
+            return await deleteable.ExecuteCommandAsync();
+        }
+
+        /// <summary>
+        /// 消费当前操作人在该步骤的待签
+        /// </summary>
+        /// <returns>-1 该步骤无任何待签（历史数据，按规则放行）；0 有待签但无本人的（已被签掉）；正数 已消费行数</returns>
+        private async Task<int> ClaimPendingReview(long formId, long stepId)
+        {
+            var stepPendings = await _db.Queryable<PendingReviewEntity>()
+                                        .With(SqlWith.UpdLock)
+                                        .Where(pending => pending.FormId == formId && pending.StepId == stepId)
+                                        .ToListAsync();
+
+            if (stepPendings.Count == 0)
+            {
+                return -1;
+            }
+
+            var reviewUserIds = await _db.Queryable<UserAgentEntity>()
+                                        .With(SqlWith.NoLock)
+                                        .Where(agent => agent.AgentUserId == _loginuser.UserId &&
+                                                        agent.StartTime <= DateTime.Now &&
+                                                        agent.EndTime >= DateTime.Now)
+                                        .Select(agent => agent.SubstituteUserId)
+                                        .ToListAsync();
+
+            reviewUserIds.Add(_loginuser.UserId);
+
+            var selfPendings = stepPendings.Where(pending => reviewUserIds.Contains(pending.ReviewUserId)).ToList();
+            if (selfPendings.Count == 0)
+            {
+                return 0;
+            }
+
+            int claimed = 0;
+            foreach (var reviewUserId in selfPendings.Select(pending => pending.ReviewUserId).Distinct())
+            {
+                claimed += await DeletePendingReview(formId, stepId, reviewUserId);
+            }
+
+            return claimed;
         }
 
         /// <summary>
@@ -1049,6 +1096,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                        .FirstAsync();
 
             var selfAppointments = await GetSelfReviewAppointments(formId, currentStep);
+
+            // 待签一次性消费：本步骤还有待签却没有本人的，说明已被另一个页面驳回
+            if (await ClaimPendingReview(formId, currentStep.StepId) == 0)
+            {
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
+            }
 
             // 清空该表单所有待审批人
             await _db.Deleteable<PendingReviewEntity>()

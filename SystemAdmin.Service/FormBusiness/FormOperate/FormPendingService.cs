@@ -142,7 +142,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
                 {
                     // 状态已被改动：回滚后返回失败，不能先提交再报错
                     await _db.RollbackTranAsync();
-                    return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}VoidedFailed"));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VoidedFailed"));
                 }
 
                 await _db.CommitTranAsync();

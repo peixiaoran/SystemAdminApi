@@ -123,13 +123,13 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
 
 
                 var stepInfo = await _applyHistoryRepo.GetStartStepInfo(long.Parse(formId));
-                await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId), _loginuser.UserId);
+                await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId));
                 var withCount = await _applyHistoryRepo.WithdrawForm(long.Parse(formId), stepInfo.StepId, _loginuser.UserId);
                 if (withCount < 1)
                 {
                     // 状态已被改动：回滚后返回失败，不能先提交再报错
                     await _db.RollbackTranAsync();
-                    return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}WithdrawFailed"));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WithdrawFailed"));
                 }
 
                 var selfAppointments = await _formReviewAction.GetStepReviewUser(long.Parse(formId), stepInfo, _loginuser.UserId);

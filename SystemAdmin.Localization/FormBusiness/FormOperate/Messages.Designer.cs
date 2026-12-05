@@ -88,7 +88,7 @@ namespace SystemAdmin.Localization.FormBusiness.FormOperate {
         }
         
         /// <summary>
-        ///   查找类似 只能撤回本人提交的单据 的本地化字符串。
+        ///   查找类似 只能撤回本人提交或本人代理的单据 的本地化字符串。
         /// </summary>
         internal static string FormPendingWithdrawNotOwner {
             get {
@@ -178,7 +178,7 @@ namespace SystemAdmin.Localization.FormBusiness.FormOperate {
         }
         
         /// <summary>
-        ///   查找类似 表单撤回失败 的本地化字符串。
+        ///   查找类似 该单据已被其他操作处理，请刷新后重试 的本地化字符串。
         /// </summary>
         internal static string FormPendingWithdrawFailed {
             get {

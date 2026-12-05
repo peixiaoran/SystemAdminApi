@@ -626,5 +626,14 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
                 return ResourceManager.GetString("UploadFailed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   查找类似 该单据已被其他操作处理，请刷新后重试 的本地化字符串。
+        /// </summary>
+        internal static string ReviewAlreadyHandled {
+            get {
+                return ResourceManager.GetString("ReviewAlreadyHandled", resourceCulture);
+            }
+        }
     }
 }

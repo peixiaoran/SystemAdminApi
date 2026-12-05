@@ -17,9 +17,10 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         private readonly FormPermissionChecker _formChecker;
         private readonly LocalizationService _localization;
         private readonly SqlSugarScope _db;
+        private readonly MinioService _minioService;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public VoidedFormService(CurrentUser loginuser, ILogger<VoidedFormService> logger, VoidedFormRepository voidedFormRepo, FormPermissionChecker formChecker, LocalizationService localization, SqlSugarScope db)
+        public VoidedFormService(CurrentUser loginuser, ILogger<VoidedFormService> logger, VoidedFormRepository voidedFormRepo, FormPermissionChecker formChecker, LocalizationService localization, SqlSugarScope db, MinioService minioService)
         {
             _loginuser = loginuser;
             _logger = logger;
@@ -27,6 +28,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
             _formChecker = formChecker;
             _localization = localization;
             _db = db;
+            _minioService = minioService;
         }
 
         /// <summary>
@@ -101,8 +103,14 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
                     return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.DeleteVoided(denied)}"));
                 }
 
+                // 附件对象名要先取，删除附件行之后就查不到了
+                var attachmentPaths = await _voidedFormRepo.GetAttachmentPaths(long.Parse(formId));
                 await _voidedFormRepo.DeleteForm(long.Parse(formId));
                 await _db.CommitTranAsync();
+
+                // 对象存储不在事务内：删不掉只记日志，残留在存储里不影响业务
+                await DeleteAttachmentFiles(attachmentPaths);
+
                 return Result<bool>.Ok(true);
             }
             catch (Exception ex)
@@ -110,6 +118,26 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
                 await _db.RollbackTranAsync();
                 _logger.LogError(ex, ex.Message);
                 return Result<bool>.Failure(500, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 删除附件对象
+        /// </summary>
+        private async Task DeleteAttachmentFiles(List<string> attachmentPaths)
+        {
+            if (attachmentPaths.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await _minioService.DeleteManyFile(attachmentPaths);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, ex.Message);
             }
         }
     }

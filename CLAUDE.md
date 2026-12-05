@@ -21,10 +21,12 @@
 
 - 表单状态：待送审 PendingSubmit → 审批中 UnderReview → 已核准 Approved；可驳回 Rejected（驳回后**仍会继续流转**，不是终态）；已作废 Voided。只有 Approved / Voided 是终态。
 - 待签（`PendingReview`）只挂在**当前步骤**上；驳回、撤回、作废、核准完成都要清理待签。
+- 签核 / 驳回先一次性消费当前操作人的待签（`FormReviewAction.ClaimPendingReview`）：本步骤还有待签但都不属于本人时返回 400，保证同一份待签并发只成功一次；本步骤完全没有待签时按规则放行（兼容历史数据）。
 - 审批记录有效性按轮次推导：最后一次撤回之前的记录无效。
 - 签核身份先按指派规则计算，查不到时（组织变动）以待签记录为准。
 - 撤回 / 作废 / 删除 / 签核的权限校验使用 `FormPermissionChecker`，它会对单据行加 UPDLOCK，**必须在事务内调用**。
 - 各动作允许的状态：作废为待送审、或已驳回到申请人（当前步骤为起始步骤）；撤回为审批中、或已驳回但未退回起始步骤（待送审不可撤回）；删除只有已作废可删。
+- 撤回可由申请人本人或有效期内的代理人操作（`CheckOwner(form, withAgent: true)`）；作废、删除只限申请人本人。代理人撤回后待签仍要挂回申请人。
 - `FormPermissionChecker.LockFormAsync` 只加锁不判定：必须在事务内调用，且是单据行的**第一把锁**，之后的状态判断与待签查询才有一致性。
 - 驳回步骤由 `FormReviewAction.FromReject` 校验（同表单类型 + 起始步骤或当前步骤之前），**不复用**前端下拉口径 `GetRejectStepDrop`；`RejectStepId` 在 Service 层解析一次后传入，解析失败按 400 告警返回，不能落到仓储层抛异常。
 
