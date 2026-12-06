@@ -179,23 +179,31 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
             }
 
             RefAsync<int> totalCount = 0;
-            // 排序：职级 + 是否审批（1优先） + 入职时间
-            var page = await query.OrderBy((user, userrole, dept, position, nation) => position.SortOrder)
-                                  .OrderByDescending((user, userrole, dept, position, nation) => user.IsReview)
-                                  .OrderBy((user, userrole, dept, position, nation) => user.HireDate)
-                                  .Select((user, userrole, dept, position, nation) => new SalesUserPageDto
-                                  {
-                                      UserId = user.UserId,
-                                      DepartmentId = user.DepartmentId,
-                                      DepartmentName = _lang.Locale == "zh-CN" ? dept.DepartmentNameCn : dept.DepartmentNameEn,
-                                      UserNo = user.UserNo,
-                                      UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn,
-                                      PositionName = _lang.Locale == "zh-CN" ? position.PositionNameCn : position.PositionNameEn,
-                                      Gender = user.Gender,
-                                      IsEmployed = user.IsEmployed,
-                                      IsReview = user.IsReview,
-                                      IsFreeze = user.IsFreeze
-                                  }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
+            // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
+            if (_lang.Locale == "zh-CN")
+            {
+                query = query.OrderBy((user, userrole, dept, position, nation) => user.UserNameCn)
+                             .OrderBy((user, userrole, dept, position, nation) => user.UserNo);
+            }
+            else
+            {
+                query = query.OrderBy((user, userrole, dept, position, nation) => user.UserNameEn)
+                             .OrderBy((user, userrole, dept, position, nation) => user.UserNo);
+            }
+
+            var page = await query.Select((user, userrole, dept, position, nation) => new SalesUserPageDto
+            {
+                UserId = user.UserId,
+                DepartmentId = user.DepartmentId,
+                DepartmentName = _lang.Locale == "zh-CN" ? dept.DepartmentNameCn : dept.DepartmentNameEn,
+                UserNo = user.UserNo,
+                UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn,
+                PositionName = _lang.Locale == "zh-CN" ? position.PositionNameCn : position.PositionNameEn,
+                Gender = user.Gender,
+                IsEmployed = user.IsEmployed,
+                IsReview = user.IsReview,
+                IsFreeze = user.IsFreeze
+            }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
             return ResultPaged<SalesUserPageDto>.Ok(page, totalCount, "");
         }
 

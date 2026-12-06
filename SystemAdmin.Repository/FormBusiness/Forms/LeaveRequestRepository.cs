@@ -101,18 +101,18 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
-            // 部门Id - 仅当工号和姓名都为空时才应用
-            if (string.IsNullOrEmpty(getPage.UserNo) &&
-                string.IsNullOrEmpty(getPage.UserName) &&
-                !string.IsNullOrEmpty(getPage.DepartmentId) &&
-                long.Parse(getPage.DepartmentId) > 0)
-            {
-                query = query.Where((user, dept, position, labor, nation) =>
-                    user.DepartmentId == long.Parse(getPage.DepartmentId));
-            }
 
-            // 排序
-            query = query.OrderBy((user, dept, position, labor, nation) => user.UserId);
+            // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
+            if (_lang.Locale == "zh-CN")
+            {
+                query = query.OrderBy((user, dept, position, labor, nation) => user.UserNameCn)
+                             .OrderBy((user, dept, position, labor, nation) => user.UserNo);
+            }
+            else
+            {
+                query = query.OrderBy((user, dept, position, labor, nation) => user.UserNameEn)
+                             .OrderBy((user, dept, position, labor, nation) => user.UserNo);
+            }
 
             var page = await query.Select((user, dept, position, labor, nation) => new AgentUserInfoDto
             {

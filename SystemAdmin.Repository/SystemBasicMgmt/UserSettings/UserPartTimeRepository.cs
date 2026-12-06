@@ -115,17 +115,18 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
-            // 部门Id
-            if (!string.IsNullOrEmpty(getPage.DepartmentId) && long.Parse(getPage.DepartmentId) > 0)
-            {
-                query = query.Where((user, userpart, dept, position, p_userdept, p_userpos) => p_userdept.DepartmentId == long.Parse(getPage.DepartmentId));
-            }
 
-            // 排序：职级 + 是否审批（1优先） + 入职时间 + 兼任职级
-            query = query.OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => position.SortOrder)
-                         .OrderByDescending((user, userpart, dept, position, p_userdept, p_userpos) => user.IsReview)
-                         .OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => user.HireDate)
-                         .OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => p_userpos.SortOrder);
+            // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
+            if (_lang.Locale == "zh-CN")
+            {
+                query = query.OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => user.UserNameCn)
+                             .OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => user.UserNo);
+            }
+            else
+            {
+                query = query.OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => user.UserNameEn)
+                             .OrderBy((user, userpart, dept, position, p_userdept, p_userpos) => user.UserNo);
+            }
 
             var page = await query.Select((user, userpart, dept, position, p_userdept, p_userpos) => new UserPartTimeDto
             {
@@ -190,17 +191,18 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
-            // 部门
-            if (!string.IsNullOrEmpty(getPage.DepartmentId) && long.Parse(getPage.DepartmentId) > 0)
-            {
-                query = query.Where((user, dept, position, nation, labor) =>
-                    user.DepartmentId == long.Parse(getPage.DepartmentId));
-            }
 
-            // 排序：职级 + 是否审批（1优先） + 入职时间
-            query = query.OrderBy((user, dept, position, nation, labor) => position.SortOrder)
-                         .OrderByDescending((user, dept, position, nation, labor) => user.IsReview)
-                         .OrderBy((user, dept, position, nation, labor) => user.HireDate);
+            // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
+            if (_lang.Locale == "zh-CN")
+            {
+                query = query.OrderBy((user, dept, position, nation, labor) => user.UserNameCn)
+                             .OrderBy((user, dept, position, nation, labor) => user.UserNo);
+            }
+            else
+            {
+                query = query.OrderBy((user, dept, position, nation, labor) => user.UserNameEn)
+                             .OrderBy((user, dept, position, nation, labor) => user.UserNo);
+            }
 
             var page = await query.Select((user, dept, position, nation, labor) => new UserPartTimeViewDto
             {

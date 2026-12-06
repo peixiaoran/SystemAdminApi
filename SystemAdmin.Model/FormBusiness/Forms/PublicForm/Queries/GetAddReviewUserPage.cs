@@ -8,11 +8,6 @@ namespace SystemAdmin.Model.FormBusiness.Forms.PublicForm.Queries
     public class GetAddReviewUserPage : PageModel
     {
         /// <summary>
-        /// 部门Id
-        /// </summary>
-        public string DepartmentId { get; set; } = string.Empty;
-
-        /// <summary>
         /// 用户工号
         /// </summary>
         public string UserNo { get; set; } = string.Empty;

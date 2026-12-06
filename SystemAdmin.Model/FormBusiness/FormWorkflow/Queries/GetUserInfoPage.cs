@@ -8,11 +8,6 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
     public class GetUserInfoPage : PageModel
     {
         /// <summary>
-        /// 部门Id
-        /// </summary>
-        public string DepartmentId { get; set; } = string.Empty;
-
-        /// <summary>
         /// 用户工号
         /// </summary>
         public string UserNo { get; set; } = string.Empty;

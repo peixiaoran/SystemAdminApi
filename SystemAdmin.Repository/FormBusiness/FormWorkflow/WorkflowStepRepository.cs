@@ -181,17 +181,18 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
-            // 部门Id
-            if (!string.IsNullOrEmpty(getPage.DepartmentId) && long.Parse(getPage.DepartmentId) > -1)
-            {
-                query = query.Where((user, dept, position, labor) =>
-                    user.DepartmentId == long.Parse(getPage.DepartmentId));
-            }
 
-            // 排序：职级 + 是否审批（1优先） + 入职时间
-            query = query.OrderBy((user, dept, position, labor) => position.SortOrder)
-                         .OrderByDescending((user, dept, position, labor) => user.IsReview)
-                         .OrderBy((user, dept, position, labor) => user.HireDate);
+            // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
+            if (_lang.Locale == "zh-CN")
+            {
+                query = query.OrderBy((user, dept, position, labor) => user.UserNameCn)
+                             .OrderBy((user, dept, position, labor) => user.UserNo);
+            }
+            else
+            {
+                query = query.OrderBy((user, dept, position, labor) => user.UserNameEn)
+                             .OrderBy((user, dept, position, labor) => user.UserNo);
+            }
 
             var page = await query.Select((user, dept, position, labor) => new UserInfoDto
             {

@@ -497,17 +497,18 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
-            // 部门Id
-            if (!string.IsNullOrEmpty(getPage.DepartmentId) && long.Parse(getPage.DepartmentId) > -1)
-            {
-                query = query.Where((user, dept, position, labor, nation) =>
-                    user.DepartmentId == long.Parse(getPage.DepartmentId));
-            }
 
-            // 排序：职级 + 是否审批（1优先） + 入职时间
-            query = query.OrderBy((user, dept, position, labor, nation) => position.SortOrder)
-                         .OrderByDescending((user, dept, position, labor, nation) => user.IsReview)
-                         .OrderBy((user, dept, position, labor, nation) => user.HireDate);
+            // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
+            if (_lang.Locale == "zh-CN")
+            {
+                query = query.OrderBy((user, dept, position, labor, nation) => user.UserNameCn)
+                             .OrderBy((user, dept, position, labor, nation) => user.UserNo);
+            }
+            else
+            {
+                query = query.OrderBy((user, dept, position, labor, nation) => user.UserNameEn)
+                             .OrderBy((user, dept, position, labor, nation) => user.UserNo);
+            }
 
             var page = await query.Select((user, dept, position, labor, nation) => new AddReviewUserDto
             {
