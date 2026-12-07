@@ -635,5 +635,32 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
                 return ResourceManager.GetString("ReviewAlreadyHandled", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   查找类似 步骤「{0}」已处理或您无权审批，请刷新页面查看最新进度 的本地化字符串。
+        /// </summary>
+        internal static string ReviewStepHandled {
+            get {
+                return ResourceManager.GetString("ReviewStepHandled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 步骤「{0}」已处理，无需再次操作。单据已流转至步骤「{1}」，仍需您审批，请刷新页面确认内容后再审批 的本地化字符串。
+        /// </summary>
+        internal static string ReviewStepHandledNext {
+            get {
+                return ResourceManager.GetString("ReviewStepHandledNext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 单据已撤回，步骤「{0}」无需再审批，请刷新页面查看最新进度 的本地化字符串。
+        /// </summary>
+        internal static string ReviewStepWithdrawn {
+            get {
+                return ResourceManager.GetString("ReviewStepWithdrawn", resourceCulture);
+            }
+        }
     }
 }

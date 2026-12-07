@@ -1,4 +1,4 @@
-using SystemAdmin.Common.Utilities;
+﻿using SystemAdmin.Common.Utilities;
 
 namespace SystemAdmin.Common.Enums.FormBusiness
 {

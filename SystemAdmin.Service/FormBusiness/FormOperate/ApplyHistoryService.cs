@@ -123,7 +123,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
 
 
                 var stepInfo = await _applyHistoryRepo.GetStartStepInfo(long.Parse(formId));
-                await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId));
+                await _applyHistoryRepo.WithdrawPendingSubmit(long.Parse(formId), stepInfo.StepId);
                 var withCount = await _applyHistoryRepo.WithdrawForm(long.Parse(formId), stepInfo.StepId, _loginuser.UserId);
                 if (withCount < 1)
                 {

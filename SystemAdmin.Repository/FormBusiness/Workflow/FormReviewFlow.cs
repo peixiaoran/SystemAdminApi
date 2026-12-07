@@ -79,23 +79,30 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return new List<RejectStepDrop>();
             }
 
-            // 起始步骤无可驳回步骤；当前排序作为只解析前置步骤的上限
-            int currentSortOrder = int.MaxValue;
-            if (formDetail.CurrentStepId.HasValue)
+            if (!formDetail.CurrentStepId.HasValue)
             {
-                long currentStepId = formDetail.CurrentStepId.Value;
-                var currentStep = await _db.Queryable<WorkflowStepEntity>()
-                                           .With(SqlWith.NoLock)
-                                           .Where(step => step.StepId == currentStepId)
-                                           .FirstAsync();
-
-                if (currentStep?.IsStartStep == 1)
-                {
-                    return new List<RejectStepDrop>();
-                }
-
-                currentSortOrder = currentStep?.SortOrder ?? int.MaxValue;
+                return new List<RejectStepDrop>();
             }
+
+            // 起始步骤无可驳回步骤；当前步骤在规则中的排序作为只解析前置步骤的上限
+            long currentStepId = formDetail.CurrentStepId.Value;
+            var currentStep = await _db.Queryable<WorkflowStepEntity>()
+                                       .With(SqlWith.NoLock)
+                                       .Where(step => step.StepId == currentStepId)
+                                       .FirstAsync();
+
+            if (currentStep == null || currentStep.IsStartStep == 1)
+            {
+                return new List<RejectStepDrop>();
+            }
+
+            int? currentRuleSort = await GetRuleStepSortOrder(formDetail.RuleId, currentStepId);
+            if (currentRuleSort == null)
+            {
+                return new List<RejectStepDrop>();
+            }
+
+            int currentSortOrder = currentRuleSort.Value;
 
             // 只解析当前步骤之前的步骤
             var context = await BuildFlowContext(formDetail, currentSortOrder);
@@ -164,14 +171,15 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                      .Where(rule => rule.RuleId == formDetail.RuleId)
                                      .ToListAsync();
 
-            var stepIds = ruleSteps.Select(rule => rule.CurrentStepId).Distinct().ToList();
+            var ruleSortMap = ruleSteps.ToDictionary(rule => rule.CurrentStepId, rule => rule.SortOrder);
+            var stepIds = ruleSortMap.Keys.ToList();
             var stepInfos = await _db.Queryable<WorkflowStepEntity>()
                                      .With(SqlWith.NoLock)
                                      .Where(step => stepIds.Contains(step.StepId))
                                      .ToListAsync();
 
             // 只取需要解析审批人的步骤上出现的指派类型
-            var assignStepIds = stepInfos.Where(step => step.IsStartStep != 1 && NeedResolveStep(step, maxSortOrder))
+            var assignStepIds = stepInfos.Where(step => step.IsStartStep != 1 && NeedResolveStep(step, ruleSortMap[step.StepId], maxSortOrder))
                                          .GroupBy(step => step.Assignment)
                                          .ToDictionary(group => group.Key, group => group.Select(step => step.StepId).ToList());
 
@@ -262,7 +270,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             {
                 StepInfoMap = stepInfos.ToDictionary(step => step.StepId),
                 NextStepMap = ruleSteps.ToDictionary(rule => rule.CurrentStepId, rule => rule.NextStepId),
-                RuleStepSortMap = ruleSteps.ToDictionary(rule => rule.CurrentStepId, rule => rule.SortOrder),
+                RuleStepSortMap = ruleSortMap,
                 FirstStepId = ruleSteps.FirstOrDefault(rule => rule.SortOrder == 1)?.CurrentStepId,
                 ApplyParentDept = applyParentDept,
                 OrgConfigMap = orgConfigs.ToDictionary(config => config.StepId),
@@ -288,9 +296,22 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 是否需要解析该步骤的审批人；限定排序上限时只解析起始步骤与其之前的步骤
         /// </summary>
-        private static bool NeedResolveStep(WorkflowStepEntity stepInfo, int? maxSortOrder)
+        private static bool NeedResolveStep(WorkflowStepEntity stepInfo, int ruleSortOrder, int? maxSortOrder)
         {
-            return maxSortOrder == null || stepInfo.IsStartStep == 1 || stepInfo.SortOrder < maxSortOrder.Value;
+            return maxSortOrder == null || stepInfo.IsStartStep == 1 || ruleSortOrder < maxSortOrder.Value;
+        }
+
+        /// <summary>
+        /// 步骤在规则中的排序，不在规则内返回 null
+        /// </summary>
+        private async Task<int?> GetRuleStepSortOrder(long? ruleId, long stepId)
+        {
+            var ruleStep = await _db.Queryable<WorkflowRuleStepEntity>()
+                                    .With(SqlWith.NoLock)
+                                    .Where(rule => rule.RuleId == ruleId && rule.CurrentStepId == stepId)
+                                    .FirstAsync();
+
+            return ruleStep?.SortOrder;
         }
 
         /// <summary>
@@ -321,7 +342,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     break;
                 }
 
-                if (NeedResolveStep(stepInfo, maxSortOrder))
+                int ruleSortOrder = context.RuleStepSortMap[stepInfo.StepId];
+                if (NeedResolveStep(stepInfo, ruleSortOrder, maxSortOrder))
                 {
                     var stepReview = new StepReview
                     {
@@ -333,7 +355,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     request.Item = new StepFlowItem
                     {
                         Review = stepReview,
-                        SortOrder = stepInfo.SortOrder,
+                        SortOrder = ruleSortOrder,
                         IsStartStep = stepInfo.IsStartStep,
                         ReviewMode = stepInfo.ReviewMode,
                     };

@@ -1,4 +1,4 @@
-namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Dto
+﻿namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Dto
 {
     /// <summary>
     /// 加锁读取到的单据状态

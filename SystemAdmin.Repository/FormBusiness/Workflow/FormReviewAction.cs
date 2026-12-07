@@ -99,10 +99,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 long selfOriginalUserId = await GetSelfPendingOriginalUserId(formId, stepInfo.StepId);
 
                 // 待签一次性消费：本步骤还有待签却没有本人的，说明已被另一个页面签掉
-                if (await ClaimPendingReview(formId, stepInfo.StepId) == 0)
+                var claimed = await ClaimPendingReview(formId, stepInfo.StepId);
+                if (claimed is { Count: 0 })
                 {
                     return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
                 }
+
+                selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
 
                 await ApproveStepByMode(formId, stepInfo, selfOriginalUserId, selfAppointments, comment, reviewType);
 
@@ -334,11 +337,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                     .Select((pending, agent) => pending)
                                     .ToListAsync();
 
-            return pendings.DistinctBy(pending => (pending.ReviewUserId, pending.AppointmentType))
-                           .Select(pending => pending.ReviewUserId == _loginuser.UserId
-                               ? new UserAppointment { ReviewUserId = pending.ReviewUserId, AppointmentType = pending.AppointmentType }
-                               : new UserAppointment { ReviewUserId = pending.ReviewUserId, AgentUserId = _loginuser.UserId, AppointmentType = pending.AppointmentType.ToAgentAppointment() })
-                           .ToList();
+            return ToSelfAppointments(pendings);
         }
 
         /// <summary>
@@ -380,8 +379,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 消费当前操作人在该步骤的待签
         /// </summary>
-        /// <returns>-1 该步骤无任何待签（历史数据，按规则放行）；0 有待签但无本人的（已被签掉）；正数 已消费行数</returns>
-        private async Task<int> ClaimPendingReview(long formId, long stepId)
+        /// <returns>null 该步骤无任何待签（历史数据，按规则放行）；空 有待签但无本人的（已被签掉）；否则为本次消费的待签</returns>
+        private async Task<List<PendingReviewEntity>?> ClaimPendingReview(long formId, long stepId)
         {
             var stepPendings = await _db.Queryable<PendingReviewEntity>()
                                         .With(SqlWith.UpdLock)
@@ -390,7 +389,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (stepPendings.Count == 0)
             {
-                return -1;
+                return null;
             }
 
             var reviewUserIds = await _db.Queryable<UserAgentEntity>()
@@ -404,18 +403,43 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             reviewUserIds.Add(_loginuser.UserId);
 
             var selfPendings = stepPendings.Where(pending => reviewUserIds.Contains(pending.ReviewUserId)).ToList();
-            if (selfPendings.Count == 0)
-            {
-                return 0;
-            }
 
-            int claimed = 0;
             foreach (var reviewUserId in selfPendings.Select(pending => pending.ReviewUserId).Distinct())
             {
-                claimed += await DeletePendingReview(formId, stepId, reviewUserId);
+                await DeletePendingReview(formId, stepId, reviewUserId);
             }
 
-            return claimed;
+            return selfPendings;
+        }
+
+        /// <summary>
+        /// 只保留本次实际消费到待签的身份：会审时被代理人已先签，代理人再签只记自己那份
+        /// </summary>
+        private List<UserAppointment> KeepClaimedAppointments(List<UserAppointment> appointments, List<PendingReviewEntity>? claimed)
+        {
+            // 历史数据无待签，按规则放行
+            if (claimed == null)
+            {
+                return appointments;
+            }
+
+            var claimedUserIds = claimed.Select(pending => pending.ReviewUserId).ToHashSet();
+            var kept = appointments.Where(appointment => claimedUserIds.Contains(appointment.ReviewUserId)).ToList();
+
+            // 规则身份与待签对不上（组织变动）时以待签为准
+            return kept.Count > 0 ? kept : ToSelfAppointments(claimed);
+        }
+
+        /// <summary>
+        /// 待签记录转为登录用户的签核身份：本人为实/兼身份，被代理人的转为代理身份
+        /// </summary>
+        private List<UserAppointment> ToSelfAppointments(IEnumerable<PendingReviewEntity> pendings)
+        {
+            return pendings.DistinctBy(pending => (pending.ReviewUserId, pending.AppointmentType))
+                           .Select(pending => pending.ReviewUserId == _loginuser.UserId
+                               ? new UserAppointment { ReviewUserId = pending.ReviewUserId, AppointmentType = pending.AppointmentType }
+                               : new UserAppointment { ReviewUserId = pending.ReviewUserId, AgentUserId = _loginuser.UserId, AppointmentType = pending.AppointmentType.ToAgentAppointment() })
+                           .ToList();
         }
 
         /// <summary>
@@ -1098,10 +1122,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var selfAppointments = await GetSelfReviewAppointments(formId, currentStep);
 
             // 待签一次性消费：本步骤还有待签却没有本人的，说明已被另一个页面驳回
-            if (await ClaimPendingReview(formId, currentStep.StepId) == 0)
+            var claimed = await ClaimPendingReview(formId, currentStep.StepId);
+            if (claimed is { Count: 0 })
             {
                 return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
             }
+
+            selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
 
             // 清空该表单所有待审批人
             await _db.Deleteable<PendingReviewEntity>()
@@ -1140,14 +1167,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 驳回目标步骤是否合法：同表单类型，且为起始步骤或当前步骤之前
+        /// 驳回目标步骤是否合法：本单规则内、排序在当前步骤之前的步骤
         /// </summary>
         private async Task<bool> CanRejectTo(long formId, long rejectStepId)
         {
             var form = await _db.Queryable<FormInstanceEntity>()
                                 .With(SqlWith.NoLock)
                                 .Where(instance => instance.FormId == formId)
-                                .Select(instance => new { instance.FormTypeId, instance.CurrentStepId })
+                                .Select(instance => new { instance.RuleId, instance.CurrentStepId })
                                 .FirstAsync();
 
             if (form?.CurrentStepId == null)
@@ -1155,27 +1182,22 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return false;
             }
 
-            var currentStep = await _db.Queryable<WorkflowStepEntity>()
-                                      .With(SqlWith.NoLock)
-                                      .Where(step => step.StepId == form.CurrentStepId)
-                                      .Select(step => new { step.SortOrder, step.IsStartStep })
-                                      .FirstAsync();
-
-            // 起始步骤没有可驳回的步骤
-            if (currentStep == null || currentStep.IsStartStep == 1)
+            // 当前步骤不在规则内时没有可驳回的步骤；起始步骤排序最小，自然也没有
+            var currentRuleStep = await GetNextStep(form.RuleId, form.CurrentStepId.Value);
+            if (currentRuleStep == null)
             {
                 return false;
             }
 
-            long formTypeId = form.FormTypeId;
-            int currentSortOrder = currentStep.SortOrder;
+            long? ruleId = form.RuleId;
+            int currentSortOrder = currentRuleStep.SortOrder;
 
-            // 起始步骤即退回申请人，其余只允许退回当前步骤之前
-            return await _db.Queryable<WorkflowStepEntity>()
+            // 不按步骤自身排序：不在本单规则内的步骤驳回后无法继续流转
+            return await _db.Queryable<WorkflowRuleStepEntity>()
                             .With(SqlWith.NoLock)
-                            .AnyAsync(step => step.StepId == rejectStepId
-                                           && step.FormTypeId == formTypeId
-                                           && (step.IsStartStep == 1 || step.SortOrder < currentSortOrder));
+                            .AnyAsync(rulestep => rulestep.RuleId == ruleId
+                                               && rulestep.CurrentStepId == rejectStepId
+                                               && rulestep.SortOrder < currentSortOrder);
         }
 
         #endregion

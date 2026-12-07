@@ -17,11 +17,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     {
         private readonly CurrentUser _loginuser;
         private readonly SqlSugarScope _db;
+        private readonly Language _lang;
 
-        public FormPermissionChecker(CurrentUser loginuser, SqlSugarScope db)
+        public FormPermissionChecker(CurrentUser loginuser, SqlSugarScope db, Language lang)
         {
             _loginuser = loginuser;
             _db = db;
+            _lang = lang;
         }
 
         /// <summary>
@@ -82,14 +84,63 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         /// <param name="formId"></param>
         /// <returns></returns>
-        public async Task<bool> CanReview(long formId)
+        public Task<bool> CanReview(long formId) => HasSelfPending(formId, null);
+
+        /// <summary>
+        /// 页面所在步骤是否已处理（同一人开多个页面重复签核/驳回），须在 LockFormAsync 之后调用
+        /// </summary>
+        /// <param name="pageStepId">页面打开时的当前步骤</param>
+        /// <returns>null 表示该步骤仍待本人处理；否则返回页面所在步骤名、是否因撤回失效，以及单据流转后仍需本人审批的步骤名（无则为 null）</returns>
+        public async Task<(string HandledStepName, bool Withdrawn, string? NextStepName)?> CheckReviewStepHandled(long formId, FormLockState form, long pageStepId)
         {
-            bool isReviewer = await _db.Queryable<PendingReviewEntity>()
-                                       .With(SqlWith.NoLock)
-                                       .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
-                                       .Where((pending, useragent) => pending.FormId == formId && (pending.ReviewUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
-                                       .AnyAsync();
-            return isReviewer;
+            if (form.CurrentStepId == pageStepId && await HasSelfPending(formId, pageStepId))
+            {
+                return null;
+            }
+
+            // 待送审只由新建和撤回产生，新建时不会有停在后续步骤的页面，因此可判定为已撤回
+            bool withdrawn = form.FormStatus == FormStatus.PendingSubmit.ToEnumString() &&
+                             form.CurrentStepId != pageStepId;
+
+            // 单据已流转到下一个仍含本人的步骤时一并告知，避免用户误以为无需再审
+            long? nextStepId = !withdrawn &&
+                               form.CurrentStepId.HasValue &&
+                               form.CurrentStepId != pageStepId &&
+                               await HasSelfPending(formId, form.CurrentStepId.Value)
+                ? form.CurrentStepId
+                : null;
+
+            var stepNames = await _db.Queryable<WorkflowStepEntity>()
+                                     .With(SqlWith.NoLock)
+                                     .Where(step => step.StepId == pageStepId || step.StepId == nextStepId)
+                                     .Select(step => new { step.StepId, step.StepNameCn, step.StepNameEn })
+                                     .ToListAsync();
+
+            string GetStepName(long stepId)
+            {
+                var step = stepNames.FirstOrDefault(item => item.StepId == stepId);
+                if (step == null)
+                {
+                    return string.Empty;
+                }
+
+                return _lang.Locale == "zh-CN" ? step.StepNameCn : step.StepNameEn;
+            }
+
+            return (GetStepName(pageStepId), withdrawn, nextStepId.HasValue ? GetStepName(nextStepId.Value) : null);
+        }
+
+        /// <summary>
+        /// 登录用户（含代理）在单据上是否有待签；传 stepId 时只看该步骤
+        /// </summary>
+        private async Task<bool> HasSelfPending(long formId, long? stepId)
+        {
+            return await _db.Queryable<PendingReviewEntity>()
+                            .With(SqlWith.NoLock)
+                            .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                            .Where((pending, useragent) => pending.FormId == formId && (pending.ReviewUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
+                            .WhereIF(stepId.HasValue, (pending, useragent) => pending.StepId == stepId)
+                            .AnyAsync();
         }
 
         /// <summary>

@@ -160,8 +160,8 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
             }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
 
             // 撤回口径与 FormPermissionChecker.CheckWithdraw 一致：审批中，或已驳回但未退回申请人步骤
-            var stepIds = page.Where(item => item.CurrentStepId.HasValue)
-                              .Select(item => item.CurrentStepId.Value)
+            var stepIds = page.Select(item => item.CurrentStepId)
+                              .OfType<long>()
                               .Distinct()
                               .ToList();
             var startStepIds = stepIds.Count == 0
@@ -356,26 +356,14 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单撤回：重置待审批人为申请人（历史记录以撤回记录为分界，无需标记作废）
         /// </summary>
-        public async Task<int> WithdrawPendingSubmit(long formId)
+        public async Task<int> WithdrawPendingSubmit(long formId, long startStepId)
         {
-            var formTypeId = await _db.Queryable<FormInstanceEntity>()
-                                      .With(SqlWith.NoLock)
-                                      .Where(instance => instance.FormId == formId)
-                                      .Select(instance => instance.FormTypeId)
-                                      .FirstAsync();
-
-            // 待签回到申请人
+            // 待签回到申请人（代理人撤回也挂回申请人）
             var applicantUserId = await _db.Queryable<FormInstanceEntity>()
                                            .With(SqlWith.NoLock)
                                            .Where(instance => instance.FormId == formId)
                                            .Select(instance => instance.ApplicantUserId)
                                            .FirstAsync();
-
-            var startStepId = await _db.Queryable<WorkflowStepEntity>()
-                                       .With(SqlWith.NoLock)
-                                       .Where(step => step.FormTypeId == formTypeId && step.IsStartStep == 1)
-                                       .Select(step => step.StepId)
-                                       .FirstAsync();
 
             await _db.Deleteable<PendingReviewEntity>()
                      .Where(pending => pending.FormId == formId)

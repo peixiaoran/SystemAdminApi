@@ -403,6 +403,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         public async Task<Result<ReviewResultDto>> FromApprove(ApproveForm reviewForm) =>
             ToReviewResult(await ExecuteReviewAsync(
                 reviewForm.FormId,
+                reviewForm.StepId,
                 ReviewResult.Approve,
                 () => _formction.FromApprove(reviewForm)));
 
@@ -421,6 +422,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return ToReviewResult(await ExecuteReviewAsync(
                 rejectForm.FormId,
+                rejectForm.StepId,
                 ReviewResult.Reject,
                 () => _formction.FromReject(rejectForm, rejectStepId),
                 rejectStepId));
@@ -447,9 +449,11 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 统一执行签核或驳回
         /// </summary>
-        private async Task<Result<bool>> ExecuteReviewAsync(string formId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, long? rejectStepId = null)
+        /// <param name="pageStepId">页面打开时的当前步骤，未传（旧前端）则不做重复操作判断</param>
+        private async Task<Result<bool>> ExecuteReviewAsync(string formId, string? pageStepId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, long? rejectStepId = null)
         {
             long formIdValue = long.Parse(formId);
+            long? pageStepIdValue = long.TryParse(pageStepId, out long parsedStepId) ? parsedStepId : null;
 
             long? originalStepId = null;
             Result<bool> reviewResult = Result<bool>.Ok(true);
@@ -459,6 +463,43 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             {
                 // 先锁单据行
                 var lockedForm = await _formchecker.LockFormAsync(formIdValue);
+                if (lockedForm == null)
+                {
+                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+                    return;
+                }
+
+                // 作废会清空待签，须先于待签判断，否则会提示成"无权限"
+                if (lockedForm.FormStatus == FormStatus.Voided.ToEnumString())
+                {
+                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
+                    return;
+                }
+
+                // 多页面重复操作：页面所在步骤已处理时提示步骤名，而不是"无权限"；
+                // 不能让旧页面误签掉已流转到的下一个本人步骤
+                if (pageStepIdValue.HasValue)
+                {
+                    var handled = await _formchecker.CheckReviewStepHandled(formIdValue, lockedForm, pageStepIdValue.Value);
+                    if (handled.HasValue)
+                    {
+                        var (handledStepName, withdrawn, nextStepName) = handled.Value;
+                        string message = withdrawn
+                            ? _localization.ReturnMsg($"{_form}.ReviewStepWithdrawn", handledStepName)
+                            : nextStepName == null
+                                ? _localization.ReturnMsg($"{_form}.ReviewStepHandled", handledStepName)
+                                : _localization.ReturnMsg($"{_form}.ReviewStepHandledNext", handledStepName, nextStepName);
+                        reviewResult = Result<bool>.Failure(400, message);
+                        return;
+                    }
+                }
+
+                // 已批准的单据不再允许签核或驳回（终态先于待签判断，提示更准确）
+                if (!CanBeReviewed(lockedForm.FormStatus))
+                {
+                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
+                    return;
+                }
 
                 if (!await _formchecker.CanReview(formIdValue))
                 {
@@ -466,17 +507,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     return;
                 }
 
-                // 已作废 / 已批准的单据一律不再允许签核或驳回，
-                // 防止作废后残留的待签把单据从已作废改回审批中
-                if (!CanBeReviewed(lockedForm?.FormStatus))
-                {
-                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
-                    return;
-                }
-
                 if (operation == ReviewResult.Approve)
                 {
-                    originalStepId = lockedForm!.CurrentStepId;
+                    originalStepId = lockedForm.CurrentStepId;
                 }
 
                 reviewResult = await reviewAction();
