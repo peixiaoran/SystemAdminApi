@@ -49,6 +49,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             long formId = long.Parse(approveForm.FormId);
             var (stepInfo, ruleId) = await GetCurrentStepInfo(formId);
+            if (stepInfo == null)
+            {
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
+            }
 
             // 手动核准
             var processResult = await ProcessApprove(formId, stepInfo, ReviewType.Manual, approveForm.Comment);
@@ -137,6 +141,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             {
                 var (stepInfo, ruleId) = await GetCurrentStepInfo(formId);
 
+                // 已核准/已作废，没有可自动签核的步骤
+                if (stepInfo == null)
+                {
+                    return Result<bool>.Ok(true);
+                }
+
                 // 当前步骤的规则配置
                 var currentRuleStep = await GetNextStep(ruleId, stepInfo.StepId);
 
@@ -182,6 +192,16 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 if (selfAppointments.Count > 0)
                 {
+                    // 与手动签核同口径：只记本次实际消费到待签的身份
+                    var claimed = await ClaimPendingReview(formId, stepInfo.StepId);
+                    if (claimed is { Count: 0 })
+                    {
+                        // 待签已被消费：停止自动签核，不能回滚已完成的手动签核
+                        return Result<bool>.Ok(true);
+                    }
+
+                    selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
+
                     await ApproveStepByMode(formId, stepInfo, selfPendingUserId, selfAppointments, string.Empty, ReviewType.Automatic);
 
                     // 每有一人完成签核即执行过程导向 Guidance，不等待会签其余人员
@@ -1033,7 +1053,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 获取表单当前步骤信息，同时返回 FormInstance 的 RuleId
         /// </summary>
-        public async Task<(WorkflowStepEntity stepInfo, long? ruleId)> GetCurrentStepInfo(long formId)
+        public async Task<(WorkflowStepEntity? stepInfo, long? ruleId)> GetCurrentStepInfo(long formId)
         {
             var entity = await _db.Queryable<FormInstanceEntity>()
                                   .With(SqlWith.NoLock)
@@ -1045,7 +1065,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                       StepInfo = step,
                                   }).FirstAsync();
 
-            return (entity.StepInfo, entity.RuleId);
+            // 无当前步骤（已核准/已作废）时无步骤可审
+            return entity == null ? (null, null) : (entity.StepInfo, entity.RuleId);
         }
 
         /// <summary>
@@ -1105,19 +1126,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             long formId = long.Parse(rejectForm.FormId);
 
+            // 当前步骤与规则一次取回，后续校验不再重复读 FormInstance
+            var (currentStep, ruleId) = await GetCurrentStepInfo(formId);
+
             // 按流程结构校验，不复用前端下拉口径
-            if (!await CanRejectTo(formId, rejectStepId))
+            if (currentStep == null || !await CanRejectTo(formId, ruleId, currentStep.StepId, rejectStepId))
             {
                 return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}RejectStepInvalid"));
             }
-
-            var currentStep = await _db.Queryable<FormInstanceEntity>()
-                                       .With(SqlWith.NoLock)
-                                       .InnerJoin<WorkflowStepEntity>((instance, step) =>
-                                           instance.CurrentStepId == step.StepId)
-                                       .Where((instance, step) => instance.FormId == formId)
-                                       .Select((instance, step) => step)
-                                       .FirstAsync();
 
             var selfAppointments = await GetSelfReviewAppointments(formId, currentStep);
 
@@ -1167,37 +1183,35 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 驳回目标步骤是否合法：本单规则内、排序在当前步骤之前的步骤
+        /// 驳回目标步骤是否合法：本单规则内、排序在当前步骤之前，且不是会被跳过的步骤
         /// </summary>
-        private async Task<bool> CanRejectTo(long formId, long rejectStepId)
+        private async Task<bool> CanRejectTo(long formId, long? ruleId, long currentStepId, long rejectStepId)
         {
-            var form = await _db.Queryable<FormInstanceEntity>()
-                                .With(SqlWith.NoLock)
-                                .Where(instance => instance.FormId == formId)
-                                .Select(instance => new { instance.RuleId, instance.CurrentStepId })
-                                .FirstAsync();
+            // 不按步骤自身排序：只认本单规则内排序更小的步骤
+            var ruleSteps = await _db.Queryable<WorkflowRuleStepEntity>()
+                                     .With(SqlWith.NoLock)
+                                     .Where(rulestep => rulestep.RuleId == ruleId
+                                                     && (rulestep.CurrentStepId == currentStepId
+                                                         || rulestep.CurrentStepId == rejectStepId))
+                                     .ToListAsync();
 
-            if (form?.CurrentStepId == null)
+            var currentRuleStep = ruleSteps.FirstOrDefault(item => item.CurrentStepId == currentStepId);
+            var rejectRuleStep = ruleSteps.FirstOrDefault(item => item.CurrentStepId == rejectStepId);
+
+            // 当前步骤不在规则内时没有可驳回的步骤；起始步骤排序最小，自然也落空
+            if (currentRuleStep == null || rejectRuleStep == null
+                || rejectRuleStep.SortOrder >= currentRuleStep.SortOrder)
             {
                 return false;
             }
 
-            // 当前步骤不在规则内时没有可驳回的步骤；起始步骤排序最小，自然也没有
-            var currentRuleStep = await GetNextStep(form.RuleId, form.CurrentStepId.Value);
-            if (currentRuleStep == null)
-            {
-                return false;
-            }
+            // 会被跳过的步骤不能作驳回目标；起始步骤即退回申请人，不参与跳过判断
+            var rejectStep = await _db.Queryable<WorkflowStepEntity>()
+                                      .With(SqlWith.NoLock)
+                                      .Where(step => step.StepId == rejectStepId)
+                                      .FirstAsync();
 
-            long? ruleId = form.RuleId;
-            int currentSortOrder = currentRuleStep.SortOrder;
-
-            // 不按步骤自身排序：不在本单规则内的步骤驳回后无法继续流转
-            return await _db.Queryable<WorkflowRuleStepEntity>()
-                            .With(SqlWith.NoLock)
-                            .AnyAsync(rulestep => rulestep.RuleId == ruleId
-                                               && rulestep.CurrentStepId == rejectStepId
-                                               && rulestep.SortOrder < currentSortOrder);
+            return rejectStep != null && (rejectStep.IsStartStep == 1 || !await ShouldSkipStep(formId, rejectStep));
         }
 
         #endregion

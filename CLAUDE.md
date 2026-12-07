@@ -21,15 +21,15 @@
 
 - 表单状态：待送审 PendingSubmit → 审批中 UnderReview → 已核准 Approved；可驳回 Rejected（驳回后**仍会继续流转**，不是终态）；已作废 Voided。只有 Approved / Voided 是终态。
 - 待签（`PendingReview`）只挂在**当前步骤**上；驳回、撤回、作废、核准完成都要清理待签。
-- 签核 / 驳回先一次性消费当前操作人的待签（`FormReviewAction.ClaimPendingReview`）：本步骤还有待签但都不属于本人时返回 400，保证同一份待签并发只成功一次；本步骤完全没有待签时按规则放行（兼容历史数据）。审批记录只写本次实际消费到待签的身份（会审中被代理人已先签，代理人再签只记自己那份）。
-- 签核 / 驳回请求带页面打开时的 `StepId`：锁单后由 `FormPermissionChecker.CheckReviewStepHandled` 判断该步骤是否已处理，已处理则提示步骤名（流转到的下一步仍含本人时一并提示），防止旧页面误签下一步。
+- 签核 / 驳回先一次性消费当前操作人的待签（`FormReviewAction.ClaimPendingReview`）：本步骤还有待签但都不属于本人时返回 400，保证同一份待签并发只成功一次；本步骤完全没有待签时按规则放行（兼容历史数据）。审批记录只写本次实际消费到待签的身份（会审中被代理人已先签，代理人再签只记自己那份），手动签核与 `AutoApprove` 自动签核同口径。
+- 签核 / 驳回请求带页面打开时的 `StepId`：锁单后由 `FormPermissionChecker.CheckReviewStepHandled` 判断该步骤是否已处理，已处理则提示步骤名（流转到的下一步仍含本人时一并提示），防止旧页面误签下一步。页面步骤等于当前步骤时一律放行，同步骤重复提交由 `ClaimPendingReview` 的 400 兜底。
 - 审批记录有效性按轮次推导：最后一次撤回之前的记录无效。
 - 签核身份先按指派规则计算，查不到时（组织变动）以待签记录为准。
 - 撤回 / 作废 / 删除 / 签核的权限校验使用 `FormPermissionChecker`，它会对单据行加 UPDLOCK，**必须在事务内调用**。
 - 各动作允许的状态：作废为待送审、或已驳回到申请人（当前步骤为起始步骤）；撤回为审批中、或已驳回但未退回起始步骤（待送审不可撤回）；删除只有已作废可删。
 - 撤回可由申请人本人或有效期内的代理人操作（`CheckOwner(form, withAgent: true)`）；作废、删除只限申请人本人。代理人撤回后待签仍要挂回申请人。
 - `FormPermissionChecker.LockFormAsync` 只加锁不判定：必须在事务内调用，且是单据行的**第一把锁**，之后的状态判断与待签查询才有一致性。
-- 驳回步骤只能是本单规则（`WorkflowRuleStep`，按 `FormInstance.RuleId`）内、规则排序 `SortOrder` 小于当前步骤的步骤，不按 `WorkflowStep.SortOrder` 判断；后端由 `FormReviewAction.CanRejectTo` 校验，前端下拉 `GetRejectStepDrop` 同口径（另外再排除跳过的步骤和含本人的步骤）；`RejectStepId` 在 Service 层解析一次后传入，解析失败按 400 告警返回，不能落到仓储层抛异常。
+- 驳回步骤只能是本单规则（`WorkflowRuleStep`，按 `FormInstance.RuleId`）内、规则排序 `SortOrder` 小于当前步骤的步骤，不按 `WorkflowStep.SortOrder` 判断；后端由 `FormReviewAction.CanRejectTo` 校验，前端下拉 `GetRejectStepDrop` 同口径（另外再排除含本人的步骤，或审除外）；会被跳过的步骤（`ShouldSkipStep`）前后端都排除。`RejectStepId` 在 Service 层解析一次后传入，解析失败按 400 告警返回，不能落到仓储层抛异常。
 
 ## 改动后自查清单
 

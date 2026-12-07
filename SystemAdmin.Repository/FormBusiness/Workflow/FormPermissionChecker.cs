@@ -90,22 +90,21 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// 页面所在步骤是否已处理（同一人开多个页面重复签核/驳回），须在 LockFormAsync 之后调用
         /// </summary>
         /// <param name="pageStepId">页面打开时的当前步骤</param>
-        /// <returns>null 表示该步骤仍待本人处理；否则返回页面所在步骤名、是否因撤回失效，以及单据流转后仍需本人审批的步骤名（无则为 null）</returns>
+        /// <returns>null 表示页面步骤就是当前步骤，是否需要本人处理交由待签消费判断；否则返回页面步骤名、是否已撤回、流转后仍待本人审批的步骤名</returns>
         public async Task<(string HandledStepName, bool Withdrawn, string? NextStepName)?> CheckReviewStepHandled(long formId, FormLockState form, long pageStepId)
         {
-            if (form.CurrentStepId == pageStepId && await HasSelfPending(formId, pageStepId))
+            // 页面步骤就是当前步骤时没有陈旧页面，送审与无待签的历史数据也靠待签消费放行
+            if (form.CurrentStepId == pageStepId)
             {
                 return null;
             }
 
             // 待送审只由新建和撤回产生，新建时不会有停在后续步骤的页面，因此可判定为已撤回
-            bool withdrawn = form.FormStatus == FormStatus.PendingSubmit.ToEnumString() &&
-                             form.CurrentStepId != pageStepId;
+            bool withdrawn = form.FormStatus == FormStatus.PendingSubmit.ToEnumString();
 
             // 单据已流转到下一个仍含本人的步骤时一并告知，避免用户误以为无需再审
             long? nextStepId = !withdrawn &&
                                form.CurrentStepId.HasValue &&
-                               form.CurrentStepId != pageStepId &&
                                await HasSelfPending(formId, form.CurrentStepId.Value)
                 ? form.CurrentStepId
                 : null;
