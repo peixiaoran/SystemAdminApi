@@ -26,6 +26,12 @@ namespace SystemAdmin.Model.FormBusiness.Forms.LeaveCancell.Dto
         public string FormStatus { get; set; } = string.Empty;
 
         /// <summary>
+        /// 当前步骤Id
+        /// </summary>
+        [JsonConverter(typeof(LongToStringConverter))]
+        public long? CurrentStepId { get; set; }
+
+        /// <summary>
         /// 申请人工号
         /// </summary>
         public string ApplicantUserNo { get; set; } = string.Empty;

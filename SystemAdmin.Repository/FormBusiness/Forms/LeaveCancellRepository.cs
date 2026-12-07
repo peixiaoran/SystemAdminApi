@@ -84,6 +84,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                             .Select((form, cancell, user, dept, leave) => new LeaveCancellDto()
                             {
                                 FormStatus = form.FormStatus,
+                                CurrentStepId = form.CurrentStepId,
                                 FormId = form.FormId,
                                 FormNo = form.FormNo,
                                 ApplicantUserNo = user.UserNo,
