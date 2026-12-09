@@ -222,7 +222,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
                 // 只有解锁状态的版本才允许上传周明细（预备/锁定状态均不可改数）
                 if (version.Status != ForecastVersionStatus.Unlock.ToEnumString())
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", version.VersionCode));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
 
                 ExcelPackage.License.SetNonCommercialPersonal("Your Name");
 
@@ -371,7 +371,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
                 if (await _foWeeklyDetailRepo.LockForecastVersionStatus(version.VersionId) != ForecastVersionStatus.Unlock.ToEnumString())
                 {
                     await _db.RollbackTranAsync();
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", version.VersionCode));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
                 }
 
                 // 一次性查出该版本下文件中这些料号已有的明细，内存中区分新增与修改
