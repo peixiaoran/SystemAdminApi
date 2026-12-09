@@ -90,43 +90,92 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// 页面所在步骤是否已处理（同一人开多个页面重复签核/驳回），须在 LockFormAsync 之后调用
         /// </summary>
         /// <param name="pageStepId">页面打开时的当前步骤</param>
-        /// <returns>null 表示页面步骤就是当前步骤，是否需要本人处理交由待签消费判断；否则返回页面步骤名、是否已撤回、流转后仍待本人审批的步骤名</returns>
-        public async Task<(string HandledStepName, bool Withdrawn, string? NextStepName)?> CheckReviewStepHandled(long formId, FormLockState form, long pageStepId)
+        /// <returns>判定结果；仅流转到本人步骤时附带页面步骤名与当前步骤名，其余情况步骤名为 null</returns>
+        public async Task<(ReviewStepCheck Result, string? PageStepName, string? NextStepName)> CheckReviewStepHandled(long formId, FormLockState form, long pageStepId)
         {
-            // 页面步骤就是当前步骤时没有陈旧页面，送审与无待签的历史数据也靠待签消费放行
-            if (form.CurrentStepId == pageStepId)
+            bool samePageStep = form.CurrentStepId == pageStepId;
+
+            if (samePageStep && await HasSelfPending(formId, pageStepId))
             {
-                return null;
+                return (ReviewStepCheck.Pass, null, null);
             }
 
-            // 待送审只由新建和撤回产生，新建时不会有停在后续步骤的页面，因此可判定为已撤回
-            bool withdrawn = form.FormStatus == FormStatus.PendingSubmit.ToEnumString();
-
-            // 单据已流转到下一个仍含本人的步骤时一并告知，避免用户误以为无需再审
-            long? nextStepId = !withdrawn &&
-                               form.CurrentStepId.HasValue &&
-                               await HasSelfPending(formId, form.CurrentStepId.Value)
-                ? form.CurrentStepId
-                : null;
-
-            var stepNames = await _db.Queryable<WorkflowStepEntity>()
-                                     .With(SqlWith.NoLock)
-                                     .Where(step => step.StepId == pageStepId || step.StepId == nextStepId)
-                                     .Select(step => new { step.StepId, step.StepNameCn, step.StepNameEn })
-                                     .ToListAsync();
-
-            string GetStepName(long stepId)
+            if (!samePageStep)
             {
-                var step = stepNames.FirstOrDefault(item => item.StepId == stepId);
-                if (step == null)
+                // 待送审只由新建和撤回产生，新建时不会有停在后续步骤的页面，因此可判定为已撤回
+                if (form.FormStatus == FormStatus.PendingSubmit.ToEnumString())
                 {
-                    return string.Empty;
+                    return (ReviewStepCheck.Withdrawn, null, null);
                 }
 
-                return _lang.Locale == "zh-CN" ? step.StepNameCn : step.StepNameEn;
+                // 单据已流转到仍含本人的步骤时一并告知，避免用户误以为无需再审
+                if (form.CurrentStepId.HasValue && await HasSelfPending(formId, form.CurrentStepId.Value))
+                {
+                    return (ReviewStepCheck.HandledNext, await GetStepName(pageStepId), await GetStepName(form.CurrentStepId.Value));
+                }
             }
 
-            return (GetStepName(pageStepId), withdrawn, nextStepId.HasValue ? GetStepName(nextStepId.Value) : null);
+            // 本人或代理关系一方已处理过该步骤才算重复操作，否则按无权限处理
+            return await HasSelfReviewRecord(formId, pageStepId)
+                ? (ReviewStepCheck.AlreadyDone, null, null)
+                : (ReviewStepCheck.NoPermission, null, null);
+        }
+
+        /// <summary>
+        /// 本轮（最后一次撤回之后）登录用户是否签核 / 驳回过该步骤：
+        /// 本人操作，或本人是被代理人、或本人代理的人的身份已被处理
+        /// </summary>
+        private async Task<bool> HasSelfReviewRecord(long formId, long stepId)
+        {
+            long loginUserId = _loginuser.UserId;
+            string withdraw = ReviewResult.Withdraw.ToEnumString();
+            string approve = ReviewResult.Approve.ToEnumString();
+            string reject = ReviewResult.Reject.ToEnumString();
+
+            // 从未撤回时为 DateTime.MinValue，全部记录都属于本轮
+            DateTime roundStart = await _db.Queryable<FormReviewRecordEntity>()
+                                           .With(SqlWith.NoLock)
+                                           .Where(record => record.FormId == formId && record.ReviewResult == withdraw)
+                                           .OrderByDescending(record => record.ReviewDateTime)
+                                           .Select(record => record.ReviewDateTime)
+                                           .FirstAsync();
+
+            var originalUserIds = await _db.Queryable<UserAgentEntity>()
+                                           .With(SqlWith.NoLock)
+                                           .Where(agent => agent.AgentUserId == loginUserId &&
+                                                           agent.StartTime <= DateTime.Now &&
+                                                           agent.EndTime >= DateTime.Now)
+                                           .Select(agent => agent.SubstituteUserId)
+                                           .ToListAsync();
+            originalUserIds.Add(loginUserId);
+
+            return await _db.Queryable<FormReviewRecordEntity>()
+                            .With(SqlWith.NoLock)
+                            .Where(record => record.FormId == formId &&
+                                             record.StepId == stepId &&
+                                             (record.ReviewResult == approve || record.ReviewResult == reject) &&
+                                             record.ReviewDateTime >= roundStart &&
+                                             (record.OperationUserId == loginUserId || originalUserIds.Contains(record.OriginalUserId)))
+                            .AnyAsync();
+        }
+
+        /// <summary>
+        /// 按当前语言取步骤名
+        /// </summary>
+        private async Task<string> GetStepName(long stepId)
+        {
+            var step = await _db.Queryable<WorkflowStepEntity>()
+                                .With(SqlWith.NoLock)
+                                .Where(item => item.StepId == stepId)
+                                .Select(item => new { item.StepNameCn, item.StepNameEn })
+                                .FirstAsync();
+
+            if (step == null)
+            {
+                return string.Empty;
+            }
+
+            return _lang.Locale == "zh-CN" ? step.StepNameCn : step.StepNameEn;
         }
 
         /// <summary>

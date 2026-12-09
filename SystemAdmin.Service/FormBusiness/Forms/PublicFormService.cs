@@ -480,15 +480,17 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 // 不能让旧页面误签掉已流转到的下一个本人步骤
                 if (pageStepIdValue.HasValue)
                 {
-                    var handled = await _formchecker.CheckReviewStepHandled(formIdValue, lockedForm, pageStepIdValue.Value);
-                    if (handled.HasValue)
+                    var (stepCheck, pageStepName, nextStepName) = await _formchecker.CheckReviewStepHandled(formIdValue, lockedForm, pageStepIdValue.Value);
+                    if (stepCheck != ReviewStepCheck.Pass)
                     {
-                        var (handledStepName, withdrawn, nextStepName) = handled.Value;
-                        string message = withdrawn
-                            ? _localization.ReturnMsg($"{_form}.ReviewStepWithdrawn", handledStepName)
-                            : nextStepName == null
-                                ? _localization.ReturnMsg($"{_form}.ReviewStepHandled", handledStepName)
-                                : _localization.ReturnMsg($"{_form}.ReviewStepHandledNext", handledStepName, nextStepName);
+                        string message = stepCheck switch
+                        {
+                            ReviewStepCheck.Withdrawn => _localization.ReturnMsg($"{_form}.ReviewStepWithdrawn"),
+                            // 显式用 args：字符串实参会优先绑定到 ReturnMsg 的 language 重载
+                            ReviewStepCheck.HandledNext => _localization.ReturnMsg($"{_form}.ReviewStepHandledNext", args: new object?[] { pageStepName, nextStepName }),
+                            ReviewStepCheck.AlreadyDone => _localization.ReturnMsg($"{_form}.ReviewStepHandled"),
+                            _ => _localization.ReturnMsg($"{_form}.NotCanReview"),
+                        };
                         reviewResult = Result<bool>.Failure(400, message);
                         return;
                     }

@@ -481,12 +481,12 @@
     <value>This form has already been handled. Please refresh and try again.</value>
   </data>
   <data name="ReviewStepHandled" xml:space="preserve">
-    <value>Step "{0}" has already been handled or you are not authorized to approve it. Please refresh the page to see the latest progress.</value>
+    <value>The current step has already been approved or you are not authorized to approve it. Please refresh the page to see the latest progress.</value>
   </data>
   <data name="ReviewStepHandledNext" xml:space="preserve">
     <value>Step "{0}" has already been handled. The form has moved to step "{1}", which still requires your approval. Please refresh the page and review it again.</value>
   </data>
   <data name="ReviewStepWithdrawn" xml:space="preserve">
-    <value>The form has been withdrawn, so step "{0}" no longer needs your action. Please refresh the page to see the latest progress.</value>
+    <value>This form has been withdrawn. Please refresh the page to see the latest progress.</value>
   </data>
 </root>

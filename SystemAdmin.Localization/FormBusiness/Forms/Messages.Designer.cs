@@ -637,7 +637,7 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
         }
         
         /// <summary>
-        ///   查找类似 步骤「{0}」已处理或您无权审批，请刷新页面查看最新进度 的本地化字符串。
+        ///   查找类似 当前步骤已审批完成或您无权审批，请刷新页面查看最新进度 的本地化字符串。
         /// </summary>
         internal static string ReviewStepHandled {
             get {
@@ -655,7 +655,7 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
         }
         
         /// <summary>
-        ///   查找类似 单据已撤回，步骤「{0}」无需再审批，请刷新页面查看最新进度 的本地化字符串。
+        ///   查找类似 本单已撤回，请刷新页面查看最新进度 的本地化字符串。
         /// </summary>
         internal static string ReviewStepWithdrawn {
             get {
