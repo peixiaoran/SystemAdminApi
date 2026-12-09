@@ -412,15 +412,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return null;
             }
 
-            var reviewUserIds = await _db.Queryable<UserAgentEntity>()
-                                        .With(SqlWith.NoLock)
-                                        .Where(agent => agent.AgentUserId == _loginuser.UserId &&
-                                                        agent.StartTime <= DateTime.Now &&
-                                                        agent.EndTime >= DateTime.Now)
-                                        .Select(agent => agent.SubstituteUserId)
-                                        .ToListAsync();
-
-            reviewUserIds.Add(_loginuser.UserId);
+            var reviewUserIds = await ReviewAudience.ValidReviewUserIdsAsync(_db, _loginuser.UserId);
 
             var selfPendings = stepPendings.Where(pending => reviewUserIds.Contains(pending.ReviewUserId)).ToList();
 

@@ -476,8 +476,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     return;
                 }
 
-                // 多页面重复操作：页面所在步骤已处理时提示步骤名，而不是"无权限"；
+                // 多页面重复操作：页面所在步骤已处理时提示具体原因，而不是"无权限"；
                 // 不能让旧页面误签掉已流转到的下一个本人步骤
+                bool reviewStepPassed = false;
                 if (pageStepIdValue.HasValue)
                 {
                     var (stepCheck, pageStepName, nextStepName) = await _formchecker.CheckReviewStepHandled(formIdValue, lockedForm, pageStepIdValue.Value);
@@ -488,12 +489,14 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                             ReviewStepCheck.Withdrawn => _localization.ReturnMsg($"{_form}.ReviewStepWithdrawn"),
                             // 显式用 args：字符串实参会优先绑定到 ReturnMsg 的 language 重载
                             ReviewStepCheck.HandledNext => _localization.ReturnMsg($"{_form}.ReviewStepHandledNext", args: new object?[] { pageStepName, nextStepName }),
-                            ReviewStepCheck.AlreadyDone => _localization.ReturnMsg($"{_form}.ReviewStepHandled"),
+                            ReviewStepCheck.AlreadyHandled => _localization.ReturnMsg($"{_form}.ReviewStepHandled"),
                             _ => _localization.ReturnMsg($"{_form}.NotCanReview"),
                         };
                         reviewResult = Result<bool>.Failure(400, message);
                         return;
                     }
+
+                    reviewStepPassed = true;
                 }
 
                 // 已批准的单据不再允许签核或驳回（终态先于待签判断，提示更准确）
@@ -503,7 +506,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     return;
                 }
 
-                if (!await _formchecker.CanReview(formIdValue))
+                // 页面步骤已判定放行时不必再查一次待签
+                if (!reviewStepPassed && !await _formchecker.CanReview(formIdValue))
                 {
                     reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
                     return;

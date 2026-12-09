@@ -23,7 +23,7 @@
         /// <summary>
         /// 本人（含代理）已在本轮处理过页面步骤，属于重复操作
         /// </summary>
-        AlreadyDone = 3,
+        AlreadyHandled = 3,
 
         /// <summary>
         /// 其他情况：无权审批

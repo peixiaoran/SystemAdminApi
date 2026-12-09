@@ -87,8 +87,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         public Task<bool> CanReview(long formId) => HasSelfPending(formId, null);
 
         /// <summary>
-        /// 页面所在步骤是否已处理（同一人开多个页面重复签核/驳回），须在 LockFormAsync 之后调用
+        /// 页面所在步骤能否继续操作（重复提交、已撤回、已流转），须在 LockFormAsync 之后调用
         /// </summary>
+        /// <param name="formId">单据Id</param>
+        /// <param name="form">已加锁的单据状态</param>
         /// <param name="pageStepId">页面打开时的当前步骤</param>
         /// <returns>判定结果；仅流转到本人步骤时附带页面步骤名与当前步骤名，其余情况步骤名为 null</returns>
         public async Task<(ReviewStepCheck Result, string? PageStepName, string? NextStepName)> CheckReviewStepHandled(long formId, FormLockState form, long pageStepId)
@@ -111,14 +113,22 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 单据已流转到仍含本人的步骤时一并告知，避免用户误以为无需再审
                 if (form.CurrentStepId.HasValue && await HasSelfPending(formId, form.CurrentStepId.Value))
                 {
-                    return (ReviewStepCheck.HandledNext, await GetStepName(pageStepId), await GetStepName(form.CurrentStepId.Value));
+                    long currentStepId = form.CurrentStepId.Value;
+                    var stepNames = await GetStepNames(pageStepId, currentStepId);
+
+                    return (ReviewStepCheck.HandledNext,
+                            stepNames.GetValueOrDefault(pageStepId, string.Empty),
+                            stepNames.GetValueOrDefault(currentStepId, string.Empty));
                 }
             }
 
             // 本人或代理关系一方已处理过该步骤才算重复操作，否则按无权限处理
-            return await HasSelfReviewRecord(formId, pageStepId)
-                ? (ReviewStepCheck.AlreadyDone, null, null)
-                : (ReviewStepCheck.NoPermission, null, null);
+            if (await HasSelfReviewRecord(formId, pageStepId))
+            {
+                return (ReviewStepCheck.AlreadyHandled, null, null);
+            }
+
+            return (ReviewStepCheck.NoPermission, null, null);
         }
 
         /// <summary>
@@ -129,53 +139,52 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             long loginUserId = _loginuser.UserId;
             string withdraw = ReviewResult.Withdraw.ToEnumString();
+
+            var withdrawTimes = await _db.Queryable<FormReviewRecordEntity>()
+                                         .With(SqlWith.NoLock)
+                                         .Where(record => record.FormId == formId && record.ReviewResult == withdraw)
+                                         .Select(record => record.ReviewDateTime)
+                                         .ToListAsync();
+
+            // 从未撤回时起点为 null，全部记录都属于本轮
+            DateTime? roundStart = ReviewRound.Start(withdrawTimes.Select(time => (withdraw, time)));
+            var reviewUserIds = await ReviewAudience.ValidReviewUserIdsAsync(_db, loginUserId);
+
             string approve = ReviewResult.Approve.ToEnumString();
             string reject = ReviewResult.Reject.ToEnumString();
 
-            // 从未撤回时为 DateTime.MinValue，全部记录都属于本轮
-            DateTime roundStart = await _db.Queryable<FormReviewRecordEntity>()
-                                           .With(SqlWith.NoLock)
-                                           .Where(record => record.FormId == formId && record.ReviewResult == withdraw)
-                                           .OrderByDescending(record => record.ReviewDateTime)
-                                           .Select(record => record.ReviewDateTime)
-                                           .FirstAsync();
+            var query = _db.Queryable<FormReviewRecordEntity>()
+                           .With(SqlWith.NoLock)
+                           .Where(record => record.FormId == formId &&
+                                            record.StepId == stepId &&
+                                            (record.ReviewResult == approve || record.ReviewResult == reject) &&
+                                            (record.OperationUserId == loginUserId || reviewUserIds.Contains(record.OriginalUserId)));
 
-            var originalUserIds = await _db.Queryable<UserAgentEntity>()
-                                           .With(SqlWith.NoLock)
-                                           .Where(agent => agent.AgentUserId == loginUserId &&
-                                                           agent.StartTime <= DateTime.Now &&
-                                                           agent.EndTime >= DateTime.Now)
-                                           .Select(agent => agent.SubstituteUserId)
-                                           .ToListAsync();
-            originalUserIds.Add(loginUserId);
+            if (roundStart.HasValue)
+            {
+                DateTime start = roundStart.Value;
+                query = query.Where(record => record.ReviewDateTime >= start);
+            }
 
-            return await _db.Queryable<FormReviewRecordEntity>()
-                            .With(SqlWith.NoLock)
-                            .Where(record => record.FormId == formId &&
-                                             record.StepId == stepId &&
-                                             (record.ReviewResult == approve || record.ReviewResult == reject) &&
-                                             record.ReviewDateTime >= roundStart &&
-                                             (record.OperationUserId == loginUserId || originalUserIds.Contains(record.OriginalUserId)))
-                            .AnyAsync();
+            return await query.AnyAsync();
         }
 
         /// <summary>
-        /// 按当前语言取步骤名
+        /// 按当前语言取步骤名，一次查完
         /// </summary>
-        private async Task<string> GetStepName(long stepId)
+        private async Task<Dictionary<long, string>> GetStepNames(params long[] stepIds)
         {
-            var step = await _db.Queryable<WorkflowStepEntity>()
-                                .With(SqlWith.NoLock)
-                                .Where(item => item.StepId == stepId)
-                                .Select(item => new { item.StepNameCn, item.StepNameEn })
-                                .FirstAsync();
+            var steps = await _db.Queryable<WorkflowStepEntity>()
+                                 .With(SqlWith.NoLock)
+                                 .Where(step => stepIds.Contains(step.StepId))
+                                 .Select(step => new { step.StepId, step.StepNameCn, step.StepNameEn })
+                                 .ToListAsync();
 
-            if (step == null)
-            {
-                return string.Empty;
-            }
+            bool isChinese = _lang.Locale == "zh-CN";
 
-            return _lang.Locale == "zh-CN" ? step.StepNameCn : step.StepNameEn;
+            return steps.ToDictionary(
+                step => step.StepId,
+                step => isChinese ? step.StepNameCn : step.StepNameEn);
         }
 
         /// <summary>
