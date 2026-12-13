@@ -87,7 +87,9 @@ namespace SystemAdmin.Common.Excel
                             // 文本列转成字符串写入，绕开 EPPlus 的类型推断，防止前导零丢失、长数字变科学计数
                             var text = value as string ?? value.ToString()!;
                             values[rowIndex, colIndex] = text;
-                            widths[colIndex] = Math.Max(widths[colIndex], MeasureText(text));
+                            // 到达宽度上限后不再逐格测量
+                            if (widths[colIndex] < MaxColumnWidth)
+                                widths[colIndex] = Math.Max(widths[colIndex], MeasureText(text));
                         }
                         else
                         {
@@ -122,9 +124,9 @@ namespace SystemAdmin.Common.Excel
             // 冻结
             ws.View.FreezePanes(2, 1);
 
-            // 筛选
+            // 筛选范围要包含数据行，只覆盖表头行时数据不参与筛选
             if (enableFilter)
-                ws.Cells[1, 1, 1, colCount].AutoFilter = true;
+                ws.Cells[1, 1, totalRowCount, colCount].AutoFilter = true;
         }
 
         /// <summary>
@@ -231,7 +233,7 @@ namespace SystemAdmin.Common.Excel
 
         /// <summary>
         /// 估算文本显示宽度（列宽单位），与 AutoFit 保存后的实测结果对齐：
-        /// 微软雅黑 11 号全角字符约占 2.4 个单位、半角约占 1.35 个，表头加粗略宽
+        /// 微软雅黑 11 号全角字符约占 2.4 个单位（加粗约 2.5）、半角约占 1.35 个
         /// </summary>
         private static double MeasureText(string? text, bool bold = false)
         {
@@ -265,7 +267,8 @@ namespace SystemAdmin.Common.Excel
         }
 
         /// <summary>
-        /// 按列格式取显示文本，用于估算列宽
+        /// 按列格式取显示文本，用于估算列宽；Excel 格式串与 .NET 格式串不完全等价
+        /// （如 mm 在 Excel 表示月份、在 .NET 表示分钟），这里只求宽度接近，不追求逐字一致
         /// </summary>
         private static string FormatValue(object value, string? format)
         {
