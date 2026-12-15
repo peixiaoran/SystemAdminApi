@@ -48,7 +48,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                             .Select((token, user) => new FormNotifyUserDto
                             {
                                 user = user,
-                                FormId = token.FormId
+                                FormId = token.FormId,
+                                ExpirationTime = token.ExpirationTime
                             }).FirstAsync();
         }
 

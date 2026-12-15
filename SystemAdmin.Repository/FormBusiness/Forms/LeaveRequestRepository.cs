@@ -65,12 +65,11 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 查询可代理用户（occupiedUserIds 为请假时间段内已有请假或代理安排的用户，需排除）
+        /// 查询可代理用户
         /// </summary>
         /// <param name="getPage"></param>
-        /// <param name="occupiedUserIds"></param>
         /// <returns></returns>
-        public async Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView(GetAgentUserPage getPage, List<long> occupiedUserIds)
+        public async Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView(GetAgentUserPage getPage)
         {
             var applyUserId = _db.Queryable<FormInstanceEntity>()
                                  .With(SqlWith.NoLock)
@@ -85,8 +84,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                            .InnerJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
                            .InnerJoin<UserLaborEntity>((user, dept, position, labor) => user.LaborId == labor.LaborId)
                            .InnerJoin<NationalityInfoEntity>((user, dept, position, labor, nation) => user.NationalityId == nation.NationalityId)
-                           .Where((user, dept, position, labor, nation) => user.IsEmployed == 1 && user.IsFreeze == 0 && user.UserId != applyUserId)
-                           .WhereIF(occupiedUserIds.Count > 0, (user, dept, position, labor, nation) => !occupiedUserIds.Contains(user.UserId));
+                           .Where((user, dept, position, labor, nation) => user.IsEmployed == 1 && user.IsFreeze == 0 && user.UserId != applyUserId);
 
             // 用户工号
             if (!string.IsNullOrEmpty(getPage.UserNo))

@@ -298,7 +298,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
                 row.CurrentTotal = row.Quantities.Values.Sum();
             }
 
-            var previousVersion = await _forecastVersionRepo.GetVersionByStartDate(version.StartDate.AddDays(-7));
+            var previousVersion = await _forecastVersionRepo.GetPreviousVersion(version.StartDate);
             var previousDetails = previousVersion == null
                 ? []
                 : await _forecastVersionRepo.GetForecastWeeklyDetails(previousVersion.VersionId, [.. rows.Select(row => row.PartNumber)]);

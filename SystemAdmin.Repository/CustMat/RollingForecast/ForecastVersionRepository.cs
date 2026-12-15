@@ -162,15 +162,17 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         }
 
         /// <summary>
-        /// 查询指定开始时间对应的预测版本（无论是否存在，不存在时返回null）
+        /// 查询上一个已锁定预测版本，不存在时返回null
         /// </summary>
         /// <param name="startDate"></param>
         /// <returns></returns>
-        public async Task<ForecastVersionEntity?> GetVersionByStartDate(DateTime startDate)
+        public async Task<ForecastVersionEntity?> GetPreviousVersion(DateTime startDate)
         {
+            var lockStatus = ForecastVersionStatus.Lock.ToEnumString();
             return await _db.Queryable<ForecastVersionEntity>()
                             .With(SqlWith.NoLock)
-                            .Where(version => version.StartDate == startDate)
+                            .Where(version => version.StartDate < startDate && version.Status == lockStatus)
+                            .OrderByDescending(version => version.StartDate)
                             .FirstAsync();
         }
 

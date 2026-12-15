@@ -11,7 +11,6 @@ using SystemAdmin.Model.HR.BasicInfo.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Repository.FormBusiness.Forms;
 using SystemAdmin.Repository.FormBusiness.Workflow;
-using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
@@ -23,20 +22,18 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly Language _lang;
         private readonly FormPermissionChecker _formChecker;
         private readonly LeaveRequestRepository _leaveRequest;
-        private readonly UserAgentRepository _userAgentRepo;
         private readonly FormManager _formmanger;
         private readonly LocalizationService _localization;
         private readonly LeaveValidator _leaveValidator;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public LeaveRequestService(CurrentUser loginuser, ILogger<LeaveRequestService> logger, SqlSugarScope db, Language lang, FormPermissionChecker formchecker, LeaveRequestRepository leaveRequest, UserAgentRepository userAgentRepo, FormManager formmanger, LocalizationService localization, LeaveValidator leaveValidator)
+        public LeaveRequestService(CurrentUser loginuser, ILogger<LeaveRequestService> logger, SqlSugarScope db, Language lang, FormPermissionChecker formchecker, LeaveRequestRepository leaveRequest, FormManager formmanger, LocalizationService localization, LeaveValidator leaveValidator)
         {
             _loginuser = loginuser;
             _logger = logger;
             _db = db;
             _lang = lang;
             _leaveRequest = leaveRequest;
-            _userAgentRepo = userAgentRepo;
             _formChecker = formchecker;
             _formmanger = formmanger;
             _localization = localization;
@@ -80,13 +77,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             try
             {
-                // 按当前表单的请假时间段，筛掉该时段内已有请假或代理安排的用户；表单未填时间时不筛，由送审校验兜底
-                var currentLeave = await _leaveRequest.GetCurrentLeaveRequest(long.Parse(getPage.FormId));
-                var occupiedUserIds = currentLeave.StartDateTime.HasValue && currentLeave.EndDateTime.HasValue
-                    ? await _userAgentRepo.GetOccupiedUserIds(currentLeave.StartDateTime.Value, currentLeave.EndDateTime.Value, long.Parse(getPage.FormId))
-                    : new List<long>();
-
-                return await _leaveRequest.GetUserInfoAgentView(getPage, occupiedUserIds);
+                return await _leaveRequest.GetUserInfoAgentView(getPage);
             }
             catch (Exception ex)
             {

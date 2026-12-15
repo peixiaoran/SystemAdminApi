@@ -1,4 +1,6 @@
 using SqlSugar;
+using SystemAdmin.Common.Enums.CustMat;
+using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.CustMat.CustMatBasicInfo.Entity;
 using SystemAdmin.Model.CustMat.RollingForecast.Dto;
@@ -76,15 +78,16 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         }
 
         /// <summary>
-        /// 查询指定开始时间之前最近的一个预测版本（即上个版本，不存在时返回null）
+        /// 查询上一个已锁定预测版本，不存在时返回null
         /// </summary>
         /// <param name="startDate"></param>
         /// <returns></returns>
         public async Task<ForecastVersionEntity?> GetPreviousVersion(DateTime startDate)
         {
+            var lockStatus = ForecastVersionStatus.Lock.ToEnumString();
             return await _db.Queryable<ForecastVersionEntity>()
                             .With(SqlWith.NoLock)
-                            .Where(version => version.StartDate < startDate)
+                            .Where(version => version.StartDate < startDate && version.Status == lockStatus)
                             .OrderByDescending(version => version.StartDate)
                             .FirstAsync();
         }

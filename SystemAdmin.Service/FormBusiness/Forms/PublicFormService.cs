@@ -72,7 +72,11 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var entity = await _formmanger.GetFormNotifyTokenWithUser(token);
             if (entity == null)
             {
-                return Result<FormNotifyReturnDto>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanView"));
+                return Result<FormNotifyReturnDto>.Failure(401, _localization.ReturnMsg($"{_form}.NotCanView"));
+            }
+            if (entity.ExpirationTime <= DateTime.Now)
+            {
+                return Result<FormNotifyReturnDto>.Failure(401, _localization.ReturnMsg($"{_form}.TokenExpired"));
             }
             else
             {

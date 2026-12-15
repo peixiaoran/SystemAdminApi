@@ -411,4 +411,7 @@
   <data name="ReviewStepWithdrawn" xml:space="preserve">
     <value>本单已撤回，请刷新页面查看最新进度</value>
   </data>
+  <data name="TokenExpired" xml:space="preserve">
+    <value>链接已过期，请重新获取邮件链接</value>
+  </data>
 </root>

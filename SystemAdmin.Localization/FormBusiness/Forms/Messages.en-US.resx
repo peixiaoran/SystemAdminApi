@@ -489,4 +489,7 @@
   <data name="ReviewStepWithdrawn" xml:space="preserve">
     <value>This form has been withdrawn. Please refresh the page to see the latest progress.</value>
   </data>
+  <data name="TokenExpired" xml:space="preserve">
+    <value>The link has expired. Please request a new email link.</value>
+  </data>
 </root>

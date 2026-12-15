@@ -662,5 +662,14 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
                 return ResourceManager.GetString("ReviewStepWithdrawn", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 链接已过期，请重新获取邮件链接 的本地化字符串。
+        /// </summary>
+        internal static string TokenExpired {
+            get {
+                return ResourceManager.GetString("TokenExpired", resourceCulture);
+            }
+        }
     }
 }

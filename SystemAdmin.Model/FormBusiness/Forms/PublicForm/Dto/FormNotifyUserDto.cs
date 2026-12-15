@@ -16,5 +16,10 @@ namespace SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto
         /// 表单Id
         /// </summary>
         public long FormId { get; set; }
+
+        /// <summary>
+        /// 过期时间
+        /// </summary>
+        public DateTime ExpirationTime { get; set; }
     }
 }
