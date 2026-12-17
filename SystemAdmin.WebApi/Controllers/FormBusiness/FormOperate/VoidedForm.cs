@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
+using SystemAdmin.Service.FormBusiness.FormExport;
 using SystemAdmin.Service.FormBusiness.FormOperate;
 using SystemAdmin.WebApi.Attributes;
 
@@ -13,9 +14,11 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
     public class VoidedForm : ControllerBase
     {
         private readonly VoidedFormService _voidedFormService;
-        public VoidedForm(VoidedFormService voidedFormService)
+        private readonly FormPrintService _formPrintService;
+        public VoidedForm(VoidedFormService voidedFormService, FormPrintService formPrintService)
         {
             _voidedFormService = voidedFormService;
+            _formPrintService = formPrintService;
         }
 
         [HttpPost]
@@ -48,6 +51,19 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
         public async Task<Result<bool>> DeleteForm([FromForm] string formId)
         {
             return await _voidedFormService.DeleteForm(formId);
+        }
+
+        [HttpPost]
+        [Tags("表单业务管理-表单作业模块")]
+        [EndpointSummary("[作废表单列表] 打印PDF")]
+        public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
+        {
+            var result = await _formPrintService.PrintFormPdf(formId);
+            if (result.Code != 200)
+            {
+                return StatusCode(result.Code, result);
+            }
+            return File(result.Data!.FileStream, "application/pdf", result.Data.FileName);
         }
     }
 }

@@ -24,6 +24,14 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
             _ => "NotCanVoided",
         };
 
+        /// <summary>撤回并作废被拒绝</summary>
+        internal static string WithdrawAndVoid(FormActionDeniedReason reason) => reason switch
+        {
+            FormActionDeniedReason.NotFound => "WithdrawAndVoidNotFound",
+            FormActionDeniedReason.NotApplicant => "WithdrawAndVoidNotOwner",
+            _ => "NotCanWithdrawAndVoid",
+        };
+
         /// <summary>删除已作废单据被拒绝</summary>
         internal static string DeleteVoided(FormActionDeniedReason reason) => reason switch
         {

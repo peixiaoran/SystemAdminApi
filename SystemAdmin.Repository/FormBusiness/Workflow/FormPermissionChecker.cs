@@ -256,6 +256,32 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
+        /// 验证是否可以撤回并作废：仅本人提交，且为审批中或已驳回（未驳回到申请人）
+        /// </summary>
+        /// <returns>拒绝原因，None 表示允许</returns>
+        public async Task<FormActionDeniedReason> CheckWithdrawAndVoid(long formId)
+        {
+            var form = await LockFormAsync(formId);
+            var denied = await CheckOwner(form);
+            if (denied != FormActionDeniedReason.None)
+            {
+                return denied;
+            }
+
+            if (form!.FormStatus == FormStatus.UnderReview.ToEnumString())
+            {
+                return FormActionDeniedReason.None;
+            }
+
+            if (form.FormStatus == FormStatus.Rejected.ToEnumString() && !await IsAtStartStep(form.CurrentStepId))
+            {
+                return FormActionDeniedReason.None;
+            }
+
+            return FormActionDeniedReason.InvalidStatus;
+        }
+
+        /// <summary>
         /// 验证是否可以删除已作废单据：仅本人提交、且处于已作废的单据可删除
         /// </summary>
         /// <returns>拒绝原因，None 表示允许</returns>

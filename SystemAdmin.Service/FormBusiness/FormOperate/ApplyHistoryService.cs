@@ -145,5 +145,46 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
                 return Result<int>.Failure(500, ex.Message);
             }
         }
+
+        /// <summary>
+        /// 表单撤回并作废
+        /// </summary>
+        /// <returns></returns>
+        public async Task<Result<int>> WithdrawAndVoidForm(string formId)
+        {
+            try
+            {
+                await _db.BeginTranAsync();
+
+                FormActionDeniedReason denied = await _formChecker.CheckWithdrawAndVoid(long.Parse(formId));
+                if (denied != FormActionDeniedReason.None)
+                {
+                    await _db.RollbackTranAsync();
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.WithdrawAndVoid(denied)}"));
+                }
+
+                var stepInfo = await _applyHistoryRepo.GetStartStepInfo(long.Parse(formId));
+                var count = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
+                if (count < 1)
+                {
+                    // 状态已被改动：回滚后返回失败，不能先提交再报错
+                    await _db.RollbackTranAsync();
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WithdrawAndVoidFailed"));
+                }
+
+                // 保留撤回记录，与单独撤回同口径（审批记录以撤回为分界）
+                var selfAppointments = await _formReviewAction.GetStepReviewUser(long.Parse(formId), stepInfo, _loginuser.UserId);
+                await _formReviewAction.InsertReviewRecords(long.Parse(formId), stepInfo.StepId, ReviewResult.Withdraw, null, selfAppointments, "", ReviewType.Manual, _loginuser.UserId);
+
+                await _db.CommitTranAsync();
+                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}WithdrawAndVoidSuccess"));
+            }
+            catch (Exception ex)
+            {
+                await _db.RollbackTranAsync();
+                _logger.LogError(ex, ex.Message);
+                return Result<int>.Failure(500, ex.Message);
+            }
+        }
     }
 }

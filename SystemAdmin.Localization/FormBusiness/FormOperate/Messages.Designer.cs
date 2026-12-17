@@ -194,5 +194,50 @@ namespace SystemAdmin.Localization.FormBusiness.FormOperate {
                 return ResourceManager.GetString("FormPendingWithdrawSuccess", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 只有审批中或已驳回（未驳回到申请人）的表单才可以撤回并作废，请确认表单当前状态 的本地化字符串。
+        /// </summary>
+        internal static string FormPendingNotCanWithdrawAndVoid {
+            get {
+                return ResourceManager.GetString("FormPendingNotCanWithdrawAndVoid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 只能撤回并作废本人提交的单据 的本地化字符串。
+        /// </summary>
+        internal static string FormPendingWithdrawAndVoidNotOwner {
+            get {
+                return ResourceManager.GetString("FormPendingWithdrawAndVoidNotOwner", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 表单不存在或已被删除 的本地化字符串。
+        /// </summary>
+        internal static string FormPendingWithdrawAndVoidNotFound {
+            get {
+                return ResourceManager.GetString("FormPendingWithdrawAndVoidNotFound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 该单据已被其他操作处理，请刷新后重试 的本地化字符串。
+        /// </summary>
+        internal static string FormPendingWithdrawAndVoidFailed {
+            get {
+                return ResourceManager.GetString("FormPendingWithdrawAndVoidFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 表单撤回并作废成功 的本地化字符串。
+        /// </summary>
+        internal static string FormPendingWithdrawAndVoidSuccess {
+            get {
+                return ResourceManager.GetString("FormPendingWithdrawAndVoidSuccess", resourceCulture);
+            }
+        }
     }
 }
