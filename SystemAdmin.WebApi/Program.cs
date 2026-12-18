@@ -1,17 +1,17 @@
 using Scalar.AspNetCore;
 using SystemAdmin.CommonSetup.DependencyInjection;
 using SystemAdmin.Hosting.DependencyInjection;
+using SystemAdmin.Tool.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // 主机及基础服务
 builder.Host.AddSerilogSetup();                             // 日志
-builder.Services.AddControllers();                          // 控制器
+builder.Services.AddControllers().AddResultStatusFilter();  // 控制器与统一结果状态码
 builder.Services.AddHttpContextAccessor();                  // HttpContext 访问器
 builder.Services.AddCorsSetup(builder.Configuration);       // 跨域
 builder.Services.AddOpenApiSetup();                         // OpenAPI 文档
 builder.Services.AddJwtSetup(builder.Configuration);        // JWT 认证
-//builder.Services.AddTurnstileSetup(builder.Configuration);  // Cloudflare Turnstile 人机验证
 builder.Services.AddPasskeySetup(builder.Configuration);    // Passkey（WebAuthn）
 builder.Services.AddMinioSetup(builder.Configuration);      // MinIO 对象存储
 builder.Services.AddFileUploadSetup(builder.Configuration); // 文件上传

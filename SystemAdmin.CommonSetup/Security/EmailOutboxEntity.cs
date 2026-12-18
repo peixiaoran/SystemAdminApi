@@ -45,14 +45,14 @@ namespace SystemAdmin.CommonSetup.Security
         public bool IsHtml { get; set; }
 
         /// <summary>
-        /// 附件本地路径（多个以 ; 分隔）
+        /// 附件 Minio 对象路径（多个以 ; 分隔）
         /// </summary>
         public string? Attachments { get; set; }
 
         /// <summary>
-        /// 状态：0待发送 1发送中 2成功 3失败
+        /// 状态：Pending待发送 Sending发送中 Sent发送成功 Failed发送失败
         /// </summary>
-        public int Status { get; set; }
+        public string Status { get; set; } = "Pending";
 
         /// <summary>
         /// 已重试次数

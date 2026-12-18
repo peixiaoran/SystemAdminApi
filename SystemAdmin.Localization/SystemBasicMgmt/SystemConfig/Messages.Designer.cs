@@ -248,5 +248,68 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemConfig {
                 return ResourceManager.GetString("ExchangeRateUpdateSuccess", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 待发送 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxStatusPending {
+            get {
+                return ResourceManager.GetString("EmailOutboxStatusPending", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 发送中 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxStatusSending {
+            get {
+                return ResourceManager.GetString("EmailOutboxStatusSending", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 发送成功 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxStatusSuccess {
+            get {
+                return ResourceManager.GetString("EmailOutboxStatusSuccess", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 发送失败 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxStatusFailed {
+            get {
+                return ResourceManager.GetString("EmailOutboxStatusFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 附件路径不能为空 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxAttachmentPathRequired {
+            get {
+                return ResourceManager.GetString("EmailOutboxAttachmentPathRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 附件不存在 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxAttachmentNotFound {
+            get {
+                return ResourceManager.GetString("EmailOutboxAttachmentNotFound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 附件下载失败 的本地化字符串。
+        /// </summary>
+        internal static string EmailOutboxAttachmentDownloadFailed {
+            get {
+                return ResourceManager.GetString("EmailOutboxAttachmentDownloadFailed", resourceCulture);
+            }
+        }
     }
 }

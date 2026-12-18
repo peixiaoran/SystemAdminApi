@@ -6,5 +6,7 @@
   <Project Path="../SystemAdmin.Model/SystemAdmin.Model.csproj" />
   <Project Path="../SystemAdmin.Repository/SystemAdmin.Repository.csproj" />
   <Project Path="../SystemAdmin.Service/SystemAdmin.Service.csproj" />
+  <Project Path="../SystemAdmin.Tool/SystemAdmin.Tool.csproj" />
+  <Project Path="../SystemAdmin.Tool.AspNetCore/SystemAdmin.Tool.AspNetCore.csproj" />
   <Project Path="SystemAdmin.WebApi.csproj" />
 </Solution>

@@ -20,13 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SystemAdmin.Localization\SystemAdmin.Localization.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="SystemAdmin.Tool">
-      <HintPath>..\SystemAdmin.WebApi\Libs\SystemAdmin.Tool.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
+    <ProjectReference Include="..\SystemAdmin.Tool\SystemAdmin.Tool.csproj" />
   </ItemGroup>
 
 </Project>

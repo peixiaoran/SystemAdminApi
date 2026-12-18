@@ -164,4 +164,27 @@
   <data name="ExchangeRateIsRepeat" xml:space="preserve">
     <value>The source currency and target currency cannot be the same. Please select different currencies.</value>
   </data>
+
+  <data name="EmailOutboxStatusPending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="EmailOutboxStatusSending" xml:space="preserve">
+    <value>Sending</value>
+  </data>
+  <data name="EmailOutboxStatusSuccess" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="EmailOutboxStatusFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+
+  <data name="EmailOutboxAttachmentPathRequired" xml:space="preserve">
+    <value>Attachment path is required</value>
+  </data>
+  <data name="EmailOutboxAttachmentNotFound" xml:space="preserve">
+    <value>Attachment not found</value>
+  </data>
+  <data name="EmailOutboxAttachmentDownloadFailed" xml:space="preserve">
+    <value>Failed to download attachment</value>
+  </data>
 </root>

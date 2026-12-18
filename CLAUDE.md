@@ -7,7 +7,7 @@
 - .NET（net11.0）Web API + SqlSugar（SQL Server），`SqlSugarScope` 单例；Service / Repository 通过反射注册为 Scoped。
 - 分层：`WebApi`（Controller）→ `Service`（事务、邮件、Excel）→ `Repository`（查询与业务逻辑）→ `Model`（Entity / Dto / Upsert / Queries）。
 - 业务模块：`SystemBasicMgmt`（基础配置、权限）、`FormBusiness`（表单申请审批，审批引擎在 `Repository/FormBusiness/Workflow`）、`CustMat`（客户料号、每周 FO 预测）。
-- `Result<T>` / `ResultPaged<T>` 来自闭源的 `SystemAdmin.WebApi/Libs/SystemAdmin.Tool.dll`。
+- `Result<T>` / `ResultPaged<T>` 来自仓库内的 `SystemAdmin.Tool` 项目（全局命名空间，`Code` 200 为成功）；`SystemAdmin.Tool.AspNetCore` 的 `ResultStatusFilter` 已在 `Program.cs` 通过 `AddResultStatusFilter()` 注册，控制器返回 `Result` 时 `Code` 自动映射为 HTTP 状态码（200 保持 200，400~599 原样，其余 500）。
 - 编译验证：`dotnet build SystemAdmin.WebApi/SystemAdmin.WebApi.csproj`。仓库没有测试，编译通过不代表逻辑正确。
 
 ## 关键约定

@@ -21,7 +21,7 @@ namespace SystemAdmin.CommonSetup.Security
         /// <summary>正文是否为 HTML</summary>
         public bool IsHtml { get; set; } = true;
 
-        /// <summary>附件本地路径</summary>
+        /// <summary>附件 Minio 对象路径（由 MinioService.UploadFile 返回）</summary>
         public List<string> Attachments { get; set; } = new();
     }
 }

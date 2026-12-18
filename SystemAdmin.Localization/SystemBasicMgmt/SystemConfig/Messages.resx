@@ -164,4 +164,27 @@
   <data name="ExchangeRateIsRepeat" xml:space="preserve">
     <value>原币别与目标币别不能相同,请重新选择</value>
   </data>
+
+  <data name="EmailOutboxStatusPending" xml:space="preserve">
+    <value>待发送</value>
+  </data>
+  <data name="EmailOutboxStatusSending" xml:space="preserve">
+    <value>发送中</value>
+  </data>
+  <data name="EmailOutboxStatusSuccess" xml:space="preserve">
+    <value>发送成功</value>
+  </data>
+  <data name="EmailOutboxStatusFailed" xml:space="preserve">
+    <value>发送失败</value>
+  </data>
+
+  <data name="EmailOutboxAttachmentPathRequired" xml:space="preserve">
+    <value>附件路径不能为空</value>
+  </data>
+  <data name="EmailOutboxAttachmentNotFound" xml:space="preserve">
+    <value>附件不存在</value>
+  </data>
+  <data name="EmailOutboxAttachmentDownloadFailed" xml:space="preserve">
+    <value>附件下载失败</value>
+  </data>
 </root>

@@ -22,13 +22,8 @@
     <ProjectReference Include="..\SystemAdmin.CommonSetup\SystemAdmin.CommonSetup.csproj" />
     <ProjectReference Include="..\SystemAdmin.Hosting\SystemAdmin.Hosting.csproj" />
     <ProjectReference Include="..\SystemAdmin.Service\SystemAdmin.Service.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="SystemAdmin.Tool">
-      <HintPath>Libs\SystemAdmin.Tool.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
+    <ProjectReference Include="..\SystemAdmin.Tool\SystemAdmin.Tool.csproj" />
+    <ProjectReference Include="..\SystemAdmin.Tool.AspNetCore\SystemAdmin.Tool.AspNetCore.csproj" />
   </ItemGroup>
 
 </Project>
