@@ -168,7 +168,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         }
 
         /// <summary>
-        /// 登录成功后签发会话：Access Token Cookie + Refresh Token（密码登录与 Passkey 登录共用）
+        /// 登录成功后签发会话：Access Token Cookie + Refresh Token
         /// </summary>
         /// <param name="httpResponse"></param>
         /// <param name="user"></param>
