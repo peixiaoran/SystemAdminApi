@@ -114,10 +114,5 @@
         /// 是否冻结
         /// </summary>
         public int IsFreeze { get; set; }
-
-        /// <summary>
-        /// 密码过期天数
-        /// </summary>
-        public int ExpirationDays { get; set; }
     }
 }

@@ -180,15 +180,5 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto
         /// 是否冻结
         /// </summary>
         public int IsFreeze { get; set; }
-
-        /// <summary>
-        /// 过期天数
-        /// </summary>
-        public int ExpirationDays { get; set; }
-
-        /// <summary>
-        /// 过期时间
-        /// </summary>
-        public DateTime ExpirationTime { get; set; }
     }
 }

@@ -126,9 +126,6 @@
   <data name="SysUserOperateLoginFreeze" xml:space="preserve">
     <value>该账号已被锁定，请前往首页解锁，或联系系统管理员协助处理</value>
   </data>
-  <data name="SysUserOperatePasswordExpiration" xml:space="preserve">
-    <value>您的密码已过期，请尽快修改</value>
-  </data>
   <data name="SysUserOperateLogOutSuccess" xml:space="preserve">
     <value>已安全登出</value>
   </data>
@@ -155,9 +152,6 @@
   </data>
   <data name="SysUserOperateEmailAccountUnlock" xml:space="preserve">
     <value>账号解锁验证邮件已发送，请前往邮箱查收</value>
-  </data>
-  <data name="SysUserOperateEmailAccountPasswordEx" xml:space="preserve">
-    <value>密码重置验证邮件已发送，请前往邮箱查收</value>
   </data>
   <data name="SysUserOperateSendVcCodeSuccess" xml:space="preserve">
     <value>验证码已发送，请前往邮箱查收</value>
@@ -186,20 +180,8 @@
   <data name="SysUserOperateUnlockFailed" xml:space="preserve">
     <value>账号解锁失败，请稍后重试或联系系统管理员</value>
   </data>
-  <data name="SysUserOperatePasswordNotExpiration" xml:space="preserve">
-    <value>您的密码尚未过期，无需重置</value>
-  </data>
-  <data name="SysUserOperatePasswordExSendVcCodeBody" xml:space="preserve">
-    <value>验证码 {0} 用于重置密码，3 分钟内有效。请勿泄露或转发。如非本人操作，请忽略此邮件</value>
-  </data>
   <data name="SysUserOperateValidationPassWrodError" xml:space="preserve">
     <value>密码长度需为 8–16 位，并包含大小写字母、数字及特殊字符</value>
-  </data>
-  <data name="SysUserOperateUpdatePassWrodSuccess" xml:space="preserve">
-    <value>密码修改成功，请重新登录</value>
-  </data>
-  <data name="SysUserOperateUpdatePassWrodFailed" xml:space="preserve">
-    <value>密码修改失败，请重试</value>
   </data>
   <data name="SysUserOperateNotEqualOldPassWord" xml:space="preserve">
     <value>新密码不可与旧密码相同</value>

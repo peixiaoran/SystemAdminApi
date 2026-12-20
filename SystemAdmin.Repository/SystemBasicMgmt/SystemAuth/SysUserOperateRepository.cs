@@ -144,16 +144,14 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <param name="userId"></param>
         /// <param name="passWord"></param>
         /// <param name="salt"></param>
-        /// <param name="expirationTime"></param>
         /// <returns></returns>
-        public async Task<int> UnlockUserFreeze(long userId, string passWord, string salt, DateTime expirationTime)
+        public async Task<int> UnlockUserFreeze(long userId, string passWord, string salt)
         {
             return await _db.Updateable<UserInfoEntity>()
                             .SetColumns(user => new UserInfoEntity
                             {
                                 PassWord = passWord,
                                 PwdSalt = salt,
-                                ExpirationTime = expirationTime,
                                 IsFreeze = 0, // 解锁时将 IsFreeze 设置为 0
                             }).Where(user => user.UserId == userId)
                             .ExecuteCommandAsync();
@@ -168,26 +166,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         {
             return await _db.Deleteable<UserLockEntity>()
                             .Where(user => user.UserId == userId)
-                            .ExecuteCommandAsync();
-        }
-
-        /// <summary>
-        /// 密码过期修改密码
-        /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="passWord"></param>
-        /// <param name="pwdSalt"></param>
-        /// <param name="expirationTime"></param>
-        /// <returns></returns>
-        public async Task<int> PwdExpirationUpdate(long userId, string passWord, string pwdSalt, DateTime expirationTime)
-        {
-            return await _db.Updateable<UserInfoEntity>()
-                            .SetColumns(user => new UserInfoEntity
-                            {
-                                PassWord = passWord,
-                                PwdSalt = pwdSalt,
-                                ExpirationTime = expirationTime
-                            }).Where(user => user.UserId == userId)
                             .ExecuteCommandAsync();
         }
 

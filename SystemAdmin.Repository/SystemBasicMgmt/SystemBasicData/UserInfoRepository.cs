@@ -289,9 +289,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                                       NoticeLanguage = user.NoticeLanguage,
                                       IsAgent = user.IsAgent,
                                       IsPartTime = user.IsPartTime,
-                                      IsFreeze = user.IsFreeze,
-                                      ExpirationDays = user.ExpirationDays,
-                                      ExpirationTime = user.ExpirationTime
+                                      IsFreeze = user.IsFreeze
                                   }).FirstAsync();
             return entity.Adapt<UserInfoEntityDto>();
         }

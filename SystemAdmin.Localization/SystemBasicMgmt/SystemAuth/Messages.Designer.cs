@@ -61,15 +61,6 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemAuth {
         }
         
         /// <summary>
-        ///   查找类似 密码重置验证邮件已发送 的本地化字符串。
-        /// </summary>
-        public static string SysUserOperateEmailAccountPasswordEx {
-            get {
-                return ResourceManager.GetString("SysUserOperateEmailAccountPasswordEx", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   查找类似 账号解锁验证邮件已发送 的本地化字符串。
         /// </summary>
         public static string SysUserOperateEmailAccountUnlock {
@@ -142,33 +133,6 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemAuth {
         }
         
         /// <summary>
-        ///   查找类似 账号密码已过期，请及时修改密码 的本地化字符串。
-        /// </summary>
-        public static string SysUserOperatePasswordExpiration {
-            get {
-                return ResourceManager.GetString("SysUserOperatePasswordExpiration", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 验证码 {0} 用于重置密码，3 分钟内有效。请勿泄漏或转发。如非本人操作，请忽略此邮件 的本地化字符串。
-        /// </summary>
-        public static string SysUserOperatePasswordExSendVcCodeBody {
-            get {
-                return ResourceManager.GetString("SysUserOperatePasswordExSendVcCodeBody", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 账号密码尚未过期，无需重置 的本地化字符串。
-        /// </summary>
-        public static string SysUserOperatePasswordNotExpiration {
-            get {
-                return ResourceManager.GetString("SysUserOperatePasswordNotExpiration", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   查找类似 验证码发送失败，原因：{0}，请联系系统管理员 的本地化字符串。
         /// </summary>
         public static string SysUserOperateSendVcCodeFailed {
@@ -219,24 +183,6 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemAuth {
         public static string SysUserOperateUnlockSuccess {
             get {
                 return ResourceManager.GetString("SysUserOperateUnlockSuccess", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 密码修改失败 的本地化字符串。
-        /// </summary>
-        public static string SysUserOperateUpdatePassWrodFailed {
-            get {
-                return ResourceManager.GetString("SysUserOperateUpdatePassWrodFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 密码修改成功，请重新登录 的本地化字符串。
-        /// </summary>
-        public static string SysUserOperateUpdatePassWrodSuccess {
-            get {
-                return ResourceManager.GetString("SysUserOperateUpdatePassWrodSuccess", resourceCulture);
             }
         }
         

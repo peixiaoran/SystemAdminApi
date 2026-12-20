@@ -134,13 +134,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                     return Result<SysUserLoginReturnDto>.Failure(403, _localization.ReturnMsg($"{_this}LoginFailedRemainTimes", remain));
                 }
 
-                // 密码是否过期
-                if (user.ExpirationTime < nowTime)
-                {
-                    await _db.CommitTranAsync();
-                    return Result<SysUserLoginReturnDto>.Failure(405, _localization.ReturnMsg($"{_this}PasswordExpiration"));
-                }
-
                 // 登录成功日志
                 await _sysUserOperateRepo.AddUserLoginLogInfo(new UserLogOutEntity
                 {
@@ -426,7 +419,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                     string saltString = Convert.ToBase64String(salt);
                     string passwordHash = HashPasswordWithArgon2id(unlock.PassWord, salt);
 
-                    int unlockFreezeCount = await _sysUserOperateRepo.UnlockUserFreeze(user.UserId, passwordHash, saltString, DateTime.Now.AddDays(user.ExpirationDays));
+                    int unlockFreezeCount = await _sysUserOperateRepo.UnlockUserFreeze(user.UserId, passwordHash, saltString);
                     await _sysUserOperateRepo.DeleleUserLockLog(user.UserId);
                     await _db.CommitTranAsync();
 
@@ -435,133 +428,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                     return unlockFreezeCount >= 1
                             ? Result<int>.Ok(unlockFreezeCount, _localization.ReturnMsg($"{_this}UnlockSuccess"))
                             : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UnlockFailed"));
-                }
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// 密码过期发送验证码
-        /// </summary>
-        /// <param name="userNo"></param>
-        /// <returns></returns>
-        public async Task<Result<string>> UnExpirationSendCode(string userNo)
-        {
-            try
-            {
-                var user = await _sysUserOperateRepo.GetUserInfo(userNo);
-
-                // 判断用户是否在职
-                if (user == null || string.IsNullOrWhiteSpace(user.Email))
-                {
-                    return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}EmailNotFound"));
-                }
-
-                // 判断账号密码是否过期
-                if (user.ExpirationTime > DateTime.Now)
-                {
-                    return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}PasswordNotExpiration"));
-                }
-
-                await _cache.RemoveAsync(userNo); // 先清除旧缓存（HybridCache 不支持直接覆盖）
-
-                // 正常发送验证码流程
-                var code = GenerateRandomCode();
-                await _cache.SetAsync(userNo, code);
-
-                // 发送邮件
-                EmailMessage emailMsg = new EmailMessage
-                {
-                    To = new List<string> { user.Email },
-                    Subject = _localization.ReturnMsg($"{_this}EmailAccountPasswordEx"),
-                    Body = _localization.ReturnMsg($"{_this}PasswordExSendVcCodeBody", (object)code)
-                };
-                await _email.EnqueueAsync(emailMsg);
-
-                return Result<string>.Ok("SendVcCode Success", _localization.ReturnMsg($"{_this}SendVcCodeSuccess"));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}SendVcCodeFailed", (object)ex.Message));
-            }
-        }
-
-        /// <summary>
-        /// 密码过期重置
-        /// </summary>
-        /// <param name="expiration"></param>
-        /// <returns></returns>
-        public async Task<Result<int>> UserPwdExpiration(PwdExpiration expiration)
-        {
-            try
-            {
-                // 查询用户信息
-                var user = await _sysUserOperateRepo.GetUserInfo(expiration.UserNo);
-
-                // 判断用户是否在职
-                if (user == null)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UserNotFound"));
-                }
-
-                // 获取缓存中的验证码（注意不是创建）
-                // 查询存入缓存中的验证码
-                var cachedCode = await _cache.GetOrCreateAsync(
-                    expiration.UserNo,
-                    ct => new ValueTask<string>("")
-                );
-
-                // 如果缓存中没有验证码，说明验证码已过期或未发送
-                if (string.IsNullOrEmpty(expiration.VerificationCode))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}VcCodeExpired"));
-                }
-
-                // 验证验证码是否匹配
-                if (!string.Equals(cachedCode, expiration.VerificationCode))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}VcCodeError"));
-                }
-
-                // 验证密码格式
-                if (!ValidatePassword(expiration.PassWord))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
-                }
-
-                // 密码不能与老密码相同
-                await _db.BeginTranAsync();
-                var oldHash = HashPasswordWithArgon2id(expiration.PassWord, Convert.FromBase64String(user.PwdSalt));
-                if (oldHash == user.PassWord)
-                {
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}NotEqualOldPassWord"));
-                }
-                else
-                {
-                    // 加密密码
-                    byte[] salt = GenerateSalt();
-                    string saltString = Convert.ToBase64String(salt);
-                    string passwordHash = HashPasswordWithArgon2id(expiration.PassWord, salt);
-
-                    // 更新用户密码
-                    int count = await _sysUserOperateRepo.PwdExpirationUpdate(user.UserId, passwordHash, saltString, DateTime.Now.AddDays(user.ExpirationDays));
-                    // 清空用户锁定记录
-                    await _sysUserOperateRepo.EmptyUserLock(user.UserId);
-                    await _db.CommitTranAsync();
-
-                    // 清除验证码缓存
-                    await _cache.RemoveAsync(expiration.UserNo);
-
-                    return count >= 1
-                            ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdatePassWrodSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdatePassWrodFailed"));
                 }
             }
             catch (Exception ex)

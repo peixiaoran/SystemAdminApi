@@ -47,24 +47,6 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
 
         [HttpPost]
         [Tags("系统基础管理-Auth")]
-        [EndpointSummary("[身份验证] 过期-发送验证码")]
-        [AllowAnonymous]
-        public async Task<Result<string>> UnExpirationSendCode([FromForm] string userNo)
-        {
-            return await _sysUserOperateService.UnExpirationSendCode(userNo);
-        }
-
-        [HttpPost]
-        [Tags("系统基础管理-Auth")]
-        [EndpointSummary("[身份验证] 密码重置")]
-        [AllowAnonymous]
-        public async Task<Result<int>> UserPwdExpiration([FromBody] PwdExpiration expiration)
-        {
-            return await _sysUserOperateService.UserPwdExpiration(expiration);
-        }
-
-        [HttpPost]
-        [Tags("系统基础管理-Auth")]
         [EndpointSummary("[身份验证] 登出")]
         public async Task<Result<int>> UserLogOut()
         {

@@ -259,8 +259,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     NoticeLanguage = upsert.NoticeLanguage,
                     IsEmployed = upsert.IsEmployed,
                     IsFreeze = upsert.IsFreeze,
-                    ExpirationDays = upsert.ExpirationDays,
-                    ExpirationTime = DateTime.Now.AddDays(upsert.ExpirationDays),
                     CreatedBy = _loginuser.UserId,
                     CreatedDate = DateTime.Now
                 };
@@ -383,8 +381,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     IsScheduledNotification = upsert.IsScheduledNotification,
                     NoticeLanguage = upsert.NoticeLanguage,
                     IsFreeze = upsert.IsFreeze,
-                    ExpirationDays = upsert.ExpirationDays,
-                    ExpirationTime = DateTime.Now.AddDays(upsert.ExpirationDays),
                     ModifiedBy = _loginuser.UserId,
                     ModifiedDate = DateTime.Now
                 };
