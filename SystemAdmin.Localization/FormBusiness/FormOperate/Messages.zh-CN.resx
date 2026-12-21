@@ -171,6 +171,9 @@
   <data name="FormPendingExcelReviewHistoryTitle" xml:space="preserve">
     <value>审批历史记录</value>
   </data>
+  <data name="FormPendingExcelVoidedFormTitle" xml:space="preserve">
+    <value>作废表单记录</value>
+  </data>
   <data name="FormPendingExcelFormTypeName" xml:space="preserve">
     <value>表单类型</value>
   </data>
@@ -191,6 +194,9 @@
   </data>
   <data name="FormPendingExcelApplyUserDeptName" xml:space="preserve">
     <value>申请人部门</value>
+  </data>
+  <data name="FormPendingExcelVoidedDate" xml:space="preserve">
+    <value>作废时间</value>
   </data>
   <data name="FormPendingWithdrawRejectedToStart" xml:space="preserve">
     <value>已驳回到申请人的表单无需撤回，可直接修改后重新送审或作废</value>

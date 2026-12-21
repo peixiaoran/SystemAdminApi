@@ -36,6 +36,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private readonly SystemAccountRequestRepository _systemAccountRequestRepo;
         private readonly FormManager _formmanger;
         private readonly LocalizationService _localization;
+        private readonly MinioService _minioService;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
         private readonly string _forms = "FormBusiness.Forms.";
 
@@ -61,7 +62,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             }
         }
 
-        public FormPrintService(CurrentUser loginuser, ILogger<FormPrintService> logger, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, FormManager formmanger, LocalizationService localization)
+        public FormPrintService(CurrentUser loginuser, ILogger<FormPrintService> logger, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, FormManager formmanger, LocalizationService localization, MinioService minioService)
         {
             _loginuser = loginuser;
             _logger = logger;
@@ -75,6 +76,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             _systemAccountRequestRepo = systemAccountRequestRepo;
             _formmanger = formmanger;
             _localization = localization;
+            _minioService = minioService;
         }
 
         /// <summary>
@@ -106,6 +108,88 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         }
 
         /// <summary>
+        /// 导出表单：有附件打包为 zip，无附件仅返回 PDF
+        /// </summary>
+        public async Task<Result<FormPdfDto>> ExportForm(string formId, bool checkPermission = true)
+        {
+            var pdfResult = await PrintFormPdf(formId, checkPermission);
+            if (pdfResult.Code != 200 || pdfResult.Data is null)
+            {
+                return pdfResult;
+            }
+
+            var zipStream = new MemoryStream();
+            try
+            {
+                var attachments = await _formmanger.GetAttachmentList(long.Parse(formId));
+                if (attachments.Count == 0)
+                {
+                    await zipStream.DisposeAsync();
+                    return pdfResult;
+                }
+
+                var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    using (var pdfStream = pdfResult.Data.FileStream)
+                    {
+                        var pdfEntryName = GetUniqueZipEntryName(usedNames, Path.GetFileName(pdfResult.Data.FileName));
+                        var pdfEntry = archive.CreateEntry(pdfEntryName, CompressionLevel.Optimal);
+                        using var pdfEntryStream = pdfEntry.Open();
+                        await pdfStream.CopyToAsync(pdfEntryStream);
+                    }
+
+                    foreach (var attachment in attachments)
+                    {
+                        var objectName = NormalizeObjectPath(attachment.AttachmentPath);
+                        var attachmentName = GetAttachmentEntryName(attachment, objectName);
+
+                        using var attachmentStream = await _minioService.DownloadFile(objectName);
+                        var entry = archive.CreateEntry(GetUniqueZipEntryName(usedNames, attachmentName), CompressionLevel.Optimal);
+                        using var entryStream = entry.Open();
+                        await attachmentStream.CopyToAsync(entryStream);
+                    }
+                }
+
+                zipStream.Position = 0;
+                var zip = new FormPdfDto
+                {
+                    FileName = $"{Path.GetFileNameWithoutExtension(pdfResult.Data.FileName)}.zip",
+                    FileStream = zipStream,
+                    ContentType = "application/zip"
+                };
+                return Result<FormPdfDto>.Ok(zip);
+            }
+            catch (Exception ex)
+            {
+                await zipStream.DisposeAsync();
+                await pdfResult.Data.FileStream.DisposeAsync();
+                _logger.LogError(ex, ex.Message);
+                return Result<FormPdfDto>.Failure(500, ex.Message);
+            }
+        }
+
+        private static string NormalizeObjectPath(string path)
+        {
+            path = path.Trim();
+            if (path.StartsWith("minio://", StringComparison.OrdinalIgnoreCase))
+            {
+                path = path["minio://".Length..];
+            }
+            return path.TrimStart('/');
+        }
+
+        private static string GetAttachmentEntryName(FormAttachmentDto attachment, string objectName)
+        {
+            var name = Path.GetFileName(attachment.AttachmentName);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = Path.GetFileName(objectName);
+            }
+            return string.IsNullOrWhiteSpace(name) ? "attachment" : name;
+        }
+
+        /// <summary>
         /// 单个表单失败会跳过，不影响其余表单；全部失败才返回错误
         /// </summary>
         public async Task<Result<FormPdfDto>> PrintFormPdfBatch(List<string> formIds, bool checkPermission = true)
@@ -119,7 +203,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             try
             {
                 var successCount = 0;
-                var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var usedFolderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create, leaveOpen: true))
                 {
@@ -132,10 +216,27 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                         }
 
                         using var pdfStream = result.Data.FileStream;
-                        var entryName = GetUniqueZipEntryName(usedNames, result.Data.FileName);
-                        var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
-                        using var entryStream = entry.Open();
-                        await pdfStream.CopyToAsync(entryStream);
+                        var attachments = await _formmanger.GetAttachmentList(long.Parse(formId));
+                        var folderName = GetUniqueZipEntryName(usedFolderNames, Path.GetFileNameWithoutExtension(result.Data.FileName));
+                        var formNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                        var pdfName = GetUniqueZipEntryName(formNames, Path.GetFileName(result.Data.FileName));
+                        var pdfEntry = archive.CreateEntry($"{folderName}/{pdfName}", CompressionLevel.Optimal);
+                        using (var pdfEntryStream = pdfEntry.Open())
+                        {
+                            await pdfStream.CopyToAsync(pdfEntryStream);
+                        }
+
+                        foreach (var attachment in attachments)
+                        {
+                            var objectName = NormalizeObjectPath(attachment.AttachmentPath);
+                            var attachmentName = GetUniqueZipEntryName(formNames, GetAttachmentEntryName(attachment, objectName));
+                            using var attachmentStream = await _minioService.DownloadFile(objectName);
+                            var attachmentEntry = archive.CreateEntry($"{folderName}/{attachmentName}", CompressionLevel.Optimal);
+                            using var attachmentEntryStream = attachmentEntry.Open();
+                            await attachmentStream.CopyToAsync(attachmentEntryStream);
+                        }
+
                         successCount++;
                     }
                 }

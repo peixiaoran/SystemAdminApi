@@ -21,9 +21,9 @@
         public string? NextStepId { get; set; }
 
         /// <summary>
-        /// 是否自动签核（1是 0否）
+        /// 是否历史自动审批（1是 0否）
         /// </summary>
-        public int Automatic { get; set; }
+        public int HistoryAutomatic { get; set; }
 
         /// <summary>
         /// 过程导向：每有一人完成签核即执行，不等待会签其余人员（如会签场景第一人签核完成即执行）

@@ -25,14 +25,14 @@ namespace SystemAdmin.Model.FormBusiness.FormOperate.Queries
         public string FormStatus { get; set; } = string.Empty;
 
         /// <summary>
-        /// 申请开始日期
+        /// 申请开始时间
         /// </summary>
-        public DateOnly? StartDate { get; set; }
+        public DateTime? StartDate { get; set; }
 
         /// <summary>
-        /// 申请结束日期
+        /// 申请结束时间
         /// </summary>
-        public DateOnly? EndDate { get; set; }
+        public DateTime? EndDate { get; set; }
 
         /// <summary>
         /// 关键字

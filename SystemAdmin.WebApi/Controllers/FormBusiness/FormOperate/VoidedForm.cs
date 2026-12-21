@@ -15,10 +15,12 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
     {
         private readonly VoidedFormService _voidedFormService;
         private readonly FormPrintService _formPrintService;
-        public VoidedForm(VoidedFormService voidedFormService, FormPrintService formPrintService)
+        private readonly FormHistoryExcelService _formExcelService;
+        public VoidedForm(VoidedFormService voidedFormService, FormPrintService formPrintService, FormHistoryExcelService formExcelService)
         {
             _voidedFormService = voidedFormService;
             _formPrintService = formPrintService;
+            _formExcelService = formExcelService;
         }
 
         [HttpPost]
@@ -55,15 +57,28 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
-        [EndpointSummary("[作废表单列表] 打印PDF")]
+        [EndpointSummary("[作废表单列表] 导出表单")]
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {
-            var result = await _formPrintService.PrintFormPdf(formId);
+            var result = await _formPrintService.ExportForm(formId);
             if (result.Code != 200)
             {
                 return StatusCode(result.Code, result);
             }
-            return File(result.Data!.FileStream, "application/pdf", result.Data.FileName);
+            return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);
+        }
+
+        [HttpPost]
+        [Tags("表单业务管理-表单作业模块")]
+        [EndpointSummary("[作废表单列表] 导出Excel")]
+        public async Task<IActionResult> ExportVoidedFormExcel([FromBody] GetVoidedFormPage getpage)
+        {
+            var result = await _formExcelService.ExportVoidedFormExcel(getpage);
+            if (result.Code != 200)
+            {
+                return StatusCode(result.Code, result);
+            }
+            return File(result.Data!.FileStream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", result.Data.FileName);
         }
     }
 }

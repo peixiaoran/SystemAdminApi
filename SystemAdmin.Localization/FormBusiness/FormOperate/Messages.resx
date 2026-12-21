@@ -183,4 +183,10 @@
   <data name="FormPendingWithdrawAndVoidSuccess" xml:space="preserve">
     <value>表单撤回并作废成功</value>
   </data>
+  <data name="FormPendingExcelVoidedFormTitle" xml:space="preserve">
+    <value>作废表单记录</value>
+  </data>
+  <data name="FormPendingExcelVoidedDate" xml:space="preserve">
+    <value>作废时间</value>
+  </data>
 </root>

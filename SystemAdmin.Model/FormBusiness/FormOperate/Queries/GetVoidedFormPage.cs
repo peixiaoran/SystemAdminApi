@@ -21,5 +21,20 @@ namespace SystemAdmin.Model.FormBusiness.FormOperate.Queries
         /// 表单单号
         /// </summary>
         public string FormNo { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 关键字
+        /// </summary>
+        public string Keyword { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 申请开始时间
+        /// </summary>
+        public DateTime? StartDate { get; set; }
+
+        /// <summary>
+        /// 申请结束时间
+        /// </summary>
+        public DateTime? EndDate { get; set; }
     }
 }

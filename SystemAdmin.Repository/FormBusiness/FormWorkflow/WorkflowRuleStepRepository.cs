@@ -194,7 +194,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                                     NextStepName = _lang.Locale == "zh-CN"
                                                       ? nextstep.StepNameCn
                                                       : nextstep.StepNameEn,
-                                    Automatic = rulestep.Automatic,
+                                    HistoryAutomatic = rulestep.HistoryAutomatic,
                                     ProcessGuidance = rulestep.ProcessGuidance,
                                     ConclusionGuidance = rulestep.ConclusionGuidance,
                                     SortOrder = rulestep.SortOrder,

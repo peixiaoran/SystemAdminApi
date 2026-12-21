@@ -84,8 +84,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             await AdvanceCurrentStep(formId, nextStep.NextStepId);
 
-            // 自动核准：刚签完的步骤决定下一步是否自动签核
-            return await AutoApprove(formId, nextStep.Automatic);
+            // 按刚完成步骤的配置自动核准下一步
+            return await AutoApprove(formId, nextStep.HistoryAutomatic);
         }
 
         /// <summary>
@@ -111,7 +111,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
 
-                await ApproveStepByMode(formId, stepInfo, selfOriginalUserId, selfAppointments, comment, reviewType);
+                await ApproveStepByMode(formId, stepInfo, selfOriginalUserId, selfAppointments, comment, reviewType, _loginuser.UserId);
 
                 await _db.Updateable<FormInstanceEntity>()
                          .SetColumns(instance => instance.FormStatus == FormStatus.UnderReview.ToEnumString())
@@ -130,12 +130,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 自动核准：推进后续步骤中包含当前操作人的步骤
+        /// 自动核准后续步骤
         /// </summary>
         /// <param name="formId"></param>
-        /// <param name="automatic">上一个已签核步骤的 Automatic：1 则下一步含当前操作人时自动签核</param>
-        /// <returns>Data=false 表示停在含当前操作人但上一步未配置自动签核的步骤</returns>
-        public async Task<Result<bool>> AutoApprove(long formId, int automatic)
+        /// <param name="historyAutomatic">上一步是否开启历史自动审批（1是 0否）</param>
+        /// <returns>Data=false 表示当前操作人仍需手动签核</returns>
+        public async Task<Result<bool>> AutoApprove(long formId, int historyAutomatic)
         {
             while (true)
             {
@@ -174,48 +174,32 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     continue;
                 }
 
-                long selfPendingUserId = await GetSelfPendingOriginalUserId(formId, stepInfo.StepId);
+                bool stepCompleted = false;
 
-                // 后续步骤不含当前操作人，交由事务提交后通知待签人
-                if (selfPendingUserId == 0)
+                // 历史自动审批
+                if (historyAutomatic == 1)
                 {
-                    return Result<bool>.Ok(true);
+                    var historyResult = await HistoryAutoApprove(formId, stepInfo);
+                    if (historyResult.Code != 200)
+                    {
+                        return historyResult;
+                    }
+
+                    stepCompleted = historyResult.Data;
                 }
 
-                // 含当前操作人但上一步未配置自动签核：停在当前步骤，Data=false 提示需再次手动签核
-                if (automatic != 1)
+                if (!stepCompleted)
                 {
+                    long selfPendingUserId = await GetSelfPendingOriginalUserId(formId, stepInfo.StepId);
+
+                    // 后续步骤无需当前操作人签核
+                    if (selfPendingUserId == 0)
+                    {
+                        return Result<bool>.Ok(true);
+                    }
+
+                    // 当前操作人仍需手动签核
                     return Result<bool>.Ok(false);
-                }
-
-                var selfAppointments = await GetSelfReviewAppointments(formId, stepInfo);
-
-                if (selfAppointments.Count > 0)
-                {
-                    // 与手动签核同口径：只记本次实际消费到待签的身份
-                    var claimed = await ClaimPendingReview(formId, stepInfo.StepId);
-                    if (claimed is { Count: 0 })
-                    {
-                        // 待签已被消费：停止自动签核，不能回滚已完成的手动签核
-                        return Result<bool>.Ok(true);
-                    }
-
-                    selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
-
-                    await ApproveStepByMode(formId, stepInfo, selfPendingUserId, selfAppointments, string.Empty, ReviewType.Automatic);
-
-                    // 每有一人完成签核即执行过程导向 Guidance，不等待会签其余人员
-                    var processGuidanceResult = await ExecuteStepProcessGuidance(formId);
-                    if (processGuidanceResult.Code != 200)
-                    {
-                        return processGuidanceResult;
-                    }
-
-                    // 尚有其他人未签，停在当前步骤
-                    if (await HasPendingReview(formId, stepInfo.StepId))
-                    {
-                        return Result<bool>.Ok(true);
-                    }
                 }
 
                 var guidanceResult = await ExecuteStepGuidance(formId);
@@ -231,16 +215,154 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     return Result<bool>.Ok(true);
                 }
 
-                // 本步骤已自动签核，由它决定下一步是否继续自动签核
-                automatic = currentRuleStep.Automatic;
+                // 按本步骤配置继续自动核准
+                historyAutomatic = currentRuleStep.HistoryAutomatic;
                 await AdvanceCurrentStep(formId, currentRuleStep.NextStepId);
             }
         }
 
         /// <summary>
+        /// 历史自动审批：待签人与本轮人工核准记录有交集（含代理人）则自动签核
+        /// </summary>
+        /// <returns>Data=true 表示本步骤已无待签</returns>
+        private async Task<Result<bool>> HistoryAutoApprove(long formId, WorkflowStepEntity stepInfo)
+        {
+            var pendings = await _db.Queryable<PendingReviewEntity>()
+                                    .With(SqlWith.UpdLock)
+                                    .Where(pending => pending.FormId == formId && pending.StepId == stepInfo.StepId)
+                                    .ToListAsync();
+
+            if (pendings.Count == 0)
+            {
+                return Result<bool>.Ok(false);
+            }
+
+            var historyUserIds = await GetHistoryApprovalUserIds(formId);
+            if (historyUserIds.Count == 0)
+            {
+                return Result<bool>.Ok(false);
+            }
+
+            // 待签归属人的当前有效代理人
+            var ownerIds = pendings.Select(pending => pending.ReviewUserId).Distinct().ToList();
+            var agents = await _db.Queryable<UserAgentEntity>()
+                                  .With(SqlWith.NoLock)
+                                  .Where(agent => ownerIds.Contains(agent.SubstituteUserId) &&
+                                                  agent.StartTime <= DateTime.Now &&
+                                                  agent.EndTime >= DateTime.Now)
+                                  .OrderBy(agent => agent.AgentUserId)
+                                  .ToListAsync();
+
+            var agentMap = agents.GroupBy(agent => agent.SubstituteUserId)
+                                 .ToDictionary(group => group.Key, group => group.Select(agent => agent.AgentUserId).Distinct().ToList());
+
+            var matched = new List<(PendingReviewEntity Pending, UserAppointment Appointment)>();
+            foreach (var pending in pendings.GroupBy(item => item.ReviewUserId).Select(group => group.First()))
+            {
+                if (historyUserIds.Contains(pending.ReviewUserId))
+                {
+                    matched.Add((pending, new UserAppointment
+                    {
+                        ReviewUserId = pending.ReviewUserId,
+                        AppointmentType = pending.AppointmentType,
+                    }));
+                    continue;
+                }
+
+                long agentUserId = 0;
+                if (agentMap.TryGetValue(pending.ReviewUserId, out var agentIds))
+                {
+                    foreach (var id in agentIds)
+                    {
+                        if (historyUserIds.Contains(id))
+                        {
+                            agentUserId = id;
+                            break;
+                        }
+                    }
+                }
+
+                if (agentUserId != 0)
+                {
+                    matched.Add((pending, new UserAppointment
+                    {
+                        ReviewUserId = pending.ReviewUserId,
+                        AgentUserId = agentUserId,
+                        AppointmentType = pending.AppointmentType.ToAgentAppointment(),
+                    }));
+                }
+            }
+
+            if (matched.Count == 0)
+            {
+                return Result<bool>.Ok(false);
+            }
+
+            // 会审签核所有命中者，单审/或审只签一人
+            var targets = stepInfo.ReviewMode == ReviewMode.AndReview.ToEnumString()
+                ? matched
+                : matched.Take(1).ToList();
+
+            foreach (var (pending, appointment) in targets)
+            {
+                long operatorUserId = appointment.AgentUserId ?? appointment.ReviewUserId;
+
+                await ApproveStepByMode(formId, stepInfo, pending.ReviewUserId, new List<UserAppointment> { appointment }, string.Empty, ReviewType.Automatic, operatorUserId);
+            }
+
+            // 执行过程导向 Guidance
+            var processGuidanceResult = await ExecuteStepProcessGuidance(formId);
+            if (processGuidanceResult.Code != 200)
+            {
+                return processGuidanceResult;
+            }
+
+            return Result<bool>.Ok(!await HasPendingReview(formId, stepInfo.StepId));
+        }
+
+        /// <summary>
+        /// 本轮（最后一次撤回或驳回之后）人工核准过的审批人，含归属人与实际操作人
+        /// </summary>
+        private async Task<HashSet<long>> GetHistoryApprovalUserIds(long formId)
+        {
+            var records = await _db.Queryable<FormReviewRecordEntity>()
+                                   .With(SqlWith.NoLock)
+                                   .Where(record => record.FormId == formId)
+                                   .Select(record => new FormReviewRecordEntity
+                                   {
+                                       ReviewResult = record.ReviewResult,
+                                       ReviewType = record.ReviewType,
+                                       OriginalUserId = record.OriginalUserId,
+                                       OperationUserId = record.OperationUserId,
+                                       ReviewDateTime = record.ReviewDateTime,
+                                   }).ToListAsync();
+
+            string reject = ReviewResult.Reject.ToEnumString();
+            string approve = ReviewResult.Approve.ToEnumString();
+            string manual = ReviewType.Manual.ToEnumString();
+
+            // 撤回作废此前的记录；有驳回则以最晚驳回为起点
+            DateTime? roundStart = ReviewRound.Start(records.Select(record => (record.ReviewResult, record.ReviewDateTime)));
+            DateTime? lastReject = records.Where(record => record.ReviewResult == reject)
+                                          .Select(record => (DateTime?)record.ReviewDateTime)
+                                          .Max();
+            if (lastReject.HasValue && (roundStart == null || lastReject.Value > roundStart.Value))
+            {
+                roundStart = lastReject;
+            }
+
+            return records.Where(record => record.ReviewResult == approve
+                                        && record.ReviewType == manual
+                                        && ReviewRound.IsEffective(record.ReviewDateTime, roundStart))
+                          .SelectMany(record => new[] { record.OriginalUserId, record.OperationUserId })
+                          .ToHashSet();
+        }
+
+
+        /// <summary>
         /// 按审批方式（单审/或审/会审）落当前操作人的核准记录并清理待审批人
         /// </summary>
-        private async Task ApproveStepByMode(long formId, WorkflowStepEntity stepInfo, long selfOriginalUserId, List<UserAppointment> selfAppointments, string? comment, ReviewType reviewType)
+        private async Task ApproveStepByMode(long formId, WorkflowStepEntity stepInfo, long selfOriginalUserId, List<UserAppointment> selfAppointments, string? comment, ReviewType reviewType, long operatorUserId)
         {
             string reviewMode = stepInfo.ReviewMode;
 
@@ -248,7 +370,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             {
                 await DeletePendingReview(formId, stepInfo.StepId);
 
-                await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, _loginuser.UserId);
+                await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, operatorUserId);
             }
             else if (reviewMode == ReviewMode.OrReview.ToEnumString())
             {
@@ -263,7 +385,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 await DeletePendingReview(formId, stepInfo.StepId);
 
-                await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, _loginuser.UserId);
+                await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, operatorUserId);
 
                 if (otherPendings.Count > 0)
                 {
@@ -294,7 +416,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 会审：只删除自己的待审批记录
                 await DeletePendingReview(formId, stepInfo.StepId, selfOriginalUserId);
 
-                await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, _loginuser.UserId);
+                await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, operatorUserId);
             }
         }
 

@@ -102,16 +102,16 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                 query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     instance.FormStatus == getPage.FormStatus);
             }
-            // 申请日期范围
+            // 申请时间范围
             if (getPage.StartDate.HasValue)
             {
                 query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
-                    instance.ApplicantDate >= getPage.StartDate.Value);
+                    instance.CreatedDate >= getPage.StartDate.Value);
             }
             if (getPage.EndDate.HasValue)
             {
                 query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
-                    instance.ApplicantDate <= getPage.EndDate.Value);
+                    instance.CreatedDate <= getPage.EndDate.Value);
             }
             // 关键字
             if (!string.IsNullOrEmpty(getPage.Keyword))
@@ -205,16 +205,16 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                 query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     instance.FormStatus == getPage.FormStatus);
             }
-            // 申请日期范围
+            // 申请时间范围
             if (getPage.StartDate.HasValue)
             {
                 query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
-                    instance.ApplicantDate >= getPage.StartDate.Value);
+                    instance.CreatedDate >= getPage.StartDate.Value);
             }
             if (getPage.EndDate.HasValue)
             {
                 query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
-                    instance.ApplicantDate <= getPage.EndDate.Value);
+                    instance.CreatedDate <= getPage.EndDate.Value);
             }
             // 关键字
             if (!string.IsNullOrEmpty(getPage.Keyword))

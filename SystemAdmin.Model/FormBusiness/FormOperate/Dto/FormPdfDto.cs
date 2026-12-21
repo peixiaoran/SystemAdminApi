@@ -7,5 +7,6 @@ namespace SystemAdmin.Model.FormBusiness.FormOperate.Dto
     {
         public Stream FileStream { get; set; } = null!;
         public string FileName { get; set; } = null!;
+        public string ContentType { get; set; } = "application/pdf";
     }
 }

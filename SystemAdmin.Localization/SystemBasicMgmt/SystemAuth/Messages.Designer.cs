@@ -79,7 +79,7 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemAuth {
         }
         
         /// <summary>
-        ///   查找类似 账号或密码错误，还剩余 {0} 次尝试机会 的本地化字符串。
+        ///   查找类似 账号或密码错误，请重试 的本地化字符串。
         /// </summary>
         public static string SysUserOperateLoginFailedRemainTimes {
             get {
@@ -187,7 +187,7 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemAuth {
         }
         
         /// <summary>
-        ///   查找类似 账号或密码错误 的本地化字符串。
+        ///   查找类似 账号或密码错误，请重试 的本地化字符串。
         /// </summary>
         public static string SysUserOperateUserNotFound {
             get {

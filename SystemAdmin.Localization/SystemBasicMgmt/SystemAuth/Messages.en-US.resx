@@ -121,7 +121,7 @@
     <value>Login successful</value>
   </data>
   <data name="SysUserOperateLoginFailedRemainTimes" xml:space="preserve">
-    <value>Invalid username or password. {0} attempt(s) remaining</value>
+    <value>Incorrect username or password, please try again</value>
   </data>
   <data name="SysUserOperateLoginFreeze" xml:space="preserve">
     <value>This account has been locked. Please unlock it from the homepage, or contact the system administrator for help</value>
@@ -187,6 +187,6 @@
     <value>The new password must not be the same as the old password</value>
   </data>
   <data name="SysUserOperateUserNotFound" xml:space="preserve">
-    <value>Incorrect username or password</value>
+    <value>Incorrect username or password, please try again</value>
   </data>
 </root>

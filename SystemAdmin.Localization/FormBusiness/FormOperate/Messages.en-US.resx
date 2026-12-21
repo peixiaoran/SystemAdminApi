@@ -171,6 +171,9 @@
   <data name="FormPendingExcelReviewHistoryTitle" xml:space="preserve">
     <value>Review History</value>
   </data>
+  <data name="FormPendingExcelVoidedFormTitle" xml:space="preserve">
+    <value>Voided Form Records</value>
+  </data>
   <data name="FormPendingExcelFormTypeName" xml:space="preserve">
     <value>Form Type</value>
   </data>
@@ -191,6 +194,9 @@
   </data>
   <data name="FormPendingExcelApplyUserDeptName" xml:space="preserve">
     <value>Applicant Department</value>
+  </data>
+  <data name="FormPendingExcelVoidedDate" xml:space="preserve">
+    <value>Voided Time</value>
   </data>
   <data name="FormPendingWithdrawRejectedToStart" xml:space="preserve">
     <value>This form has been rejected back to the applicant and does not need to be withdrawn. You can edit and resubmit it, or void it.</value>

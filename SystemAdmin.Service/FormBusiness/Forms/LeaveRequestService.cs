@@ -222,7 +222,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     LeaveReason = save.LeaveReason,
                     StartDateTime = save.StartDateTime,
                     EndDateTime = save.EndDateTime,
-                    LeaveHours = LeaveHoursCalculator.CalcTotalHours(save.StartDateTime, save.EndDateTime),
+                    LeaveHours = save.StartDateTime == null || save.EndDateTime == null
+                        ? null
+                        : LeaveHoursCalculator.CalcTotalHours(save.StartDateTime.Value, save.EndDateTime.Value),
                     AgentUserId = string.IsNullOrWhiteSpace(save.AgentUserId) ? null : long.Parse(save.AgentUserId),
                     AgentUserName = save.AgentUserName,
                     ModifiedBy = _loginuser.UserId,

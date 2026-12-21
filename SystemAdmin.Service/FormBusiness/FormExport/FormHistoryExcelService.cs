@@ -18,15 +18,17 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private readonly ILogger<FormHistoryExcelService> _logger;
         private readonly ApplyHistoryRepository _applyHistoryRepo;
         private readonly ReviewHistoryRepository _reviewHistoryRepo;
+        private readonly VoidedFormRepository _voidedFormRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public FormHistoryExcelService(CurrentUser loginuser, ILogger<FormHistoryExcelService> logger, ApplyHistoryRepository applyHistoryRepo, ReviewHistoryRepository reviewHistoryRepo, LocalizationService localization)
+        public FormHistoryExcelService(CurrentUser loginuser, ILogger<FormHistoryExcelService> logger, ApplyHistoryRepository applyHistoryRepo, ReviewHistoryRepository reviewHistoryRepo, VoidedFormRepository voidedFormRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _logger = logger;
             _applyHistoryRepo = applyHistoryRepo;
             _reviewHistoryRepo = reviewHistoryRepo;
+            _voidedFormRepo = voidedFormRepo;
             _localization = localization;
         }
 
@@ -77,19 +79,37 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         }
 
         /// <summary>
+        /// 导出作废表单Excel
+        /// </summary>
+        public async Task<Result<FormPdfDto>> ExportVoidedFormExcel(GetVoidedFormPage getpage)
+        {
+            try
+            {
+                var dt = await _voidedFormRepo.GetVoidedFormsExcel(getpage, _loginuser.UserId);
+                var title = Msg("ExcelVoidedFormTitle");
+                var excel = new FormPdfDto
+                {
+                    FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
+                    FileStream = BuildVoidedFormExcel(dt, title)
+                };
+                return Result<FormPdfDto>.Ok(excel);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, ex.Message);
+                return Result<FormPdfDto>.Failure(500, ex.Message);
+            }
+        }
+
+        /// <summary>
         /// 组装历史记录Excel（申请/审批共用列，字段参考 FormHistoryDto）
         /// </summary>
         private MemoryStream BuildFormHistoryExcel(DataTable dt, string sheetName)
         {
-            ExcelPackage.License.SetNonCommercialPersonal("Your Name");
-
-            using var package = new ExcelPackage();
-            var ws = package.Workbook.Worksheets.Add(sheetName);
-
             var columnConfigs = new Dictionary<string, ExcelColumnConfig>
             {
-                { "FormNo", ExcelColumnConfig.Text },// 表单单号，防前导零消失
-                { "ApplicantDate", ExcelColumnConfig.Date },// 申请日期 yyyy/MM/dd
+                { "FormNo", ExcelColumnConfig.Text },
+                { "ApplicantDate", ExcelColumnConfig.Date },
             };
             var headers = new Dictionary<string, string>
             {
@@ -101,6 +121,36 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 { "ApplyUserName", Msg("ExcelApplyUserName") },
                 { "ApplyUserDeptName", Msg("ExcelApplyUserDeptName") },
             };
+            return BuildExcel(dt, sheetName, headers, columnConfigs);
+        }
+
+        private MemoryStream BuildVoidedFormExcel(DataTable dt, string sheetName)
+        {
+            var columnConfigs = new Dictionary<string, ExcelColumnConfig>
+            {
+                { "FormNo", ExcelColumnConfig.Text },
+                { "ApplicantDate", ExcelColumnConfig.Date },
+                { "VoidedDate", ExcelColumnConfig.DateTime },
+            };
+            var headers = new Dictionary<string, string>
+            {
+                { "FormTypeName", Msg("ExcelFormTypeName") },
+                { "FormNo", Msg("ExcelFormNo") },
+                { "ApplicantDate", Msg("ExcelApplicantDate") },
+                { "FormStatusName", Msg("ExcelFormStatusName") },
+                { "VoidedDate", Msg("ExcelVoidedDate") },
+                { "ApplyUserName", Msg("ExcelApplyUserName") },
+                { "ApplyUserDeptName", Msg("ExcelApplyUserDeptName") },
+            };
+            return BuildExcel(dt, sheetName, headers, columnConfigs);
+        }
+
+        private static MemoryStream BuildExcel(DataTable dt, string sheetName, Dictionary<string, string> headers, Dictionary<string, ExcelColumnConfig> columnConfigs)
+        {
+            ExcelPackage.License.SetNonCommercialPersonal("Your Name");
+
+            using var package = new ExcelPackage();
+            var ws = package.Workbook.Worksheets.Add(sheetName);
 
             ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, false, columnConfigs);
             package.Workbook.CalcMode = ExcelCalcMode.Manual;

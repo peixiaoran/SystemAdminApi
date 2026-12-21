@@ -73,20 +73,20 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
-        [EndpointSummary("[审批历史记录] 打印PDF")]
+        [EndpointSummary("[申请历史记录] 导出表单")]
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {
-            var result = await _formPrintService.PrintFormPdf(formId);
+            var result = await _formPrintService.ExportForm(formId);
             if (result.Code != 200)
             {
                 return StatusCode(result.Code, result);
             }
-            return File(result.Data!.FileStream, "application/pdf", result.Data.FileName);
+            return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);
         }
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
-        [EndpointSummary("[申请历史记录] 批量打印PDF")]
+        [EndpointSummary("[申请历史记录] 批量导出表单")]
         public async Task<IActionResult> PrintFormPdfBatch([FromBody] List<string> formIds)
         {
             var result = await _formPrintService.PrintFormPdfBatch(formIds);
