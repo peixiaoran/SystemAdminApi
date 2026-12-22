@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SystemAdmin.Common.Enums.CustMat;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.Model.CustMat.RollingForecast.Dto;
@@ -27,16 +27,8 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage)
         {
-            try
-            {
-                var salesUserId = long.Parse(getPage.SalesUserId);
-                return await _numberTrendRepo.GetSalesNumberPage(getPage, salesUserId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<SalesNumberDto>.Failure(500, ex.Message);
-            }
+            var salesUserId = long.Parse(getPage.SalesUserId);
+            return await _numberTrendRepo.GetSalesNumberPage(getPage, salesUserId);
         }
 
         /// <summary>
@@ -45,16 +37,8 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
         {
-            try
-            {
-                var list = await _numberTrendRepo.GetSalesUserDrop();
-                return Result<List<SalesUserDropDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SalesUserDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _numberTrendRepo.GetSalesUserDrop();
+            return Result<List<SalesUserDropDto>>.Ok(list, "");
         }
 
         /// <summary>
@@ -63,16 +47,8 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<Result<List<ForecastVersionDropDto>>> GetForecastVersionDrop()
         {
-            try
-            {
-                var list = await _numberTrendRepo.GetForecastVersionDrop();
-                return Result<List<ForecastVersionDropDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<ForecastVersionDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _numberTrendRepo.GetForecastVersionDrop();
+            return Result<List<ForecastVersionDropDto>>.Ok(list, "");
         }
 
         /// <summary>
@@ -82,50 +58,42 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<Result<NumberTrendDto>> GetNumberTrend(GetNumberTrend query)
         {
-            try
-            {
-                if (string.IsNullOrEmpty(query.PartNumber) || query.VersionIds == null || query.VersionIds.Count == 0)
-                    return Result<NumberTrendDto>.Ok(new NumberTrendDto(), "");
+            if (string.IsNullOrEmpty(query.PartNumber) || query.VersionIds == null || query.VersionIds.Count == 0)
+                return Result<NumberTrendDto>.Ok(new NumberTrendDto(), "");
 
-                var versionIds = query.VersionIds.Select(long.Parse).Distinct().ToList();
+            var versionIds = query.VersionIds.Select(long.Parse).Distinct().ToList();
 
-                var partNumberInfo = await _numberTrendRepo.GetCompanyPartNumberInfo(query.PartNumber);
-                var versions = await _numberTrendRepo.GetForecastVersionsByIds(versionIds);
-                var details = await _numberTrendRepo.GetForecastWeeklyDetailsByVersions(query.PartNumber, versionIds);
+            var partNumberInfo = await _numberTrendRepo.GetCompanyPartNumberInfo(query.PartNumber);
+            var versions = await _numberTrendRepo.GetForecastVersionsByIds(versionIds);
+            var details = await _numberTrendRepo.GetForecastWeeklyDetailsByVersions(query.PartNumber, versionIds);
 
-                var dayPeriodType = ForecastPeriodType.Day.ToEnumString();
-                var weekPeriodType = ForecastPeriodType.Week.ToEnumString();
+            var dayPeriodType = ForecastPeriodType.Day.ToEnumString();
+            var weekPeriodType = ForecastPeriodType.Week.ToEnumString();
 
-                var versionStats = versions
-                    .OrderBy(version => version.StartDate)
-                    .Select(version =>
-                    {
-                        var versionDetails = details.Where(detail => detail.VersionId == version.VersionId).ToList();
-                        var dayQty = versionDetails.Where(detail => detail.PeriodType == dayPeriodType).Sum(detail => detail.Qty);
-                        var weekQty = versionDetails.Where(detail => detail.PeriodType == weekPeriodType).Sum(detail => detail.Qty);
-                        return new ForecastWeeklyDetailStatDto
-                        {
-                            VersionId = version.VersionId,
-                            VersionCode = version.VersionCode,
-                            DayQty = dayQty,
-                            WeekQty = weekQty,
-                            TotalQty = dayQty + weekQty,
-                        };
-                    }).ToList();
-
-                var result = new NumberTrendDto
+            var versionStats = versions
+                .OrderBy(version => version.StartDate)
+                .Select(version =>
                 {
-                    PartInfo = partNumberInfo ?? new CompanyNumberDetailDto { PartNumber = query.PartNumber },
-                    Versions = versionStats,
-                };
+                    var versionDetails = details.Where(detail => detail.VersionId == version.VersionId).ToList();
+                    var dayQty = versionDetails.Where(detail => detail.PeriodType == dayPeriodType).Sum(detail => detail.Qty);
+                    var weekQty = versionDetails.Where(detail => detail.PeriodType == weekPeriodType).Sum(detail => detail.Qty);
+                    return new ForecastWeeklyDetailStatDto
+                    {
+                        VersionId = version.VersionId,
+                        VersionCode = version.VersionCode,
+                        DayQty = dayQty,
+                        WeekQty = weekQty,
+                        TotalQty = dayQty + weekQty,
+                    };
+                }).ToList();
 
-                return Result<NumberTrendDto>.Ok(result, "");
-            }
-            catch (Exception ex)
+            var result = new NumberTrendDto
             {
-                _logger.LogError(ex, ex.Message);
-                return Result<NumberTrendDto>.Failure(500, ex.Message);
-            }
+                PartInfo = partNumberInfo ?? new CompanyNumberDetailDto { PartNumber = query.PartNumber },
+                Versions = versionStats,
+            };
+
+            return Result<NumberTrendDto>.Ok(result, "");
         }
     }
 }

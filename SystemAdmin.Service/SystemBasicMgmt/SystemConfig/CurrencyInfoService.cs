@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
@@ -34,33 +35,27 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> InsertCurrencyInfo(CurrencyInfoUpsert upsert)
         {
-            try
+            var entity = new CurrencyInfoEntity()
             {
-                var entity = new CurrencyInfoEntity()
-                {
-                    CurrencyId = SnowFlakeSingle.Instance.NextId(),
-                    CurrencyCode = upsert.CurrencyCode,
-                    CurrencyNameCn = upsert.CurrencyNameCn,
-                    CurrencyNameEn = upsert.CurrencyNameEn,
-                    SortOrder = upsert.SortOrder,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                };
+                CurrencyId = SnowFlakeSingle.Instance.NextId(),
+                CurrencyCode = upsert.CurrencyCode,
+                CurrencyNameCn = upsert.CurrencyNameCn,
+                CurrencyNameEn = upsert.CurrencyNameEn,
+                SortOrder = upsert.SortOrder,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _currencyInfoRepo.InsertCurrencyInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -70,22 +65,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> DeleteCurrencyInfo(CurrencyInfoUpsert upsert)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 var count = await _currencyInfoRepo.DeleteCurrencyInfo(long.Parse(upsert.CurrencyId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -95,33 +84,27 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> UpdateCurrencyInfo(CurrencyInfoUpsert upsert)
         {
-            try
+            var entity = new CurrencyInfoEntity()
             {
-                var entity = new CurrencyInfoEntity()
-                {
-                    CurrencyId = long.Parse(upsert.CurrencyId),
-                    CurrencyCode = upsert.CurrencyCode,
-                    CurrencyNameCn = upsert.CurrencyNameCn,
-                    CurrencyNameEn = upsert.CurrencyNameEn,
-                    SortOrder = upsert.SortOrder,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
+                CurrencyId = long.Parse(upsert.CurrencyId),
+                CurrencyCode = upsert.CurrencyCode,
+                CurrencyNameCn = upsert.CurrencyNameCn,
+                CurrencyNameEn = upsert.CurrencyNameEn,
+                SortOrder = upsert.SortOrder,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _currencyInfoRepo.UpdateCurrencyInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -131,16 +114,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<CurrencyInfoDto>> GetCurrencyInfoEntity(GetCurrencyInfoEntity getEntity)
         {
-            try
-            {
-                var entity = await _currencyInfoRepo.GetCurrencyInfoEntity(long.Parse(getEntity.CurrencyId));
-                return Result<CurrencyInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<CurrencyInfoDto>.Failure(200, ex.Message);
-            }
+            var entity = await _currencyInfoRepo.GetCurrencyInfoEntity(long.Parse(getEntity.CurrencyId));
+            return Result<CurrencyInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -150,16 +125,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<ResultPaged<CurrencyInfoDto>> GetCurrencyInfoPage(GetCurrencyInfoPage getPage)
         {
-            try
-            {
-                var page = await _currencyInfoRepo.GetCurrencyInfoPage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<CurrencyInfoDto>.Failure(500, ex.Message);
-            }
+            var page = await _currencyInfoRepo.GetCurrencyInfoPage(getPage);
+            return page;
         }
     }
 }

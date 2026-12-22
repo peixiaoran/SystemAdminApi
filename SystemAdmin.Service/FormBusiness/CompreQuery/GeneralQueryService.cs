@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SystemAdmin.Model.FormBusiness.CompreQuery.Dto;
 using SystemAdmin.Model.FormBusiness.CompreQuery.Queries;
 using SystemAdmin.Repository.FormBusiness.CompreQuery;
@@ -22,16 +22,8 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await _generalQueryRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _generalQueryRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -40,16 +32,8 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
-            try
-            {
-                var drop = await _generalQueryRepo.GetFormTypeDrop(long.Parse(formGroupId));
-                return Result<List<FormTypeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _generalQueryRepo.GetFormTypeDrop(long.Parse(formGroupId));
+            return Result<List<FormTypeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -58,16 +42,8 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <returns></returns>
         public async Task<Result<List<FormStatusDropDto>>> GetFormStatusDrop()
         {
-            try
-            {
-                var drop = await _generalQueryRepo.GetFormStatusDrop();
-                return Result<List<FormStatusDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormStatusDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _generalQueryRepo.GetFormStatusDrop();
+            return Result<List<FormStatusDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -76,15 +52,7 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <returns></returns>
         public async Task<ResultPaged<FormQueryDto>> GetGeneralQueryPage(GetGeneralQueryPage getpage)
         {
-            try
-            {
-                return await _generalQueryRepo.GetGeneralQueryPage(getpage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormQueryDto>.Failure(500, ex.Message);
-            }
+            return await _generalQueryRepo.GetGeneralQueryPage(getpage);
         }
 
         /// <summary>
@@ -94,16 +62,8 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
-            try
-            {
-                var list = await _generalQueryRepo.GetFormPendingUsers(long.Parse(formId));
-                return Result<List<FormPendingUserDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormPendingUserDto>>.Failure(500, ex.Message);
-            }
+            var list = await _generalQueryRepo.GetFormPendingUsers(long.Parse(formId));
+            return Result<List<FormPendingUserDto>>.Ok(list);
         }
     }
 }

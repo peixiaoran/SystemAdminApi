@@ -1,4 +1,4 @@
-using Mapster;
+﻿using Mapster;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -8,6 +8,7 @@ using SystemAdmin.Common.EmailTemplates;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto;
@@ -27,7 +28,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 {
     public class PublicFormService
     {
-        private class ReviewBusinessException : Exception { }
         private readonly CurrentUser _loginuser;
         private readonly ILogger<PublicFormService> _logger;
         private readonly JwtTokenService _jwt;
@@ -104,38 +104,37 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<FormAttachmentDto>>> UploadAttachment(string formId, List<IFormFile> attachments)
         {
-            try
+            if (attachments == null || attachments.Count == 0)
             {
-                if (attachments == null || attachments.Count == 0)
+                return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentNotNull"));
+            }
+
+            foreach (var attachment in attachments)
+            {
+                if (attachment == null || attachment.Length == 0)
                 {
                     return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentNotNull"));
                 }
 
-                foreach (var attachment in attachments)
+                var attachmentExt = Path.GetExtension(attachment.FileName)?.ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(attachmentExt) || !_attachmentUpload.AllowExtensions.Contains(attachmentExt))
                 {
-                    if (attachment == null || attachment.Length == 0)
-                    {
-                        return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentNotNull"));
-                    }
-
-                    var attachmentExt = Path.GetExtension(attachment.FileName)?.ToLowerInvariant();
-                    if (string.IsNullOrWhiteSpace(attachmentExt) || !_attachmentUpload.AllowExtensions.Contains(attachmentExt))
-                    {
-                        return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentExtensionNotAllow"));
-                    }
+                    return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentExtensionNotAllow"));
                 }
+            }
 
-                // 校验全部通过后再并发上传到 Minio，避免网络 I/O 逐个排队等待
-                var uploadResults = await Task.WhenAll(attachments.Select(async attachment =>
-                {
-                    using var stream = attachment.OpenReadStream();
-                    var attachmentPath = await _minioService.UploadFile(attachment.FileName, stream, attachment.ContentType);
-                    return (attachment, attachmentPath);
-                }));
+            // 校验全部通过后再并发上传到 Minio，避免网络 I/O 逐个排队等待
+            var uploadResults = await Task.WhenAll(attachments.Select(async attachment =>
+            {
+                using var stream = attachment.OpenReadStream();
+                var attachmentPath = await _minioService.UploadFile(attachment.FileName, stream, attachment.ContentType);
+                return (attachment, attachmentPath);
+            }));
 
-                var formAttachmentList = new List<FormAttachmentDto>();
+            var formAttachmentList = new List<FormAttachmentDto>();
 
-                await _db.BeginTranAsync();
+            await _db.ExecuteInTranAsync(async () =>
+            {
                 foreach (var (attachment, attachmentPath) in uploadResults)
                 {
                     int attachmentSizeKb = (int)(attachment.Length / 1024);
@@ -154,16 +153,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     var count = await _formmanger.InsertAttachment(attachmentItem);
                     formAttachmentList.Add(attachmentItemDto);
                 }
-                await _db.CommitTranAsync();
+            });
 
-                return Result<List<FormAttachmentDto>>.Ok(formAttachmentList, _localization.ReturnMsg($"{_form}.UploadSuccess"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormAttachmentDto>>.Failure(500, _localization.ReturnMsg($"{_form}.UploadFailed"));
-            }
+            return Result<List<FormAttachmentDto>>.Ok(formAttachmentList, _localization.ReturnMsg($"{_form}.UploadSuccess"));
         }
 
         /// <summary>
@@ -174,26 +166,20 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> DeleteAttachment(string attachmentId, string attachmentPath)
         {
-            try
+            if (string.IsNullOrEmpty(attachmentId))
             {
-                if (string.IsNullOrEmpty(attachmentId))
-                {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
-                }
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
+            }
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _formmanger.DeleteAttachment(long.Parse(attachmentId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                await _minioService.DeleteFile(attachmentPath);
-                return Result<int>.Ok(count, "");
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, _localization.ReturnMsg($"{_form}.DeleteAttachmentFailed"));
-            }
+            await _minioService.DeleteFile(attachmentPath);
+            return Result<int>.Ok(count, "");
         }
 
         #region 加审
@@ -204,16 +190,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
-            try
-            {
-                var drop = await _formmanger.GetDepartmentDrop();
-                return Result<List<DepartmentDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _formmanger.GetDepartmentDrop();
+            return Result<List<DepartmentDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -223,15 +201,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<ResultPaged<AddReviewUserDto>> GetAddReviewUserPage(GetAddReviewUserPage getPage)
         {
-            try
-            {
-                return await _formmanger.GetAddReviewUserPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<AddReviewUserDto>.Failure(500, ex.Message);
-            }
+            return await _formmanger.GetAddReviewUserPage(getPage);
         }
 
         /// <summary>
@@ -241,42 +211,36 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> InsertFormAddReview(FormAddReviewUpsert upsert)
         {
-            try
+            long formId = long.Parse(upsert.FormId);
+            long userId = long.Parse(upsert.UserId);
+
+            if (await _formmanger.IsAddReviewExist(formId, userId))
             {
-                long formId = long.Parse(upsert.FormId);
-                long userId = long.Parse(upsert.UserId);
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewExist"));
+            }
 
-                if (await _formmanger.IsAddReviewExist(formId, userId))
-                {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewExist"));
-                }
+            var entity = new FormAddReviewEntity
+            {
+                FormId = formId,
+                DeptName = upsert.DeptName,
+                UserId = userId,
+                UserNo = upsert.UserNo,
+                UserName = upsert.UserName,
+                SortOrder = upsert.SortOrder,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            };
 
-                var entity = new FormAddReviewEntity
-                {
-                    FormId = formId,
-                    DeptName = upsert.DeptName,
-                    UserId = userId,
-                    UserNo = upsert.UserNo,
-                    UserName = upsert.UserName,
-                    SortOrder = upsert.SortOrder,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                };
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _formmanger.InsertAddReview(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewInsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}.AddReviewInsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewInsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewInsertFailed"));
         }
 
         /// <summary>
@@ -286,41 +250,35 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> UpdateFormAddReview(List<FormAddReviewUpsert> upserts)
         {
-            try
+            if (upserts == null || upserts.Count == 0)
             {
-                if (upserts == null || upserts.Count == 0)
-                {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
-                }
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
+            }
 
-                long formId = long.Parse(upserts[0].FormId);
+            long formId = long.Parse(upserts[0].FormId);
 
-                var entities = upserts.Select(upsert => new FormAddReviewEntity
-                {
-                    FormId = formId,
-                    DeptName = upsert.DeptName,
-                    UserId = long.Parse(upsert.UserId),
-                    UserNo = upsert.UserNo,
-                    UserName = upsert.UserName,
-                    SortOrder = upsert.SortOrder,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                }).ToList();
+            var entities = upserts.Select(upsert => new FormAddReviewEntity
+            {
+                FormId = formId,
+                DeptName = upsert.DeptName,
+                UserId = long.Parse(upsert.UserId),
+                UserNo = upsert.UserNo,
+                UserName = upsert.UserName,
+                SortOrder = upsert.SortOrder,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            }).ToList();
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _formmanger.UpdateAddReview(formId, entities);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewUpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewUpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
         }
 
         /// <summary>
@@ -332,30 +290,20 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> DeleteFormAddReview(string formId, string userId, int sortOrder)
         {
-            try
+            long formIdValue = long.Parse(formId);
+            long userIdValue = long.Parse(userId);
+
+            var count = await _db.ExecuteInTranAsync(async () =>
             {
-                long formIdValue = long.Parse(formId);
-                long userIdValue = long.Parse(userId);
-
-                await _db.BeginTranAsync();
-                int count = await _formmanger.DeleteAddReview(formIdValue, userIdValue, sortOrder);
-
-                if (count == 0)
+                var deleted = await _formmanger.DeleteAddReview(formIdValue, userIdValue, sortOrder);
+                if (deleted == 0)
                 {
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewNotFound"));
+                    throw new BusinessException(_localization.ReturnMsg($"{_form}.AddReviewNotFound"));
                 }
+                return deleted;
+            });
 
-                await _db.CommitTranAsync();
-
-                return Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewDeleteSuccess"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewDeleteSuccess"));
         }
 
         #endregion
@@ -366,16 +314,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<RejectStepDrop>>> GetRejectStepDrop(string formId)
         {
-            try
-            {
-                var drop = await _formflow.GetRejectStepDrop(long.Parse(formId));
-                return Result<List<RejectStepDrop>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<RejectStepDrop>>.Failure(500, ex.Message);
-            }
+            var drop = await _formflow.GetRejectStepDrop(long.Parse(formId));
+            return Result<List<RejectStepDrop>>.Ok(drop);
         }
 
         /// <summary>
@@ -385,16 +325,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<FormReview>> GetFullReviewFlow(string formId)
         {
-            try
-            {
-                var fullflow = await _formflow.GetFullReviewFlow(long.Parse(formId));
-                return Result<FormReview>.Ok(fullflow);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormReview>.Failure(500, ex.Message);
-            }
+            var fullflow = await _formflow.GetFullReviewFlow(long.Parse(formId));
+            return Result<FormReview>.Ok(fullflow);
         }
 
         #region 核准与驳回
@@ -525,7 +457,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 reviewResult = await reviewAction();
                 if (reviewResult.Code != 200)
                 {
-                    throw new ReviewBusinessException(); // 触发自动回滚，结果已存入 reviewResult
+                    throw new BusinessException(reviewResult.Message ?? string.Empty, reviewResult.Code); // 触发自动回滚，结果已存入 reviewResult
                 }
             });
 
@@ -535,11 +467,10 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 return reviewResult;
             }
 
-            // 数据库异常（非业务异常）
-            if (!tranResult.IsSuccess && tranResult.ErrorException is not ReviewBusinessException)
+            // 数据库异常（非业务异常）：交给全局异常中间件统一记录并返回脱敏响应
+            if (!tranResult.IsSuccess && tranResult.ErrorException is not BusinessException)
             {
-                _logger.LogError(tranResult.ErrorException, tranResult.ErrorMessage);
-                return Result<bool>.Failure(500, tranResult.ErrorMessage);
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tranResult.ErrorException!).Throw();
             }
 
             // 事务后：发送邮件通知（失败不影响主流程）
@@ -597,7 +528,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             }
             catch (Exception notificationException)
             {
-                _logger.LogError(notificationException, notificationException.Message);
+                _logger.LogError(notificationException, "发送签核/驳回邮件通知失败. FormId={FormId}", formIdValue);
             }
         }
 

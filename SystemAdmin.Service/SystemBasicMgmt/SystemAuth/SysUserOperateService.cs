@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 using SystemAdmin.Common.Enums.SystemBasicMgmt;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Queries;
@@ -55,17 +56,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<SysUserLoginReturnDto>> UserLogin(HttpResponse httpResponse, UserLogin login)
         {
-            try
+            var ip = GetClientIp();
+            var nowTime = DateTime.Now;
+
+            // 查询用户
+            var user = await _sysUserOperateRepo.GetUserInfo(login);
+
+            if (user == null)
             {
-                var ip = GetClientIp();
-                var nowTime = DateTime.Now;
-
-                // 查询用户
-                var user = await _sysUserOperateRepo.GetUserInfo(login);
-
-                if (user == null)
+                await _db.ExecuteInTranAsync(async () =>
                 {
-                    await _db.BeginTranAsync();
                     // 用户不存在
                     await _sysUserOperateRepo.AddUserLoginLogInfo(new UserLogOutEntity
                     {
@@ -74,22 +74,27 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                         IP = ip,
                         LoginDate = nowTime
                     });
-                    await _db.CommitTranAsync();
+                });
 
-                    return Result<SysUserLoginReturnDto>.Failure(406, _localization.ReturnMsg($"{_this}UserNotFound"));
-                }
+                return Result<SysUserLoginReturnDto>.Failure(406, _localization.ReturnMsg($"{_this}UserNotFound"));
+            }
 
-                // 账号已冻结
-                if (user.IsFreeze != 0)
-                {
-                    await _db.CommitTranAsync();
-                    return Result<SysUserLoginReturnDto>.Failure(401, _localization.ReturnMsg($"{_this}LoginFreeze"));
-                }
+            // 账号已冻结
+            if (user.IsFreeze != 0)
+            {
+                return Result<SysUserLoginReturnDto>.Failure(401, _localization.ReturnMsg($"{_this}LoginFreeze"));
+            }
 
-                // 校验密码
-                var inputHash = HashPasswordWithArgon2id(login.PassWord,Convert.FromBase64String(user.PwdSalt));
+            // 校验密码
+            var inputHash = HashPasswordWithArgon2id(login.PassWord, Convert.FromBase64String(user.PwdSalt));
 
-                if (inputHash != user.PassWord)
+            if (inputHash != user.PassWord)
+            {
+                // 获取并累加错误次数
+                var lockInfo = await _sysUserOperateRepo.GetUserLockErrorNumberNow(user.UserId);
+                var newErrors = (lockInfo?.NumberErrors ?? 0) + 1;
+
+                await _db.ExecuteInTranAsync(async () =>
                 {
                     // 记录密码错误
                     await _sysUserOperateRepo.AddUserLoginLogInfo(new UserLogOutEntity
@@ -99,10 +104,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                         IP = ip,
                         LoginDate = nowTime
                     });
-
-                    // 获取并累加错误次数
-                    var lockInfo = await _sysUserOperateRepo.GetUserLockErrorNumberNow(user.UserId);
-                    var newErrors = (lockInfo?.NumberErrors ?? 0) + 1;
 
                     if (lockInfo == null)
                     {
@@ -122,19 +123,22 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                     if (newErrors >= 5)
                     {
                         await _sysUserOperateRepo.UpdateUserFreeze(user.UserId);
-                        await _db.CommitTranAsync();
-
-                        return Result<SysUserLoginReturnDto>.Failure(400, _localization.ReturnMsg($"{_this}LoginLock"));
                     }
+                });
 
-                    // 未达阈值
-                    var remain = 5 - newErrors;
-                    await _db.CommitTranAsync();
-
-                    return Result<SysUserLoginReturnDto>.Failure(403, _localization.ReturnMsg($"{_this}LoginFailedRemainTimes", remain));
+                if (newErrors >= 5)
+                {
+                    return Result<SysUserLoginReturnDto>.Failure(400, _localization.ReturnMsg($"{_this}LoginLock"));
                 }
 
-                // 登录成功日志
+                // 未达阈值
+                var remain = 5 - newErrors;
+                return Result<SysUserLoginReturnDto>.Failure(403, _localization.ReturnMsg($"{_this}LoginFailedRemainTimes", remain));
+            }
+
+            // 登录成功日志
+            await _db.ExecuteInTranAsync(async () =>
+            {
                 await _sysUserOperateRepo.AddUserLoginLogInfo(new UserLogOutEntity
                 {
                     UserId = user.UserId,
@@ -145,19 +149,12 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
 
                 // 清空锁定记录
                 await _sysUserOperateRepo.EmptyUserLock(user.UserId);
-                await _db.CommitTranAsync();
+            });
 
-                var loginReturn = await IssueLoginSession(httpResponse, user, nowTime, ip);
+            var loginReturn = await IssueLoginSession(httpResponse, user, nowTime, ip);
 
-                // 返回登录成功信息（JWT Cookie 已在其他层处理）
-                return Result<SysUserLoginReturnDto>.Ok(loginReturn, _localization.ReturnMsg($"{_this}LoginSuccessful"));
-            }
-            catch(Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<SysUserLoginReturnDto>.Failure(500, ex.Message);
-            }
+            // 返回登录成功信息（JWT Cookie 已在其他层处理）
+            return Result<SysUserLoginReturnDto>.Ok(loginReturn, _localization.ReturnMsg($"{_this}LoginSuccessful"));
         }
 
         /// <summary>
@@ -201,17 +198,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<int>> UserLogOut()
         {
-            try
+            var user = await _sysUserOperateRepo.GetUserInfoForUserLogOut(_loginuser.UserId);
+
+            // 判断用户是否存在
+            if (user == null)
             {
-                var user = await _sysUserOperateRepo.GetUserInfoForUserLogOut(_loginuser.UserId);
+                return Result<int>.Failure(406, _localization.ReturnMsg($"{_this}UserNotFound"));
+            }
 
-                // 判断用户是否存在
-                if (user == null)
-                {
-                    return Result<int>.Failure(406, _localization.ReturnMsg($"{_this}UserNotFound"));
-                }
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var logOutLog = new UserLogOutEntity
                 {
                     UserId = user.UserId,
@@ -220,29 +216,24 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                     LoginDate = DateTime.Now
                 };
                 var insertLogOutCount = await _sysUserOperateRepo.AddUserLogOutInfo(logOutLog);
-                await _db.CommitTranAsync();
+                return new { insertLogOutCount };
+            });
+            var insertLogOutCount = txResult.insertLogOutCount;
 
-                var request = _httpContextAccessor.HttpContext?.Request;
-                var response = _httpContextAccessor.HttpContext?.Response;
+            var request = _httpContextAccessor.HttpContext?.Request;
+            var response = _httpContextAccessor.HttpContext?.Response;
 
-                var rawRefreshToken = request?.Cookies[_jwt.RefreshCookieName];
-                if (!string.IsNullOrWhiteSpace(rawRefreshToken))
-                    await _sysUserOperateRepo.RevokeRefreshTokenByHash(JwtTokenService.HashRefreshToken(rawRefreshToken));
+            var rawRefreshToken = request?.Cookies[_jwt.RefreshCookieName];
+            if (!string.IsNullOrWhiteSpace(rawRefreshToken))
+                await _sysUserOperateRepo.RevokeRefreshTokenByHash(JwtTokenService.HashRefreshToken(rawRefreshToken));
 
-                if (response != null)
-                {
-                    _jwt.ClearAuthCookie(response);
-                    _jwt.ClearRefreshTokenCookie(response);
-                }
-
-                return Result<int>.Ok(insertLogOutCount, _localization.ReturnMsg($"{_this}LogOutSuccess"));
-            }
-            catch (Exception ex)
+            if (response != null)
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                _jwt.ClearAuthCookie(response);
+                _jwt.ClearRefreshTokenCookie(response);
             }
+
+            return Result<int>.Ok(insertLogOutCount, _localization.ReturnMsg($"{_this}LogOutSuccess"));
         }
 
         /// <summary>
@@ -251,75 +242,67 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<int>> RefreshAccessToken()
         {
-            try
+            var context = _httpContextAccessor.HttpContext;
+            var request = context?.Request;
+            var response = context?.Response;
+            if (request == null || response == null)
             {
-                var context = _httpContextAccessor.HttpContext;
-                var request = context?.Request;
-                var response = context?.Response;
-                if (request == null || response == null)
-                {
-                    return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenInvalid"));
-                }
-
-                var rawToken = request.Cookies[_jwt.RefreshCookieName];
-                if (string.IsNullOrWhiteSpace(rawToken))
-                {
-                    return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenInvalid"));
-                }
-
-                var tokenHash = JwtTokenService.HashRefreshToken(rawToken);
-                var stored = await _sysUserOperateRepo.GetRefreshTokenByHash(tokenHash);
-                if (stored == null)
-                {
-                    return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenInvalid"));
-                }
-
-                // Token 已被撤销过又被使用，视为被盗用，撤销该用户所有 RefreshToken
-                if (stored.RevokedDate != null)
-                {
-                    await _sysUserOperateRepo.RevokeAllUserRefreshTokens(stored.UserId);
-                    _jwt.ClearAuthCookie(response);
-                    _jwt.ClearRefreshTokenCookie(response);
-                    return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenReused"));
-                }
-
-                if (stored.ExpiresAt < DateTime.Now)
-                {
-                    return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenExpired"));
-                }
-
-                var user = await _sysUserOperateRepo.GetUserInfoForUserLogOut(stored.UserId);
-                if (user == null || user.IsFreeze != 0)
-                {
-                    return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}UserNotFound"));
-                }
-
-                // 轮换：撤销旧 Refresh Token，签发新的 Access Token + Refresh Token
-                var nowTime = DateTime.Now;
-                var (rawRefreshToken, refreshTokenHash) = _jwt.GenerateRefreshToken();
-                var refreshExpiresAt = nowTime.AddDays(_jwt.RefreshTokenExpiresInDays);
-                var newTokenId = SnowFlakeSingle.Instance.NextId();
-                await _sysUserOperateRepo.AddRefreshToken(new RefreshTokenEntity
-                {
-                    RefreshId = newTokenId,
-                    UserId = user.UserId,
-                    TokenHash = refreshTokenHash,
-                    ExpiresAt = refreshExpiresAt,
-                    CreatedDate = nowTime,
-                    CreatedByIp = GetClientIp()
-                });
-                await _sysUserOperateRepo.RevokeRefreshToken(stored.RefreshId, newTokenId);
-
-                _jwt.SetAuthCookie(response, user.UserId, user.UserNo);
-                _jwt.SetRefreshTokenCookie(response, rawRefreshToken, refreshExpiresAt);
-
-                return Result<int>.Ok(1, _localization.ReturnMsg($"{_this}RefreshTokenSuccess"));
+                return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenInvalid"));
             }
-            catch (Exception ex)
+
+            var rawToken = request.Cookies[_jwt.RefreshCookieName];
+            if (string.IsNullOrWhiteSpace(rawToken))
             {
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenInvalid"));
             }
+
+            var tokenHash = JwtTokenService.HashRefreshToken(rawToken);
+            var stored = await _sysUserOperateRepo.GetRefreshTokenByHash(tokenHash);
+            if (stored == null)
+            {
+                return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenInvalid"));
+            }
+
+            // Token 已被撤销过又被使用，视为被盗用，撤销该用户所有 RefreshToken
+            if (stored.RevokedDate != null)
+            {
+                await _sysUserOperateRepo.RevokeAllUserRefreshTokens(stored.UserId);
+                _jwt.ClearAuthCookie(response);
+                _jwt.ClearRefreshTokenCookie(response);
+                return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenReused"));
+            }
+
+            if (stored.ExpiresAt < DateTime.Now)
+            {
+                return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}RefreshTokenExpired"));
+            }
+
+            var user = await _sysUserOperateRepo.GetUserInfoForUserLogOut(stored.UserId);
+            if (user == null || user.IsFreeze != 0)
+            {
+                return Result<int>.Failure(401, _localization.ReturnMsg($"{_this}UserNotFound"));
+            }
+
+            // 轮换：撤销旧 Refresh Token，签发新的 Access Token + Refresh Token
+            var nowTime = DateTime.Now;
+            var (rawRefreshToken, refreshTokenHash) = _jwt.GenerateRefreshToken();
+            var refreshExpiresAt = nowTime.AddDays(_jwt.RefreshTokenExpiresInDays);
+            var newTokenId = SnowFlakeSingle.Instance.NextId();
+            await _sysUserOperateRepo.AddRefreshToken(new RefreshTokenEntity
+            {
+                RefreshId = newTokenId,
+                UserId = user.UserId,
+                TokenHash = refreshTokenHash,
+                ExpiresAt = refreshExpiresAt,
+                CreatedDate = nowTime,
+                CreatedByIp = GetClientIp()
+            });
+            await _sysUserOperateRepo.RevokeRefreshToken(stored.RefreshId, newTokenId);
+
+            _jwt.SetAuthCookie(response, user.UserId, user.UserNo);
+            _jwt.SetRefreshTokenCookie(response, rawRefreshToken, refreshExpiresAt);
+
+            return Result<int>.Ok(1, _localization.ReturnMsg($"{_this}RefreshTokenSuccess"));
         }
 
         /// <summary>
@@ -329,45 +312,37 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<string>> UnLockSendCode(string userNo)
         {
-            try
+            var user = await _sysUserOperateRepo.GetUserInfo(userNo);
+
+            // 判断用户是否在职
+            if (user == null || string.IsNullOrWhiteSpace(user.Email))
             {
-                var user = await _sysUserOperateRepo.GetUserInfo(userNo);
-
-                // 判断用户是否在职
-                if (user == null || string.IsNullOrWhiteSpace(user.Email))
-                {
-                    return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}EmailNotFound"));
-                }
-
-                // 判断用户是否被冻结
-                if (user.IsFreeze == 0)
-                {
-                    return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}UserNotFreeze"));
-                }
-
-                // 先清除旧缓存（HybridCache 不支持直接覆盖）
-                await _cache.RemoveAsync(userNo); 
-
-                // 正常发送验证码流程
-                var code = GenerateRandomCode();
-                await _cache.SetAsync(userNo, code);
-
-                // 发送邮件
-                EmailMessage emailMsg = new EmailMessage
-                {
-                    To = new List<string> { user.Email },
-                    Subject = _localization.ReturnMsg($"{_this}EmailAccountUnlock"),
-                    Body = _localization.ReturnMsg($"{_this}UnlockSendVcCodeBody", (object)code)
-                };
-                await _email.EnqueueAsync(emailMsg);
-
-                return Result<string>.Ok("1", _localization.ReturnMsg($"{_this}SendVcCodeSuccess"));
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}EmailNotFound"));
             }
-            catch (Exception ex)
+
+            // 判断用户是否被冻结
+            if (user.IsFreeze == 0)
             {
-                _logger.LogError(ex, ex.Message);
-                return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}SendVcCodeFailed", (object)ex.Message));
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFreeze"));
             }
+
+            // 先清除旧缓存（HybridCache 不支持直接覆盖）
+            await _cache.RemoveAsync(userNo);
+
+            // 正常发送验证码流程
+            var code = GenerateRandomCode();
+            await _cache.SetAsync(userNo, code);
+
+            // 发送邮件
+            EmailMessage emailMsg = new EmailMessage
+            {
+                To = new List<string> { user.Email },
+                Subject = _localization.ReturnMsg($"{_this}EmailAccountUnlock"),
+                Body = _localization.ReturnMsg($"{_this}UnlockSendVcCodeBody", (object)code)
+            };
+            await _email.EnqueueAsync(emailMsg);
+
+            return Result<string>.Ok("1", _localization.ReturnMsg($"{_this}SendVcCodeSuccess"));
         }
 
         /// <summary>
@@ -377,65 +352,56 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<int>> UserUnLock(UserUnlock unlock)
         {
-            try
+            var cacheCode = await _cache.GetOrCreateAsync(
+                  unlock.UserNo,
+                  ct => new ValueTask<string>("")
+            );
+            if (string.IsNullOrEmpty(unlock.VerificationCode))
             {
-                var cacheCode = await _cache.GetOrCreateAsync(
-                      unlock.UserNo,
-                      ct => new ValueTask<string>("")
-                );
-                if (string.IsNullOrEmpty(unlock.VerificationCode))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}VcCodeExpired"));
-                }
-
-                if (!string.Equals(cacheCode, unlock.VerificationCode))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}VcCodeError"));
-                }
-
-                var user = await _sysUserOperateRepo.GetUserInfo(unlock.UserNo);
-                if (user == null)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UserNotFound"));
-                }
-
-                // 验证密码格式
-                if (!ValidatePassword(unlock.PassWord))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
-                }
-
-                // 密码不能与老密码相同
-                await _db.BeginTranAsync();
-                var oldHash = HashPasswordWithArgon2id(unlock.PassWord, Convert.FromBase64String(user.PwdSalt));
-                if (oldHash == user.PassWord)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}NotEqualOldPassWord"));
-                }
-                else
-                {
-                    // 加密密码
-                    byte[] salt = GenerateSalt();
-                    string saltString = Convert.ToBase64String(salt);
-                    string passwordHash = HashPasswordWithArgon2id(unlock.PassWord, salt);
-
-                    int unlockFreezeCount = await _sysUserOperateRepo.UnlockUserFreeze(user.UserId, passwordHash, saltString);
-                    await _sysUserOperateRepo.DeleleUserLockLog(user.UserId);
-                    await _db.CommitTranAsync();
-
-                    await _cache.RemoveAsync(unlock.UserNo); // 验证通过，清除缓存
-
-                    return unlockFreezeCount >= 1
-                            ? Result<int>.Ok(unlockFreezeCount, _localization.ReturnMsg($"{_this}UnlockSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UnlockFailed"));
-                }
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VcCodeExpired"));
             }
-            catch (Exception ex)
+
+            if (!string.Equals(cacheCode, unlock.VerificationCode))
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VcCodeError"));
             }
+
+            var user = await _sysUserOperateRepo.GetUserInfo(unlock.UserNo);
+            if (user == null)
+            {
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFound"));
+            }
+
+            // 验证密码格式
+            if (!ValidatePassword(unlock.PassWord))
+            {
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
+            }
+
+            // 密码不能与老密码相同
+            var oldHash = HashPasswordWithArgon2id(unlock.PassWord, Convert.FromBase64String(user.PwdSalt));
+            if (oldHash == user.PassWord)
+            {
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}NotEqualOldPassWord"));
+            }
+
+            // 加密密码
+            byte[] salt = GenerateSalt();
+            string saltString = Convert.ToBase64String(salt);
+            string passwordHash = HashPasswordWithArgon2id(unlock.PassWord, salt);
+
+            var unlockFreezeCount = await _db.ExecuteInTranAsync(async () =>
+            {
+                var count = await _sysUserOperateRepo.UnlockUserFreeze(user.UserId, passwordHash, saltString);
+                await _sysUserOperateRepo.DeleleUserLockLog(user.UserId);
+                return count;
+            });
+
+            await _cache.RemoveAsync(unlock.UserNo); // 验证通过，清除缓存
+
+            return unlockFreezeCount >= 1
+                    ? Result<int>.Ok(unlockFreezeCount, _localization.ReturnMsg($"{_this}UnlockSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UnlockFailed"));
         }
 
         /// <summary>

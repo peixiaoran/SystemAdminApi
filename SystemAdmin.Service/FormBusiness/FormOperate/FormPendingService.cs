@@ -1,7 +1,8 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
 using SystemAdmin.Repository.FormBusiness.FormOperate;
@@ -37,16 +38,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await _formPendingRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _formPendingRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -55,16 +48,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
-            try
-            {
-                var drop = await _formPendingRepo.GetFormTypeDrop(long.Parse(formGroupId));
-                return Result<List<FormTypeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _formPendingRepo.GetFormTypeDrop(long.Parse(formGroupId));
+            return Result<List<FormTypeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -73,15 +58,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<ResultPaged<FormPendingDto>> GetPendingSubmitPage(GetFormPendingPage getpage)
         {
-            try
-            {
-                return await _formPendingRepo.GetPendingSubmitPage(getpage, _loginuser.UserId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormPendingDto>.Failure(500, ex.Message);
-            }
+            return await _formPendingRepo.GetPendingSubmitPage(getpage, _loginuser.UserId);
         }
 
         /// <summary>
@@ -90,15 +67,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<ResultPaged<FormPendingDto>> GetPendingReviewPage(GetFormPendingPage getpage)
         {
-            try
-            {
-                return await _formPendingRepo.GetPendingReviewPage(getpage, _loginuser.UserId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormPendingDto>.Failure(500, ex.Message);
-            }
+            return await _formPendingRepo.GetPendingReviewPage(getpage, _loginuser.UserId);
         }
 
         /// <summary>
@@ -108,16 +77,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
-            try
-            {
-                var list = await _formPendingRepo.GetFormPendingUsers(long.Parse(formId));
-                return Result<List<FormPendingUserDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormPendingUserDto>>.Failure(500, ex.Message);
-            }
+            var list = await _formPendingRepo.GetFormPendingUsers(long.Parse(formId));
+            return Result<List<FormPendingUserDto>>.Ok(list);
         }
 
         /// <summary>
@@ -126,34 +87,25 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<int>> VoidedForm(string formId)
         {
-            try
+            var count = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-
                 FormActionDeniedReason denied = await _formChecker.CheckVoided(long.Parse(formId));
                 if (denied != FormActionDeniedReason.None)
                 {
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}{FormActionDeniedKeys.Voided(denied)}"));
                 }
 
-                var count = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
-                if (count < 1)
+                var voidedCount = await _formReviewAction.VoidForm(long.Parse(formId), _loginuser.UserId);
+                if (voidedCount < 1)
                 {
-                    // 状态已被改动：回滚后返回失败，不能先提交再报错
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VoidedFailed"));
+                    // 状态已被改动：回滚，不能先提交再报错
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}VoidedFailed"));
                 }
 
-                await _db.CommitTranAsync();
-                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}VoidedSuccess"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+                return voidedCount;
+            });
+
+            return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}VoidedSuccess"));
         }
     }
 }

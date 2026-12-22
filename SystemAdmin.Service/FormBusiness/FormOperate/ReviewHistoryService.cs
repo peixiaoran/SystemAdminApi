@@ -25,16 +25,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await _reviewHistoryRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _reviewHistoryRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -43,16 +35,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
-            try
-            {
-                var drop = await _reviewHistoryRepo.GetFormTypeDrop(long.Parse(formGroupId));
-                return Result<List<FormTypeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _reviewHistoryRepo.GetFormTypeDrop(long.Parse(formGroupId));
+            return Result<List<FormTypeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -61,15 +45,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<ResultPaged<FormHistoryDto>> GetReviewHistoryPage(GetReviewHistoryPage getpage)
         {
-            try
-            {
-                return await _reviewHistoryRepo.GetReviewHistoryPage(getpage, _loginuser.UserId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormHistoryDto>.Failure(500, ex.Message);
-            }
+            return await _reviewHistoryRepo.GetReviewHistoryPage(getpage, _loginuser.UserId);
         }
 
         /// <summary>
@@ -79,16 +55,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
-            try
-            {
-                var list = await _reviewHistoryRepo.GetFormPendingUsers(long.Parse(formId));
-                return Result<List<FormPendingUserDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormPendingUserDto>>.Failure(500, ex.Message);
-            }
+            var list = await _reviewHistoryRepo.GetFormPendingUsers(long.Parse(formId));
+            return Result<List<FormPendingUserDto>>.Ok(list);
         }
     }
 }

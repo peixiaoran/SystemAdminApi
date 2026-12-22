@@ -21,14 +21,6 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemMgmt
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
-        [EndpointSummary("[角色信息] 角色模块下拉")]
-        public async Task<Result<List<RoleModuleDropDto>>> GetRoleModuleDrop([FromForm] string roleId)
-        {
-            return await _roleService.GetRoleModuleDrop(roleId);
-        }
-
-        [HttpPost]
-        [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[角色信息] 新增角色")]
         public async Task<Result<int>> InsertRole([FromBody] RoleInfoUpsert upsert)
         {
@@ -69,34 +61,18 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemMgmt
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
-        [EndpointSummary("[角色信息] 查询角色模块绑定列表")]
-        public async Task<Result<List<RoleModuleDto>>> GetRoleModuleList([FromBody] GetRoleModuleList getList)
+        [EndpointSummary("[角色信息] 查询角色模块菜单权限配置")]
+        public async Task<Result<List<RoleModuleDto>>> GetRolePermissionConfig([FromBody] GetRolePermissionConfig getConfig)
         {
-            return await _roleService.GetRoleModuleList(getList);
+            return await _roleService.GetRolePermissionConfig(getConfig);
         }
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
-        [EndpointSummary("[角色信息] 查询角色菜单绑定树")]
-        public async Task<Result<List<RoleMenuDto>>> GetRoleMenuTree([FromBody] GetRoleMenuTree getTree)
+        [EndpointSummary("[角色信息] 修改角色模块菜单权限配置")]
+        public async Task<Result<int>> UpdateRolePermissionConfig([FromBody] RolePermissionUpsert upsert)
         {
-            return await _roleService.GetRoleMenuTree(getTree);
-        }
-
-        [HttpPost]
-        [Tags("系统基础管理-系统管理模块")]
-        [EndpointSummary("[角色信息] 修改角色模块绑定")]
-        public async Task<Result<int>> UpdateRoleModuleList([FromBody] RoleModuleUpsert upsert)
-        {
-            return await _roleService.UpdateRoleModuleList(upsert);
-        }
-
-        [HttpPost]
-        [Tags("系统基础管理-系统管理模块")]
-        [EndpointSummary("[角色信息] 修改角色菜单绑定")]
-        public async Task<Result<int>> UpdateRoleMenuList([FromBody] RoleMenuUpsert upsert)
-        {
-            return await _roleService.UpdateRoleMenuList(upsert);
+            return await _roleService.UpdateRolePermissionConfig(upsert);
         }
     }
 }

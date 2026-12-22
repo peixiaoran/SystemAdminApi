@@ -57,7 +57,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         public async Task<int> DeletePMenu(long menuId)
         {
             return await _db.Deleteable<MenuInfoEntity>()
-                            .Where(pmenu => pmenu.MenuId == menuId)
+                            .Where(pmenu => pmenu.MenuId == menuId && pmenu.MenuType == MenuType.PrimaryMenu.ToEnumString())
                             .ExecuteCommandAsync();
         }
 
@@ -106,6 +106,8 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<int> DeleteRoleSMenu(List<long> sMenuIds)
         {
+            if (sMenuIds.Count == 0) return 0;
+
             return await _db.Deleteable<RoleMenuEntity>()
                             .Where(smenu => sMenuIds.Contains(smenu.MenuId))
                             .ExecuteCommandAsync();

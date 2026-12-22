@@ -22,16 +22,8 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await applyFormRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await applyFormRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -41,15 +33,7 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <returns></returns>
         public async Task<ResultPaged<ApplyFormInfoDto>> GetApplyFormPage(getPage getPage)
         {
-            try
-            {
-                return await applyFormRepo.GetApplyFormPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<ApplyFormInfoDto>.Failure(500, ex.Message);
-            }
+            return await applyFormRepo.GetApplyFormPage(getPage);
         }
     }
 }

@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.DocumentCirculate.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.DocumentCirculate.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.DocumentCirculate.Entity;
@@ -38,14 +39,13 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<DocumentCirculateDto>> InitDocumentCirculate(string formTypeId)
         {
-            try
+            var formId = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-                var formId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
+                var newFormId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
 
                 var documentCirculate = new DocumentCirculateEntity()
                 {
-                    FormId = long.Parse(formId),
+                    FormId = long.Parse(newFormId),
                     IssueDept = null,
                     CirculationPurpose = null,
                     ContentSummary = null,
@@ -54,22 +54,16 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 };
 
                 await _documentCirculate.InitDocumentCirculate(documentCirculate);
-                await _formmanger.MatchWorkflowRule(long.Parse(formId));
-                await _db.CommitTranAsync();
+                await _formmanger.MatchWorkflowRule(long.Parse(newFormId));
+                return newFormId;
+            });
 
-                var documentCirculateDto = await _documentCirculate.GetDocumentCirculate(long.Parse(formId));
-                documentCirculateDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                documentCirculateDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                documentCirculateDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                documentCirculateDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
-                return Result<DocumentCirculateDto>.Ok(documentCirculateDto);
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<DocumentCirculateDto>.Failure(500, ex.Message);
-            }
+            var documentCirculateDto = await _documentCirculate.GetDocumentCirculate(long.Parse(formId));
+            documentCirculateDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            documentCirculateDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            documentCirculateDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            documentCirculateDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
+            return Result<DocumentCirculateDto>.Ok(documentCirculateDto);
         }
 
         /// <summary>
@@ -80,26 +74,18 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<DocumentCirculateDto>> GetDocumentCirculate(string formId, string type)
         {
-            try
+            var isCan = await _formChecker.CanView(long.Parse(formId), type);
+            if (!isCan)
             {
-                var isCan = await _formChecker.CanView(long.Parse(formId), type);
-                if (!isCan)
-                {
-                    return Result<DocumentCirculateDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
-                }
+                return Result<DocumentCirculateDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+            }
 
-                var form = await _documentCirculate.GetDocumentCirculate(long.Parse(formId));
-                form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
-                return Result<DocumentCirculateDto>.Ok(form);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<DocumentCirculateDto>.Failure(500, ex.Message);
-            }
+            var form = await _documentCirculate.GetDocumentCirculate(long.Parse(formId));
+            form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
+            return Result<DocumentCirculateDto>.Ok(form);
         }
 
         /// <summary>
@@ -109,32 +95,26 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> SaveDocumentCirculate(DocumentCirculateSave save)
         {
-            try
+            var entity = new DocumentCirculateEntity()
             {
-                var entity = new DocumentCirculateEntity()
-                {
-                    FormId = long.Parse(save.FormId),
-                    IssueDept = save.IssueDept,
-                    CirculationPurpose = save.CirculationPurpose,
-                    ContentSummary = save.ContentSummary,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
-                await _db.BeginTranAsync();
+                FormId = long.Parse(save.FormId),
+                IssueDept = save.IssueDept,
+                CirculationPurpose = save.CirculationPurpose,
+                ContentSummary = save.ContentSummary,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _documentCirculate.SaveDocumentCirculate(entity);
                 await _formmanger.SaveFormInstance(long.Parse(save.FormId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}SaveFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
         }
     }
 }

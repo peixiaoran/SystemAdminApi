@@ -1,9 +1,9 @@
-﻿namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Commands
+namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Commands
 {
     /// <summary>
-    /// 角色菜单更新类
+    /// 角色模块菜单权限更新类
     /// </summary>
-    public class RoleMenuUpsert
+    public class RolePermissionUpsert
     {
         /// <summary>
         /// 角色Id
@@ -11,9 +11,9 @@
         public string RoleId { get; set; } = string.Empty;
 
         /// <summary>
-        /// 模块Id
+        /// 选中模块Ids
         /// </summary>
-        public string ModuleId { get; set; } = string.Empty;
+        public List<string> SelectedModuleIds { get; set; } = new List<string>();
 
         /// <summary>
         /// 选中菜单Ids

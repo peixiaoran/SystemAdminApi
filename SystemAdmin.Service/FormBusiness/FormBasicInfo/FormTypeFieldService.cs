@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Commands;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Dto;
@@ -33,16 +34,8 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await _formTypeFieldRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _formTypeFieldRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -51,16 +44,8 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
-            try
-            {
-                var drop = await _formTypeFieldRepo.GetFormTypeDrop(long.Parse(formGroupId));
-                return Result<List<FormTypeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _formTypeFieldRepo.GetFormTypeDrop(long.Parse(formGroupId));
+            return Result<List<FormTypeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -70,34 +55,28 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> InsertFormTypeField(FormTypeFieldUpsert upsert)
         {
-            try
+            var entity = new FormTypeFieldEntity()
             {
-                var entity = new FormTypeFieldEntity()
-                {
-                    FormTypeId = long.Parse(upsert.FormTypeId),
-                    FieldId = SnowFlakeSingle.Instance.NextId(),
-                    FieldKey = upsert.FieldKey,
-                    FieldNameCn = upsert.FieldNameCn,
-                    FieldNameEn = upsert.FieldNameEn,
-                    SortOrder = upsert.SortOrder,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                };
+                FormTypeId = long.Parse(upsert.FormTypeId),
+                FieldId = SnowFlakeSingle.Instance.NextId(),
+                FieldKey = upsert.FieldKey,
+                FieldNameCn = upsert.FieldNameCn,
+                FieldNameEn = upsert.FieldNameEn,
+                SortOrder = upsert.SortOrder,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _formTypeFieldRepo.InsertFormTypeField(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -107,21 +86,15 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> DeleteFormTypeField(string fieldId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 int count = await _formTypeFieldRepo.DeleteFormTypeField(long.Parse(fieldId));
-                await _db.CommitTranAsync();
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+                return new { count };
+            });
+            var count = txResult.count;
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -131,32 +104,26 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> UpdateFormTypeField(FormTypeFieldUpsert upsert)
         {
-            try
+            var entity = new FormTypeFieldEntity()
             {
-                var entity = new FormTypeFieldEntity()
-                {
-                    FormTypeId = long.Parse(upsert.FormTypeId),
-                    FieldId = long.Parse(upsert.FieldId),
-                    FieldKey = upsert.FieldKey,
-                    FieldNameCn = upsert.FieldNameCn,
-                    FieldNameEn = upsert.FieldNameEn,
-                    SortOrder = upsert.SortOrder,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                };
-                await _db.BeginTranAsync();
+                FormTypeId = long.Parse(upsert.FormTypeId),
+                FieldId = long.Parse(upsert.FieldId),
+                FieldKey = upsert.FieldKey,
+                FieldNameCn = upsert.FieldNameCn,
+                FieldNameEn = upsert.FieldNameEn,
+                SortOrder = upsert.SortOrder,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now,
+            };
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _formTypeFieldRepo.UpdateFormTypeField(entity);
-                await _db.CommitTranAsync();
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+                return new { count };
+            });
+            var count = txResult.count;
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -166,16 +133,8 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<FormTypeFieldDto>> GetFormTypeFieldEntity(string fieldId)
         {
-            try
-            {
-                var entity = await _formTypeFieldRepo.GetFormTypeFieldEntity(long.Parse(fieldId));
-                return Result<FormTypeFieldDto>.Ok(entity);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormTypeFieldDto>.Failure(500, ex.Message);
-            }
+            var entity = await _formTypeFieldRepo.GetFormTypeFieldEntity(long.Parse(fieldId));
+            return Result<FormTypeFieldDto>.Ok(entity);
         }
 
         /// <summary>
@@ -185,15 +144,7 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<ResultPaged<FormTypeFieldDto>> GetFormTypeFieldPage(GetFormTypeFieldPage getPage)
         {
-            try
-            {
-                return await _formTypeFieldRepo.GetFormTypeFieldPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormTypeFieldDto>.Failure(500, ex.Message);
-            }
+            return await _formTypeFieldRepo.GetFormTypeFieldPage(getPage);
         }
     }
 }

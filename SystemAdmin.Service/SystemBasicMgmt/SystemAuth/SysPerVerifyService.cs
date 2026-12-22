@@ -29,7 +29,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "校验接口访问权限失败. UserId={UserId} RoutePath={RoutePath}", userId, routePath);
                 return false;
             }
         }

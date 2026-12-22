@@ -15,15 +15,20 @@ public sealed class Result<T> : IResultStatus
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Message { get; }
 
+    /// <summary>系统异常错误编号（TraceId），用于检索日志</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ErrorId { get; }
+
     [JsonIgnore]
     public bool Succeeded => Code == 200;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Result(int code, T? data, string? message)
+    private Result(int code, T? data, string? message, string? errorId = null)
     {
         Code = code;
         Data = data;
         Message = message;
+        ErrorId = errorId;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -42,9 +47,9 @@ public sealed class Result<T> : IResultStatus
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Result<T> Failure(int code, string message)
+    public static Result<T> Failure(int code, string message, string? errorId = null)
     {
-        return new Result<T>(code, default, message);
+        return new Result<T>(code, default, message, errorId);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

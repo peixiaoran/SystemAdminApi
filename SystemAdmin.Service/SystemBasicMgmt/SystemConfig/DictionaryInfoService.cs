@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
@@ -34,16 +35,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<List<ModuleDropDto>>> GetModuleDrop()
         {
-            try
-            {
-                var drop = await _dictionaryRepo.GetModuleDrop();
-                return Result<List<ModuleDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<ModuleDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _dictionaryRepo.GetModuleDrop();
+            return Result<List<ModuleDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -53,16 +46,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<List<DicTypeDropDto>>> GetDicTypeDrop(string moduleId)
         {
-            try
-            {
-                var drop = await _dictionaryRepo.GetDicTypeDrop(long.Parse(moduleId));
-                return Result<List<DicTypeDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DicTypeDropDto>>.Failure(500, "");
-            }
+            var drop = await _dictionaryRepo.GetDicTypeDrop(long.Parse(moduleId));
+            return Result<List<DicTypeDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -72,42 +57,36 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> InsertDictionaryInfo(DictionaryInfoUpsert upsert)
         {
-            try
+            var dicTypeCodeExist = await _dictionaryRepo.GetDictionaryInfoIsExist(upsert.DicType, upsert.DicCode);
+            if (dicTypeCodeExist)
             {
-                var dicTypeCodeExist = await _dictionaryRepo.GetDictionaryInfoIsExist(upsert.DicType, upsert.DicCode);
-                if (dicTypeCodeExist)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DicTypeCodeIsExist"));
-                }
-                else
-                {
-                    var entity = new DictionaryInfoEntity()
-                    {
-                        DicId = SnowFlakeSingle.Instance.NextId(),
-                        ModuleId = long.Parse(upsert.ModuleId),
-                        DicType = upsert.DicType,
-                        DicCode = upsert.DicCode,
-                        DicNameCn = upsert.DicNameCn,
-                        DicNameEn = upsert.DicNameEn,
-                        SortOrder = upsert.SortOrder,
-                        CreatedBy = _loginuser.UserId,
-                        CreatedDate = DateTime.Now
-                    };
-
-                    await _db.BeginTranAsync();
-                    var count = await _dictionaryRepo.InsertDictionaryInfo(entity);
-                    await _db.CommitTranAsync();
-
-                    return count >= 1
-                            ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-                }
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DicTypeCodeIsExist"));
             }
-            catch (Exception ex)
+            else
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                var entity = new DictionaryInfoEntity()
+                {
+                    DicId = SnowFlakeSingle.Instance.NextId(),
+                    ModuleId = long.Parse(upsert.ModuleId),
+                    DicType = upsert.DicType,
+                    DicCode = upsert.DicCode,
+                    DicNameCn = upsert.DicNameCn,
+                    DicNameEn = upsert.DicNameEn,
+                    SortOrder = upsert.SortOrder,
+                    CreatedBy = _loginuser.UserId,
+                    CreatedDate = DateTime.Now
+                };
+
+                var txResult = await _db.ExecuteInTranAsync(async () =>
+                {
+                    var count = await _dictionaryRepo.InsertDictionaryInfo(entity);
+                    return new { count };
+                });
+                var count = txResult.count;
+
+                return count >= 1
+                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
             }
         }
 
@@ -118,22 +97,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> DeleteDictionaryInfo(DictionaryInfoUpsert upsert)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 var count = await _dictionaryRepo.DeleteDictionaryInfo(upsert);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -143,35 +116,29 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> UpdateDictionaryInfo(DictionaryInfoUpsert upsert)
         {
-            try
+            var entity = new DictionaryInfoEntity()
             {
-                var entity = new DictionaryInfoEntity()
-                {
-                    DicId = long.Parse(upsert.DicId),
-                    ModuleId = long.Parse(upsert.ModuleId),
-                    DicType = upsert.DicType,
-                    DicCode = upsert.DicCode,
-                    DicNameCn = upsert.DicNameCn,
-                    DicNameEn = upsert.DicNameEn,
-                    SortOrder = upsert.SortOrder,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
+                DicId = long.Parse(upsert.DicId),
+                ModuleId = long.Parse(upsert.ModuleId),
+                DicType = upsert.DicType,
+                DicCode = upsert.DicCode,
+                DicNameCn = upsert.DicNameCn,
+                DicNameEn = upsert.DicNameEn,
+                SortOrder = upsert.SortOrder,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _dictionaryRepo.UpdateDictionaryInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -181,16 +148,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<DictionaryInfoDto>> GetDictionaryInfoEntity(GetDictionaryInfoEntity getEntity)
         {
-            try
-            {
-                var entity = await _dictionaryRepo.GetDictionaryInfoEntity(long.Parse(getEntity.DicId));
-                return Result<DictionaryInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<DictionaryInfoDto>.Failure(500, ex.Message);
-            }
+            var entity = await _dictionaryRepo.GetDictionaryInfoEntity(long.Parse(getEntity.DicId));
+            return Result<DictionaryInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -200,16 +159,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<ResultPaged<DictionaryInfoDto>> GetDictionaryInfoPage(GetDictionaryInfoPage getPage)
         {
-            try
-            {
-                var page = await _dictionaryRepo.GetDictionaryInfoPage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<DictionaryInfoDto>.Failure(500, ex.Message);
-            }
+            var page = await _dictionaryRepo.GetDictionaryInfoPage(getPage);
+            return page;
         }
     }
 }

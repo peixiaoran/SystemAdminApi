@@ -26,15 +26,7 @@ namespace SystemAdmin.Service.FormBusiness.FormAudit
         /// <returns></returns>
         public async Task<ResultPaged<FormSequenceDto>> GetFormCountingPage(GetFormSequencePage getPage)
         {
-            try
-            {
-                return await _formSequenceRepo.GetFormCountingPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormSequenceDto>.Failure(500, ex.Message);
-            }
+            return await _formSequenceRepo.GetFormCountingPage(getPage);
         }
     }
 }

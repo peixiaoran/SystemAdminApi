@@ -239,6 +239,24 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.SystemMgmt {
                 return ResourceManager.GetString("RoleRoleModuleUpdateSuccess", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 角色模块菜单权限分配失败。 的本地化字符串。
+        /// </summary>
+        internal static string RoleRolePermissionUpdateFailed {
+            get {
+                return ResourceManager.GetString("RoleRolePermissionUpdateFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 角色模块菜单权限分配成功。 的本地化字符串。
+        /// </summary>
+        internal static string RoleRolePermissionUpdateSuccess {
+            get {
+                return ResourceManager.GetString("RoleRolePermissionUpdateSuccess", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   查找类似 该角色已被用户使用，请先调整用户角色后再删除。 的本地化字符串。

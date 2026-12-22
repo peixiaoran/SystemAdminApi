@@ -1,9 +1,10 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OfficeOpenXml;
 using SqlSugar;
 using System.Data;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.CustMat.SalesMgmt.Commands;
 using SystemAdmin.Model.CustMat.SalesMgmt.Dto;
 using SystemAdmin.Model.CustMat.SalesMgmt.Entity;
@@ -38,13 +39,12 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> InsertNumberAssign(NumberAssignUpsert upsert)
         {
-            try
-            {
-                var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
-                if (exists)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+            var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
+            if (exists)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var entity = new NumberAssignEntity()
                 {
                     PartNumber = upsert.PartNumber,
@@ -53,18 +53,13 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
                     CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 };
                 var count = await _numberAssignRepository.InsertNumberAssign(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -74,22 +69,16 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> DeleteNumberAssign(string partNumber)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 var count = await _numberAssignRepository.DeleteNumberAssign(partNumber);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -99,19 +88,18 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> UpdateNumberAssign(NumberAssignUpsert upsert)
         {
-            try
+            var originalPartNumber = string.IsNullOrEmpty(upsert.OriginalPartNumber) ? upsert.PartNumber : upsert.OriginalPartNumber;
+
+            // 料号变更时，需校验新选择的料号是否已配置过业务负责人，避免重复配置
+            if (upsert.PartNumber != originalPartNumber)
             {
-                var originalPartNumber = string.IsNullOrEmpty(upsert.OriginalPartNumber) ? upsert.PartNumber : upsert.OriginalPartNumber;
+                var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
+                if (exists)
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+            }
 
-                // 料号变更时，需校验新选择的料号是否已配置过业务负责人，避免重复配置
-                if (upsert.PartNumber != originalPartNumber)
-                {
-                    var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
-                    if (exists)
-                        return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}Duplicate"));
-                }
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var entity = new NumberAssignEntity()
                 {
                     PartNumber = upsert.PartNumber,
@@ -120,18 +108,13 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
                     ModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 };
                 var count = await _numberAssignRepository.UpdateNumberAssign(entity, originalPartNumber);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -141,28 +124,27 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> BatchUpsertNumberAssign(NumberAssignBatchUpsert upsert)
         {
-            try
+            var salesUserId = long.Parse(upsert.SalesUserId);
+            var salesUserExists = await _numberAssignRepository.ExistsSalesUser(salesUserId);
+            if (!salesUserExists)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}SalesUserNotFound"));
+
+            // 客户 → 客户料号 → 料号对照 → 公司料号
+            var partNumbers = await _numberAssignRepository.GetCompanyPartNumbersByCustomer(long.Parse(upsert.CustomerId));
+            if (partNumbers.Count == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}NoCompanyPartNumber"));
+
+            // 已配置过的走更新，未配置过的走新增
+            var existingNumbers = await _numberAssignRepository.GetExistingPartNumbers(partNumbers);
+            var newNumbers = partNumbers.Except(existingNumbers).ToList();
+            var createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+            // 仅补未配置的料号时，已配置的料号一条都动不了，直接提示无需补充
+            if (upsert.UpdateMode != 1 && newNumbers.Count == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AllConfigured"));
+
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                var salesUserId = long.Parse(upsert.SalesUserId);
-                var salesUserExists = await _numberAssignRepository.ExistsSalesUser(salesUserId);
-                if (!salesUserExists)
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}SalesUserNotFound"));
-
-                // 客户 → 客户料号 → 料号对照 → 公司料号
-                var partNumbers = await _numberAssignRepository.GetCompanyPartNumbersByCustomer(long.Parse(upsert.CustomerId));
-                if (partNumbers.Count == 0)
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}NoCompanyPartNumber"));
-
-                // 已配置过的走更新，未配置过的走新增
-                var existingNumbers = await _numberAssignRepository.GetExistingPartNumbers(partNumbers);
-                var newNumbers = partNumbers.Except(existingNumbers).ToList();
-                var createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
-                // 仅补未配置的料号时，已配置的料号一条都动不了，直接提示无需补充
-                if (upsert.UpdateMode != 1 && newNumbers.Count == 0)
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}AllConfigured"));
-
-                await _db.BeginTranAsync();
 
                 var count = 0;
                 // 仅 UpdateMode 为 1 时才覆盖已配置过的料号
@@ -183,18 +165,13 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
                     count += await _numberAssignRepository.InsertNumberAssignList(entities);
                 }
 
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}BatchUpsertSuccess", count))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}BatchUpsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}BatchUpsertSuccess", count))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}BatchUpsertFailed"));
         }
 
         /// <summary>
@@ -204,16 +181,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<NumberAssignDto>> GetNumberAssignEntity(string partNumber)
         {
-            try
-            {
-                var entity = await _numberAssignRepository.GetNumberAssignEntity(partNumber);
-                return Result<NumberAssignDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<NumberAssignDto>.Failure(500, ex.Message);
-            }
+            var entity = await _numberAssignRepository.GetNumberAssignEntity(partNumber);
+            return Result<NumberAssignDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -223,15 +192,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<ResultPaged<NumberAssignDto>> GetNumberAssignPage(GetNumberAssignPage getPage)
         {
-            try
-            {
-                return await _numberAssignRepository.GetNumberAssignPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<NumberAssignDto>.Failure(500, ex.Message);
-            }
+            return await _numberAssignRepository.GetNumberAssignPage(getPage);
         }
 
         /// <summary>
@@ -271,7 +232,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return Array.Empty<byte>();
             }
         }
@@ -282,16 +243,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
         {
-            try
-            {
-                var drop = await _numberAssignRepository.GetSalesUserDrop();
-                return Result<List<SalesUserDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SalesUserDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _numberAssignRepository.GetSalesUserDrop();
+            return Result<List<SalesUserDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -301,16 +254,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<List<CompanyNumberDropDto>>> GetCompanyNumberDrop(string keyword)
         {
-            try
-            {
-                var drop = await _numberAssignRepository.GetCompanyNumberDrop(keyword);
-                return Result<List<CompanyNumberDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<CompanyNumberDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _numberAssignRepository.GetCompanyNumberDrop(keyword);
+            return Result<List<CompanyNumberDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -319,16 +264,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<List<CustomerDropDto>>> GetCustomerDrop()
         {
-            try
-            {
-                var drop = await _numberAssignRepository.GetCustomerDrop();
-                return Result<List<CustomerDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<CustomerDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _numberAssignRepository.GetCustomerDrop();
+            return Result<List<CustomerDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -338,16 +275,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<CompanyNumberDetailDto>> GetPartNumberDetail(string partNumber)
         {
-            try
-            {
-                var entity = await _numberAssignRepository.GetPartNumberDetail(partNumber);
-                return Result<CompanyNumberDetailDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<CompanyNumberDetailDto>.Failure(500, ex.Message);
-            }
+            var entity = await _numberAssignRepository.GetPartNumberDetail(partNumber);
+            return Result<CompanyNumberDetailDto>.Ok(entity, "");
         }
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OfficeOpenXml;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
@@ -37,22 +37,14 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// </summary>
         public async Task<Result<FormPdfDto>> ExportApplyHistoryExcel(GetApplyHistoryPage getpage)
         {
-            try
+            var dt = await _applyHistoryRepo.GetApplyHistoryExcel(getpage, _loginuser.UserId);
+            var title = Msg("ExcelApplyHistoryTitle");
+            var excel = new FormPdfDto
             {
-                var dt = await _applyHistoryRepo.GetApplyHistoryExcel(getpage, _loginuser.UserId);
-                var title = Msg("ExcelApplyHistoryTitle");
-                var excel = new FormPdfDto
-                {
-                    FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
-                    FileStream = BuildFormHistoryExcel(dt, title)
-                };
-                return Result<FormPdfDto>.Ok(excel);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
-            }
+                FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
+                FileStream = BuildFormHistoryExcel(dt, title)
+            };
+            return Result<FormPdfDto>.Ok(excel);
         }
 
         /// <summary>
@@ -60,22 +52,14 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// </summary>
         public async Task<Result<FormPdfDto>> ExportReviewHistoryExcel(GetReviewHistoryPage getpage)
         {
-            try
+            var dt = await _reviewHistoryRepo.GetReviewHistoryExcel(getpage, _loginuser.UserId);
+            var title = Msg("ExcelReviewHistoryTitle");
+            var excel = new FormPdfDto
             {
-                var dt = await _reviewHistoryRepo.GetReviewHistoryExcel(getpage, _loginuser.UserId);
-                var title = Msg("ExcelReviewHistoryTitle");
-                var excel = new FormPdfDto
-                {
-                    FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
-                    FileStream = BuildFormHistoryExcel(dt, title)
-                };
-                return Result<FormPdfDto>.Ok(excel);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
-            }
+                FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
+                FileStream = BuildFormHistoryExcel(dt, title)
+            };
+            return Result<FormPdfDto>.Ok(excel);
         }
 
         /// <summary>
@@ -83,22 +67,14 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// </summary>
         public async Task<Result<FormPdfDto>> ExportVoidedFormExcel(GetVoidedFormPage getpage)
         {
-            try
+            var dt = await _voidedFormRepo.GetVoidedFormsExcel(getpage, _loginuser.UserId);
+            var title = Msg("ExcelVoidedFormTitle");
+            var excel = new FormPdfDto
             {
-                var dt = await _voidedFormRepo.GetVoidedFormsExcel(getpage, _loginuser.UserId);
-                var title = Msg("ExcelVoidedFormTitle");
-                var excel = new FormPdfDto
-                {
-                    FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
-                    FileStream = BuildVoidedFormExcel(dt, title)
-                };
-                return Result<FormPdfDto>.Ok(excel);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
-            }
+                FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
+                FileStream = BuildVoidedFormExcel(dt, title)
+            };
+            return Result<FormPdfDto>.Ok(excel);
         }
 
         /// <summary>

@@ -23,5 +23,10 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto
         /// 是否绑定
         /// </summary>
         public bool IsChecked { get; set; }
+
+        /// <summary>
+        /// 模块下的角色菜单树
+        /// </summary>
+        public List<RoleMenuDto> MenuChildren { get; set; } = new List<RoleMenuDto>();
     }
 }

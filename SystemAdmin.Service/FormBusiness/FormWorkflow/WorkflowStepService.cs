@@ -3,6 +3,7 @@ using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Commands;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Dto;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
@@ -37,16 +38,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowStepRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -56,16 +49,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetFormTypeDrop(long.Parse(formGroupId));
-                return Result<List<FormTypeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowStepRepo.GetFormTypeDrop(long.Parse(formGroupId));
+            return Result<List<FormTypeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -74,16 +59,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<AssignmentDropDto>>> GetAssignmentDrop()
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetAssignmentDrop();
-                return Result<List<AssignmentDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<AssignmentDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowStepRepo.GetAssignmentDrop();
+            return Result<List<AssignmentDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -92,16 +69,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<ReviewModeDropDto>>> GetReviewModeDrop()
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetReviewModeDrop();
-                return Result<List<ReviewModeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<ReviewModeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowStepRepo.GetReviewModeDrop();
+            return Result<List<ReviewModeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -110,16 +79,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<DepartmentLevelDropDto>>> GetDepartmentLevelDrop()
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetDepartmentLevelDrop();
-                return Result<List<DepartmentLevelDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentLevelDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _workflowStepRepo.GetDepartmentLevelDrop();
+            return Result<List<DepartmentLevelDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -128,16 +89,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetPositionDrop();
-                return Result<List<PositionDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<PositionDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _workflowStepRepo.GetPositionDrop();
+            return Result<List<PositionDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -146,16 +99,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
-            try
-            {
-                var drop = await _workflowStepRepo.GetDepartmentDrop();
-                return Result<List<DepartmentDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _workflowStepRepo.GetDepartmentDrop();
+            return Result<List<DepartmentDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -165,16 +110,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<ResultPaged<UserInfoDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
-            try
-            {
-                var page = await _workflowStepRepo.GetUserInfoPage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<UserInfoDto>.Failure(500, ex.Message.ToString());
-            }
+            var page = await _workflowStepRepo.GetUserInfoPage(getPage);
+            return page;
         }
 
         /// <summary>
@@ -184,126 +121,113 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowStep(WorkflowStepUpsert upsert)
         {
-            try
+            long stepId = SnowFlakeSingle.Instance.NextId();
+            int insertOrgCount = 0;
+            int insertDeptUserCount = 0;
+            int insertUserCount = 0;
+            int insertCustomCount = 0;
+            int insertAddReviewCount = 0;
+
+            // 加审顺序在同一表单类型内不可重复，否则两个加审步骤会指向同一个加审人
+            if (upsert.IsStartStep != 1
+                && upsert.Assignment.MatchEnum(Assignment.AddReview)
+                && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder))
             {
-                long stepId = SnowFlakeSingle.Instance.NextId();
-                int insertOrgCount = 0;
-                int insertDeptUserCount = 0;
-                int insertUserCount = 0;
-                int insertCustomCount = 0;
-                int insertAddReviewCount = 0;
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
+            }
 
-                // 加审顺序在同一表单类型内不可重复，否则两个加审步骤会指向同一个加审人
-                if (upsert.IsStartStep != 1
-                    && upsert.Assignment.MatchEnum(Assignment.AddReview)
-                    && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder))
-                {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
-                }
+            var stepEntity = new WorkflowStepEntity
+            {
+                StepId = stepId,
+                FormTypeId = long.Parse(upsert.FormTypeId),
+                StepNameCn = upsert.StepNameCn,
+                StepNameEn = upsert.StepNameEn,
+                IsStartStep = upsert.IsStartStep,
+                Assignment = upsert.Assignment,
+                ReviewMode = upsert.ReviewMode,
+                IsReminderEnabled = upsert.IsReminderEnabled,
+                ReminderIntervalMinutes = upsert.ReminderIntervalMinutes,
+                SortOrder = upsert.SortOrder,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            };
 
-                var stepEntity = new WorkflowStepEntity
-                {
-                    StepId = stepId,
-                    FormTypeId = long.Parse(upsert.FormTypeId),
-                    StepNameCn = upsert.StepNameCn,
-                    StepNameEn = upsert.StepNameEn,
-                    IsStartStep = upsert.IsStartStep,
-                    Assignment = upsert.Assignment,
-                    ReviewMode = upsert.ReviewMode,
-                    IsReminderEnabled = upsert.IsReminderEnabled,
-                    ReminderIntervalMinutes = upsert.ReminderIntervalMinutes,
-                    SortOrder = upsert.SortOrder,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                };
-
-                await _db.BeginTranAsync();
-                // 如果时起始步骤，则只新增审批步骤信息
+            var insertStepCount = await _db.ExecuteInTranAsync(async () =>
+            {
+                var stepCount = await _workflowStepRepo.InsertWorkflowStep(stepEntity);
                 if (upsert.IsStartStep == 1)
                 {
-                    int insertStepCount = await _workflowStepRepo.InsertWorkflowStep(stepEntity);
-                    await _db.CommitTranAsync();
-                    return insertStepCount >= 1
-                            ? Result<int>.Ok(insertStepCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    return stepCount;
                 }
-                // 不是起始步骤，则新增审批步骤信息及对应的步骤指派规则
-                else
-                {
-                    int insertStepCount = await _workflowStepRepo.InsertWorkflowStep(stepEntity);
-                    // 根据不同的步骤指派规则，新增对应的步骤指派规则
-                    if (upsert.Assignment.MatchEnum(Assignment.Org))
-                    {
-                        var orgEntity = new WorkflowStepOrgEntity()
-                        {
-                            StepId = stepId,
-                            DeptLeaveId = long.Parse(upsert.stepOrgUpsert.DeptLeaveId),
-                            PositionId = long.Parse(upsert.stepOrgUpsert.PositionId),
-                            CreatedBy = _loginuser.UserId,
-                            CreatedDate = DateTime.Now
-                        };
-                        insertOrgCount = await _workflowStepRepo.InsertWorkflowStepOrg(orgEntity);
-                    }
-                    else if (upsert.Assignment.MatchEnum(Assignment.DeptUser))
-                    {
-                        var stepDeptUserEntity = new WorkflowStepDeptUserEntity()
-                        {
-                            StepId = stepId,
-                            DepartmentId = long.Parse(upsert.stepDeptUserUpsert.DepartmentId),
-                            PositionId = long.Parse(upsert.stepDeptUserUpsert.PositionId),
-                            CreatedBy = _loginuser.UserId,
-                            CreatedDate = DateTime.Now
-                        };
-                        insertDeptUserCount = await _workflowStepRepo.InsertWorkflowStepDeptUser(stepDeptUserEntity);
-                    }
-                    else if (upsert.Assignment.MatchEnum(Assignment.AssignedUser))
-                    {
-                        var userEntity = new WorkflowStepUserEntity()
-                        {
-                            StepId = stepId,
-                            DepartmentId = long.Parse(upsert.stepUserUpsert.DepartmentId),
-                            UserId = long.Parse(upsert.stepUserUpsert.UserId),
-                            CreatedBy = _loginuser.UserId,
-                            CreatedDate = DateTime.Now
-                        };
-                        insertUserCount = await _workflowStepRepo.InsertWorkflowStepUser(userEntity);
-                    }
-                    else if (upsert.Assignment.MatchEnum(Assignment.Custom))
-                    {
-                        var customEntity = new WorkflowStepCustomEntity()
-                        {
-                            StepId = stepId,
-                            Guidance = upsert.stepCustomUpsert.Guidance,
-                            LogicalExplanation = upsert.stepCustomUpsert.LogicalExplanation,
-                            CreatedBy = _loginuser.UserId,
-                            CreatedDate = DateTime.Now
-                        };
-                        insertCustomCount = await _workflowStepRepo.InsertWorkflowStepCustom(customEntity);
-                    }
-                    else if (upsert.Assignment.MatchEnum(Assignment.AddReview))
-                    {
-                        var addReviewEntity = new WorkflowStepAddReviewEntity()
-                        {
-                            StepId = stepId,
-                            SortOrder = upsert.stepAddReviewUpsert.SortOrder,
-                            CreatedBy = _loginuser.UserId,
-                            CreatedDate = DateTime.Now
-                        };
-                        insertAddReviewCount = await _workflowStepRepo.InsertWorkflowStepAddReview(addReviewEntity);
-                    }
-                    await _db.CommitTranAsync();
 
-                    return insertStepCount >= 1 && (insertOrgCount >= 1 || insertDeptUserCount >= 1 || insertUserCount >= 1 || insertCustomCount >= 1 || insertAddReviewCount >= 1)
-                            ? Result<int>.Ok(insertStepCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
+                // 根据不同的步骤指派规则，新增对应的步骤指派规则
+                if (upsert.Assignment.MatchEnum(Assignment.Org))
+                {
+                    var orgEntity = new WorkflowStepOrgEntity()
+                    {
+                        StepId = stepId,
+                        DeptLeaveId = long.Parse(upsert.stepOrgUpsert.DeptLeaveId),
+                        PositionId = long.Parse(upsert.stepOrgUpsert.PositionId),
+                        CreatedBy = _loginuser.UserId,
+                        CreatedDate = DateTime.Now
+                    };
+                    insertOrgCount = await _workflowStepRepo.InsertWorkflowStepOrg(orgEntity);
                 }
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+                else if (upsert.Assignment.MatchEnum(Assignment.DeptUser))
+                {
+                    var stepDeptUserEntity = new WorkflowStepDeptUserEntity()
+                    {
+                        StepId = stepId,
+                        DepartmentId = long.Parse(upsert.stepDeptUserUpsert.DepartmentId),
+                        PositionId = long.Parse(upsert.stepDeptUserUpsert.PositionId),
+                        CreatedBy = _loginuser.UserId,
+                        CreatedDate = DateTime.Now
+                    };
+                    insertDeptUserCount = await _workflowStepRepo.InsertWorkflowStepDeptUser(stepDeptUserEntity);
+                }
+                else if (upsert.Assignment.MatchEnum(Assignment.AssignedUser))
+                {
+                    var userEntity = new WorkflowStepUserEntity()
+                    {
+                        StepId = stepId,
+                        DepartmentId = long.Parse(upsert.stepUserUpsert.DepartmentId),
+                        UserId = long.Parse(upsert.stepUserUpsert.UserId),
+                        CreatedBy = _loginuser.UserId,
+                        CreatedDate = DateTime.Now
+                    };
+                    insertUserCount = await _workflowStepRepo.InsertWorkflowStepUser(userEntity);
+                }
+                else if (upsert.Assignment.MatchEnum(Assignment.Custom))
+                {
+                    var customEntity = new WorkflowStepCustomEntity()
+                    {
+                        StepId = stepId,
+                        Guidance = upsert.stepCustomUpsert.Guidance,
+                        LogicalExplanation = upsert.stepCustomUpsert.LogicalExplanation,
+                        CreatedBy = _loginuser.UserId,
+                        CreatedDate = DateTime.Now
+                    };
+                    insertCustomCount = await _workflowStepRepo.InsertWorkflowStepCustom(customEntity);
+                }
+                else if (upsert.Assignment.MatchEnum(Assignment.AddReview))
+                {
+                    var addReviewEntity = new WorkflowStepAddReviewEntity()
+                    {
+                        StepId = stepId,
+                        SortOrder = upsert.stepAddReviewUpsert.SortOrder,
+                        CreatedBy = _loginuser.UserId,
+                        CreatedDate = DateTime.Now
+                    };
+                    insertAddReviewCount = await _workflowStepRepo.InsertWorkflowStepAddReview(addReviewEntity);
+                }
+                return stepCount;
+            });
+
+            var success = insertStepCount >= 1
+                && (upsert.IsStartStep == 1 || insertOrgCount >= 1 || insertDeptUserCount >= 1 || insertUserCount >= 1 || insertCustomCount >= 1 || insertAddReviewCount >= 1);
+            return success
+                    ? Result<int>.Ok(insertStepCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -313,35 +237,29 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> DeleteWorkflowStep(string stepId)
         {
-            try
+            var isExist = await _workflowStepRepo.GetWorkflowRuleStepIsExist(long.Parse(stepId));
+            if (isExist)
             {
-                var isExist = await _workflowStepRepo.GetWorkflowRuleStepIsExist(long.Parse(stepId));
-                if (isExist)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}Exist"));
-                }
-                else
-                {
-                    // 删除所有步骤的配置
-                    int delStepCount = await _workflowStepRepo.DeleteWorkflowStep(long.Parse(stepId));
-                    int delOrgCount = await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(stepId));
-                    int delDeptUserCount = await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(stepId));
-                    int delUserCount = await _workflowStepRepo.DeleteWorkflowStepUser(long.Parse(stepId));
-                    int delCustomCount = await _workflowStepRepo.DeleteWorkflowStepCustom(long.Parse(stepId));
-                    int delAddReviewCount = await _workflowStepRepo.DeleteWorkflowStepAddReview(long.Parse(stepId));
-                    int delFieldPermissionCount = await _workflowStepRepo.DeleteStepFieldPermission(long.Parse(stepId));
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Exist"));
+            }
 
-                    return delStepCount >= 1 && (delOrgCount >= 1 || delDeptUserCount >= 1 || delUserCount >= 1 || delCustomCount >= 1 || delAddReviewCount >= 1 || delFieldPermissionCount >= 1)
-                            ? Result<int>.Ok(delStepCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-                }
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            // 删除所有步骤的配置
+            var (delStepCount, delOrgCount, delDeptUserCount, delUserCount, delCustomCount, delAddReviewCount, delFieldPermissionCount) =
+                await _db.ExecuteInTranAsync(async () =>
+                {
+                    var stepCount = await _workflowStepRepo.DeleteWorkflowStep(long.Parse(stepId));
+                    var orgCount = await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(stepId));
+                    var deptUserCount = await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(stepId));
+                    var userCount = await _workflowStepRepo.DeleteWorkflowStepUser(long.Parse(stepId));
+                    var customCount = await _workflowStepRepo.DeleteWorkflowStepCustom(long.Parse(stepId));
+                    var addReviewCount = await _workflowStepRepo.DeleteWorkflowStepAddReview(long.Parse(stepId));
+                    var fieldPermissionCount = await _workflowStepRepo.DeleteStepFieldPermission(long.Parse(stepId));
+                    return (stepCount, orgCount, deptUserCount, userCount, customCount, addReviewCount, fieldPermissionCount);
+                });
+
+            return delStepCount >= 1 && (delOrgCount >= 1 || delDeptUserCount >= 1 || delUserCount >= 1 || delCustomCount >= 1 || delAddReviewCount >= 1 || delFieldPermissionCount >= 1)
+                    ? Result<int>.Ok(delStepCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -351,41 +269,39 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowStep(WorkflowStepUpsert upsert)
         {
-            try
+            int insertStepOrgCount = 0;
+            int insertStepDeptUserCount = 0;
+            int insertStepUserCount = 0;
+            int insertStepCustomCount = 0;
+            int insertStepAddReviewCount = 0;
+
+            // 加审顺序在同一表单类型内不可重复（排除自身），否则两个加审步骤会指向同一个加审人
+            if (upsert.IsStartStep != 1
+                && upsert.Assignment.MatchEnum(Assignment.AddReview)
+                && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder, long.Parse(upsert.StepId)))
             {
-                int updateStepCount = 0;
-                int insertStepOrgCount = 0;
-                int insertStepDeptUserCount = 0;
-                int insertStepUserCount = 0;
-                int insertStepCustomCount = 0;
-                int insertStepAddReviewCount = 0;
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
+            }
 
-                // 加审顺序在同一表单类型内不可重复（排除自身），否则两个加审步骤会指向同一个加审人
-                if (upsert.IsStartStep != 1
-                    && upsert.Assignment.MatchEnum(Assignment.AddReview)
-                    && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder, long.Parse(upsert.StepId)))
-                {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
-                }
+            var stepEntity = new WorkflowStepEntity
+            {
+                StepId = long.Parse(upsert.StepId),
+                FormTypeId = long.Parse(upsert.FormTypeId),
+                StepNameCn = upsert.StepNameCn,
+                StepNameEn = upsert.StepNameEn,
+                IsStartStep = upsert.IsStartStep,
+                Assignment = upsert.Assignment,
+                ReviewMode = upsert.ReviewMode,
+                IsReminderEnabled = upsert.IsReminderEnabled,
+                ReminderIntervalMinutes = upsert.ReminderIntervalMinutes,
+                SortOrder = upsert.SortOrder,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                var stepEntity = new WorkflowStepEntity
-                {
-                    StepId = long.Parse(upsert.StepId),
-                    FormTypeId = long.Parse(upsert.FormTypeId),
-                    StepNameCn = upsert.StepNameCn,
-                    StepNameEn = upsert.StepNameEn,
-                    IsStartStep = upsert.IsStartStep,
-                    Assignment = upsert.Assignment,
-                    ReviewMode = upsert.ReviewMode,
-                    IsReminderEnabled = upsert.IsReminderEnabled,
-                    ReminderIntervalMinutes = upsert.ReminderIntervalMinutes,
-                    SortOrder = upsert.SortOrder,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
-
-                await _db.BeginTranAsync();
-                updateStepCount = await _workflowStepRepo.UpdateWorkflowStep(stepEntity);
+            var updateStepCount = await _db.ExecuteInTranAsync(async () =>
+            {
+                var stepCount = await _workflowStepRepo.UpdateWorkflowStep(stepEntity);
                 await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(upsert.StepId));
                 await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(upsert.StepId));
                 await _workflowStepRepo.DeleteWorkflowStepUser(long.Parse(upsert.StepId));
@@ -394,10 +310,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 // 如果时开始步骤，则只修改步骤信息
                 if (upsert.IsStartStep == 1)
                 {
-                    await _db.CommitTranAsync();
-                    return updateStepCount >= 1
-                            ? Result<int>.Ok(updateStepCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    return stepCount;
                 }
 
                 // 根据不同的步骤指派规则，删除其他选人方式数据，再新增步骤指派规则
@@ -460,18 +373,14 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                     };
                     insertStepAddReviewCount = await _workflowStepRepo.InsertWorkflowStepAddReview(stepAddReviewEntity);
                 }
-                await _db.CommitTranAsync();
+                return stepCount;
+            });
 
-                return updateStepCount >= 1 && (insertStepOrgCount >= 1 || insertStepDeptUserCount >= 1 || insertStepUserCount >= 1 || insertStepCustomCount >= 1 || insertStepAddReviewCount >= 1)
-                        ? Result<int>.Ok(updateStepCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            var success = updateStepCount >= 1
+                && (upsert.IsStartStep == 1 || insertStepOrgCount >= 1 || insertStepDeptUserCount >= 1 || insertStepUserCount >= 1 || insertStepCustomCount >= 1 || insertStepAddReviewCount >= 1);
+            return success
+                    ? Result<int>.Ok(updateStepCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -481,15 +390,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<WorkflowStepListDto>>> GetWorkflowStepList(string formTypeId)
         {
-            try
-            {
-                return await _workflowStepRepo.GetWorkflowStepList(formTypeId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<WorkflowStepListDto>>.Failure(500, ex.Message);
-            }
+            return await _workflowStepRepo.GetWorkflowStepList(formTypeId);
         }
 
         /// <summary>
@@ -499,23 +400,15 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<WorkflowStepDto>> GetWorkflowStepEntity(string stepId)
         {
-            try
-            {
-                var entity = await _workflowStepRepo.GetWorkflowStepEntity(long.Parse(stepId));
+            var entity = await _workflowStepRepo.GetWorkflowStepEntity(long.Parse(stepId));
 
-                entity.workflowStepOrg = await _workflowStepRepo.GetWorkflowStepOrgEntity(long.Parse(stepId));
-                entity.workflowStepDeptUser = await _workflowStepRepo.GetWorkflowStepDeptUserEntity(long.Parse(stepId));
-                entity.workflowStepUser = await _workflowStepRepo.GetWorkflowStepUserEntity(long.Parse(stepId));
-                entity.workflowStepCustom = await _workflowStepRepo.GetWorkflowStepCustomEntity(long.Parse(stepId));
-                entity.workflowStepAddReview = await _workflowStepRepo.GetWorkflowStepAddReviewEntity(long.Parse(stepId));
+            entity.workflowStepOrg = await _workflowStepRepo.GetWorkflowStepOrgEntity(long.Parse(stepId));
+            entity.workflowStepDeptUser = await _workflowStepRepo.GetWorkflowStepDeptUserEntity(long.Parse(stepId));
+            entity.workflowStepUser = await _workflowStepRepo.GetWorkflowStepUserEntity(long.Parse(stepId));
+            entity.workflowStepCustom = await _workflowStepRepo.GetWorkflowStepCustomEntity(long.Parse(stepId));
+            entity.workflowStepAddReview = await _workflowStepRepo.GetWorkflowStepAddReviewEntity(long.Parse(stepId));
 
-                return Result<WorkflowStepDto>.Ok(entity);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<WorkflowStepDto>.Failure(500, ex.Message);
-            }
+            return Result<WorkflowStepDto>.Ok(entity);
         }
 
         /// <summary>
@@ -525,32 +418,24 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> UpdateStepFieldPermission(List<StepFieldPermissionUpsert> list)
         {
-            try
+            var insertList = list.Select(fieldper => new StepFieldPermissionEntity
             {
-                var insertList = list.Select(fieldper => new StepFieldPermissionEntity
-                {
-                    StepId = long.Parse(fieldper.StepId),
-                    FieldId = long.Parse(fieldper.FieldId),
-                    IsVisible = fieldper.IsVisible,
-                    IsDisabled = fieldper.IsDisabled,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                }).ToList();
+                StepId = long.Parse(fieldper.StepId),
+                FieldId = long.Parse(fieldper.FieldId),
+                IsVisible = fieldper.IsVisible,
+                IsDisabled = fieldper.IsDisabled,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            }).ToList();
 
-                var delCount = await _workflowStepRepo.DeleteStepFieldPermission(long.Parse(list.First().StepId));
-                var insertCount = await _workflowStepRepo.InsertStepFieldPermission(insertList);
+            var delCount = await _workflowStepRepo.DeleteStepFieldPermission(long.Parse(list.First().StepId));
+            var insertCount = await _workflowStepRepo.InsertStepFieldPermission(insertList);
 
-                return delCount >= 1 || insertCount >= 1
-                        ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return delCount >= 1 || insertCount >= 1
+                    ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
         }
 
         /// <summary>
@@ -561,15 +446,14 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> UpdateAllStepFieldPermission(string formTypeId, List<StepFieldPermissionUpsert> list)
         {
-            try
+            var stepIds = await _workflowStepRepo.GetNonStartStepIds(long.Parse(formTypeId));
+            if (stepIds.Count == 0)
             {
-                var stepIds = await _workflowStepRepo.GetNonStartStepIds(long.Parse(formTypeId));
-                if (stepIds.Count == 0)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
-                }
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
+            }
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int insertCount = 0;
                 foreach (var stepId in stepIds)
                 {
@@ -589,18 +473,13 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
                     insertCount += await _workflowStepRepo.InsertStepFieldPermission(insertList);
                 }
-                await _db.CommitTranAsync();
+                return new { insertCount };
+            });
+            var insertCount = txResult.insertCount;
 
-                return insertCount >= 1
-                        ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return insertCount >= 1
+                    ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
         }
 
         /// <summary>
@@ -611,16 +490,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<StepFieldPermissionDto>>> GetStepFieldPermissionList(string formTypeId, string stepId)
         {
-            try
-            {
-                var list = await _workflowStepRepo.GetStepFieldPermissionList(long.Parse(formTypeId), long.Parse(stepId));
-                return Result<List<StepFieldPermissionDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<StepFieldPermissionDto>>.Failure(500, ex.Message);
-            }
+            var list = await _workflowStepRepo.GetStepFieldPermissionList(long.Parse(formTypeId), long.Parse(stepId));
+            return Result<List<StepFieldPermissionDto>>.Ok(list);
         }
     }
 }

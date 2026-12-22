@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
@@ -45,16 +46,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<NationalityDropDto>>> GetNationalityDrop()
         {
-            try
-            {
-                var drop = await _userInfoRepo.GetNationalityDrop();
-                return Result<List<NationalityDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<NationalityDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _userInfoRepo.GetNationalityDrop();
+            return Result<List<NationalityDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -63,16 +56,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
-            try
-            {
-                var drop = await _userInfoRepo.GetDepartmentDrop();
-                return Result<List<DepartmentDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _userInfoRepo.GetDepartmentDrop();
+            return Result<List<DepartmentDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -81,16 +66,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
-            try
-            {
-                var drop = await _userInfoRepo.GetPositionDrop();
-                return Result<List<PositionDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<PositionDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _userInfoRepo.GetPositionDrop();
+            return Result<List<PositionDropDto>>.Ok(drop, "");
         }
 
 
@@ -100,16 +77,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
         {
-            try
-            {
-                var drop = await _userInfoRepo.GetLaborDrop();
-                return Result<List<UserLaborDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<UserLaborDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _userInfoRepo.GetLaborDrop();
+            return Result<List<UserLaborDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -118,16 +87,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
         {
-            try
-            {
-                var drop = await _userInfoRepo.GetRoleDrop();
-                return Result<List<RoleInfoDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<RoleInfoDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _userInfoRepo.GetRoleDrop();
+            return Result<List<RoleInfoDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -137,33 +98,25 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<string>> UploadAvatar(IFormFile file)
         {
-            try
+            // 1. 判空
+            if (file == null || file.Length == 0)
             {
-                // 1. 判空
-                if (file == null || file.Length == 0)
-                {
-                    return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
-                }
-
-                // 2. 限制图片格式
-                var allowed = new[] { ".png", ".jpg", ".jpeg" };
-                var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
-
-                if (!allowed.Contains(ext))
-                {
-                    return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
-                }
-
-                // 4. 上传到 MinIO
-                var avatarUrl = await _minioService.UploadFile(file.FileName, file.OpenReadStream(), file.ContentType);
-
-                return Result<string>.Ok(avatarUrl, _localization.ReturnMsg($"{_this}UploadSuccess"));
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
             }
-            catch (Exception ex)
+
+            // 2. 限制图片格式
+            var allowed = new[] { ".png", ".jpg", ".jpeg" };
+            var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+
+            if (!allowed.Contains(ext))
             {
-                _logger.LogError(ex, "Avatar upload failed: {Message}", ex.Message);
-                return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}UploadFailed"));
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
             }
+
+            // 4. 上传到 MinIO
+            var avatarUrl = await _minioService.UploadFile(file.FileName, file.OpenReadStream(), file.ContentType);
+
+            return Result<string>.Ok(avatarUrl, _localization.ReturnMsg($"{_this}UploadSuccess"));
         }
 
         /// <summary>
@@ -173,40 +126,29 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<string>> UploadAvatar(string userId, IFormFile file)
         {
-            try
+            // 1. 判空
+            if (file == null || file.Length == 0)
             {
-                await _db.BeginTranAsync();
-                // 1. 判空
-                if (file == null || file.Length == 0)
-                {
-                    return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
-                }
-
-                // 2. 限制图片格式
-                var allowed = new[] { ".png", ".jpg", ".jpeg" };
-                var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
-
-                if (!allowed.Contains(ext))
-                {
-                    return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
-                }
-
-                // 4. 上传到 MinIO
-                var avatarUrl = await _minioService.UploadFile(file.FileName, file.OpenReadStream(), file.ContentType);
-
-                var updateAvatarCount = await _userInfoRepo.UpdateUserAvatar(long.Parse(userId), avatarUrl);
-                await _db.CommitTranAsync();
-
-                return updateAvatarCount >= 1
-                        ? Result<string>.Ok(avatarUrl, _localization.ReturnMsg($"{_this}UploadSuccess"))
-                        : Result<string>.Failure(500, _localization.ReturnMsg($"{_this}UploadFailed"));
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
             }
-            catch (Exception ex)
+
+            // 2. 限制图片格式
+            var allowed = new[] { ".png", ".jpg", ".jpeg" };
+            var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+
+            if (!allowed.Contains(ext))
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, "Avatar upload failed: {Message}", ex.Message);
-                return Result<string>.Failure(500, _localization.ReturnMsg($"{_this}UploadFailed"));
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
             }
+
+            // 4. 上传到 MinIO
+            var avatarUrl = await _minioService.UploadFile(file.FileName, file.OpenReadStream(), file.ContentType);
+
+            var updateAvatarCount = await _db.ExecuteInTranAsync(() => _userInfoRepo.UpdateUserAvatar(long.Parse(userId), avatarUrl));
+
+            return updateAvatarCount >= 1
+                    ? Result<string>.Ok(avatarUrl, _localization.ReturnMsg($"{_this}UploadSuccess"))
+                    : Result<string>.Failure(400, _localization.ReturnMsg($"{_this}UploadFailed"));
         }
 
         /// <summary>
@@ -216,54 +158,53 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> InsertUserInfo(UserInfoUpsert upsert)
         {
-            try
+            if (string.IsNullOrEmpty(upsert.LoginNo) || string.IsNullOrEmpty(upsert.PassWord))
             {
-                if (string.IsNullOrEmpty(upsert.LoginNo) || string.IsNullOrEmpty(upsert.PassWord))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}ValidationLoginNoPassWrodNotNull"));
-                }
-                if (await _userInfoRepo.UserNoIsExist(upsert.UserNo, upsert.LoginNo))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UserNoRepat"));
-                }
-                if (!ValidatePassword(upsert.PassWord))
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
-                }
-                byte[] salt = GenerateSalt();
-                string saltString = Convert.ToBase64String(salt);
-                long userId = SnowFlakeSingle.Instance.NextId();
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationLoginNoPassWrodNotNull"));
+            }
+            if (await _userInfoRepo.UserNoIsExist(upsert.UserNo, upsert.LoginNo))
+            {
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UserNoRepat"));
+            }
+            if (!ValidatePassword(upsert.PassWord))
+            {
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
+            }
+            byte[] salt = GenerateSalt();
+            string saltString = Convert.ToBase64String(salt);
+            long userId = SnowFlakeSingle.Instance.NextId();
 
-                // 新增用户信息
-                var entity = new UserInfoEntity()
-                {
-                    UserId = userId,
-                    DepartmentId = long.Parse(upsert.DepartmentId),
-                    PositionId = long.Parse(upsert.PositionId),
-                    UserNo = upsert.UserNo,
-                    UserNameCn = upsert.UserNameCn,
-                    UserNameEn = upsert.UserNameEn,
-                    Gender = upsert.Gender,
-                    HireDate = upsert.HireDate,
-                    NationalityId = long.Parse(upsert.NationalityId),
-                    LaborId = long.Parse(upsert.LaborId),
-                    Email = upsert.Email,
-                    PhoneNumber = upsert.PhoneNumber,
-                    LoginNo = upsert.LoginNo,
-                    PassWord = HashPasswordWithArgon2id(upsert.PassWord, salt),
-                    PwdSalt = saltString,
-                    AvatarAddress = upsert.AvatarAddress,
-                    IsReview = upsert.IsReview,
-                    IsRealtimeNotification = upsert.IsRealtimeNotification,
-                    IsScheduledNotification = upsert.IsScheduledNotification,
-                    NoticeLanguage = upsert.NoticeLanguage,
-                    IsEmployed = upsert.IsEmployed,
-                    IsFreeze = upsert.IsFreeze,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                };
+            // 新增用户信息
+            var entity = new UserInfoEntity()
+            {
+                UserId = userId,
+                DepartmentId = long.Parse(upsert.DepartmentId),
+                PositionId = long.Parse(upsert.PositionId),
+                UserNo = upsert.UserNo,
+                UserNameCn = upsert.UserNameCn,
+                UserNameEn = upsert.UserNameEn,
+                Gender = upsert.Gender,
+                HireDate = upsert.HireDate,
+                NationalityId = long.Parse(upsert.NationalityId),
+                LaborId = long.Parse(upsert.LaborId),
+                Email = upsert.Email,
+                PhoneNumber = upsert.PhoneNumber,
+                LoginNo = upsert.LoginNo,
+                PassWord = HashPasswordWithArgon2id(upsert.PassWord, salt),
+                PwdSalt = saltString,
+                AvatarAddress = upsert.AvatarAddress,
+                IsReview = upsert.IsReview,
+                IsRealtimeNotification = upsert.IsRealtimeNotification,
+                IsScheduledNotification = upsert.IsScheduledNotification,
+                NoticeLanguage = upsert.NoticeLanguage,
+                IsEmployed = upsert.IsEmployed,
+                IsFreeze = upsert.IsFreeze,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int insertUserCount = await _userInfoRepo.InsertUserInfo(entity);
 
                 // 新增用户权限
@@ -275,18 +216,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     CreatedDate = DateTime.Now
                 };
                 int insertUserRoleCount = await _userInfoRepo.InsertUserRole(insertUserRole);
-                await _db.CommitTranAsync();
+                return new { insertUserCount, insertUserRoleCount };
+            });
+            var insertUserCount = txResult.insertUserCount;
+            var insertUserRoleCount = txResult.insertUserRoleCount;
 
-                return insertUserCount >= 1 && insertUserRoleCount >= 1
-                        ? Result<int>.Ok(insertUserCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return insertUserCount >= 1 && insertUserRoleCount >= 1
+                    ? Result<int>.Ok(insertUserCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -296,9 +233,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> DeleteUserInfo(string userId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 // 删除用户信息
                 int delUserCount = await _userInfoRepo.DeleteUserInfo(long.Parse(userId));
                 // 删除用户权限
@@ -309,18 +245,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 int delUserPartTimeCount = await _userInfoRepo.DeleteUserPartTime(long.Parse(userId));
                 // 删除用户账号锁定记录
                 int delUserLockCount = await _userInfoRepo.DeleteUserLock(long.Parse(userId));
-                await _db.CommitTranAsync();
+                return new { delUserCount, delUserRoleCount };
+            });
+            var delUserCount = txResult.delUserCount;
+            var delUserRoleCount = txResult.delUserRoleCount;
 
-                return delUserCount >= 1 && delUserRoleCount >= 1
-                        ? Result<int>.Ok(delUserCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return delUserCount >= 1 && delUserRoleCount >= 1
+                    ? Result<int>.Ok(delUserCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -330,62 +262,60 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> UpdateUserInfo(UserInfoUpsert upsert)
         {
-            try
-            {
-                string updatePassWord = string.Empty;
-                string updateSaltString = string.Empty;
+            string updatePassWord = string.Empty;
+            string updateSaltString = string.Empty;
 
-                if (!string.IsNullOrEmpty(upsert.PassWord))
+            if (!string.IsNullOrEmpty(upsert.PassWord))
+            {
+                if (!ValidatePassword(upsert.PassWord))
                 {
-                    if (!ValidatePassword(upsert.PassWord))
-                    {
-                        await _db.RollbackTranAsync();
-                        return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
-                    }
-                    else
-                    {
-                        byte[] salt = GenerateSalt();
-                        updateSaltString = Convert.ToBase64String(salt);
-                        updatePassWord = HashPasswordWithArgon2id(upsert.PassWord, salt);
-                    }
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
                 }
                 else
                 {
-                    UserInfoEntity user = await _userInfoRepo.GetUserPasswordAndSalt(long.Parse(upsert.UserId));
-                    updateSaltString = user.PwdSalt;
-                    updatePassWord = user.PassWord;
+                    byte[] salt = GenerateSalt();
+                    updateSaltString = Convert.ToBase64String(salt);
+                    updatePassWord = HashPasswordWithArgon2id(upsert.PassWord, salt);
                 }
+            }
+            else
+            {
+                UserInfoEntity user = await _userInfoRepo.GetUserPasswordAndSalt(long.Parse(upsert.UserId));
+                updateSaltString = user.PwdSalt;
+                updatePassWord = user.PassWord;
+            }
 
-                // 修改用户信息
-                var entity = new UserInfoEntity
-                {
-                    UserId = long.Parse(upsert.UserId),
-                    UserNo = upsert.UserNo,
-                    DepartmentId = long.Parse(upsert.DepartmentId),
-                    PositionId = long.Parse(upsert.PositionId),
-                    UserNameCn = upsert.UserNameCn,
-                    UserNameEn = upsert.UserNameEn,
-                    Gender = upsert.Gender,
-                    HireDate = upsert.HireDate,
-                    NationalityId = long.Parse(upsert.NationalityId),
-                    LaborId = long.Parse(upsert.LaborId),
-                    Email = upsert.Email,
-                    PhoneNumber = upsert.PhoneNumber,
-                    LoginNo = upsert.LoginNo,
-                    PassWord = updatePassWord,
-                    PwdSalt = updateSaltString,
-                    AvatarAddress = upsert.AvatarAddress,
-                    IsEmployed = upsert.IsEmployed,
-                    IsReview = upsert.IsReview,
-                    IsRealtimeNotification = upsert.IsRealtimeNotification,
-                    IsScheduledNotification = upsert.IsScheduledNotification,
-                    NoticeLanguage = upsert.NoticeLanguage,
-                    IsFreeze = upsert.IsFreeze,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
+            // 修改用户信息
+            var entity = new UserInfoEntity
+            {
+                UserId = long.Parse(upsert.UserId),
+                UserNo = upsert.UserNo,
+                DepartmentId = long.Parse(upsert.DepartmentId),
+                PositionId = long.Parse(upsert.PositionId),
+                UserNameCn = upsert.UserNameCn,
+                UserNameEn = upsert.UserNameEn,
+                Gender = upsert.Gender,
+                HireDate = upsert.HireDate,
+                NationalityId = long.Parse(upsert.NationalityId),
+                LaborId = long.Parse(upsert.LaborId),
+                Email = upsert.Email,
+                PhoneNumber = upsert.PhoneNumber,
+                LoginNo = upsert.LoginNo,
+                PassWord = updatePassWord,
+                PwdSalt = updateSaltString,
+                AvatarAddress = upsert.AvatarAddress,
+                IsEmployed = upsert.IsEmployed,
+                IsReview = upsert.IsReview,
+                IsRealtimeNotification = upsert.IsRealtimeNotification,
+                IsScheduledNotification = upsert.IsScheduledNotification,
+                NoticeLanguage = upsert.NoticeLanguage,
+                IsFreeze = upsert.IsFreeze,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int updateUserCount = await _userInfoRepo.UpdateUserInfo(entity);
 
                 // 修改用户角色
@@ -397,18 +327,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     ModifiedDate = DateTime.Now
                 };
                 int updateUserRoleCount = await _userInfoRepo.UpdateUserRoleInfo(updateUserRole);
-                await _db.CommitTranAsync();
+                return new { updateUserCount, updateUserRoleCount };
+            });
+            var updateUserCount = txResult.updateUserCount;
+            var updateUserRoleCount = txResult.updateUserRoleCount;
 
-                return updateUserCount >= 1 || updateUserRoleCount >= 1
-                        ? Result<int>.Ok(updateUserCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return updateUserCount >= 1 || updateUserRoleCount >= 1
+                    ? Result<int>.Ok(updateUserCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -418,16 +344,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<UserInfoEntityDto>> GetUserInfoEntity(string userId)
         {
-            try
-            {
-                var entity = await _userInfoRepo.GetUserInfoEntity(long.Parse(userId));
-                return Result<UserInfoEntityDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<UserInfoEntityDto>.Failure(500, ex.Message.ToString());
-            }
+            var entity = await _userInfoRepo.GetUserInfoEntity(long.Parse(userId));
+            return Result<UserInfoEntityDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -437,15 +355,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<ResultPaged<UserInfoPageDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
-            try
-            {
-                return await _userInfoRepo.GetUserInfoPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<UserInfoPageDto>.Failure(500, ex.Message.ToString());
-            }
+            return await _userInfoRepo.GetUserInfoPage(getPage);
         }
 
         /// <summary>
@@ -503,7 +413,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return Array.Empty<byte>();
             }
         }

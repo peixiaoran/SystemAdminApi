@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Commands;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Dto;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
@@ -32,16 +33,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
-            try
-            {
-                var drop = await _workflowRuleStepRepo.GetFormGroupDrop();
-                return Result<List<FormGroupDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormGroupDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowRuleStepRepo.GetFormGroupDrop();
+            return Result<List<FormGroupDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -51,16 +44,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
-            try
-            {
-                var drop = await _workflowRuleStepRepo.GetFormTypeDrop(long.Parse(formGroupId));
-                return Result<List<FormTypeDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<FormTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowRuleStepRepo.GetFormTypeDrop(long.Parse(formGroupId));
+            return Result<List<FormTypeDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -70,16 +55,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<WorkflowRuleDropDto>>> GetWorkflowRuleDrop(string formTypeId)
         {
-            try
-            {
-                var drop = await _workflowRuleStepRepo.GetWorkflowRuleDrop(long.Parse(formTypeId));
-                return Result<List<WorkflowRuleDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<WorkflowRuleDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowRuleStepRepo.GetWorkflowRuleDrop(long.Parse(formTypeId));
+            return Result<List<WorkflowRuleDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -88,16 +65,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<WorkflowStepDropDto>>> GetWorkflowStepDrop(string formTypeId)
         {
-            try
-            {
-                var drop = await _workflowRuleStepRepo.GetWorkflowStepDrop(long.Parse(formTypeId));
-                return Result<List<WorkflowStepDropDto>>.Ok(drop);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<WorkflowStepDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _workflowRuleStepRepo.GetWorkflowStepDrop(long.Parse(formTypeId));
+            return Result<List<WorkflowStepDropDto>>.Ok(drop);
         }
 
         /// <summary>
@@ -107,43 +76,37 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowRuleStep(WorkflowRuleStepUpsert upsert)
         {
-            try
+            // 规则是否重复配置
+            var isRepat = await _workflowRuleStepRepo.RuleStepIsRepeat(long.Parse(upsert.RuleId), long.Parse(upsert.CurrentStepId), long.TryParse(upsert.NextStepId, out var nextStepId) ? nextStepId : null);
+            if (isRepat)
             {
-                // 规则是否重复配置
-                var isRepat = await _workflowRuleStepRepo.RuleStepIsRepeat(long.Parse(upsert.RuleId), long.Parse(upsert.CurrentStepId), long.TryParse(upsert.NextStepId, out var nextStepId) ? nextStepId : null);
-                if (isRepat)
-                {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Repat"));
-                }
-                else
-                {
-                    var entity = new WorkflowRuleStepEntity()
-                    {
-                        RuleId = long.Parse(upsert.RuleId),
-                        CurrentStepId = long.Parse(upsert.CurrentStepId),
-                        NextStepId = long.TryParse(upsert.NextStepId, out var inextStepId) ? inextStepId : null,
-                        HistoryAutomatic = upsert.HistoryAutomatic,
-                        ProcessGuidance = upsert.ProcessGuidance,
-                        ConclusionGuidance = upsert.ConclusionGuidance,
-                        SortOrder = upsert.SortOrder,
-                        CreatedBy = _loginuser.UserId,
-                        CreatedDate = DateTime.Now,
-                    };
-
-                    await _db.BeginTranAsync();
-                    var count = await _workflowRuleStepRepo.InsertWorkflowRuleStep(entity);
-                    await _db.CommitTranAsync();
-
-                    return count >= 1
-                            ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-                }
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Repat"));
             }
-            catch (Exception ex)
+            else
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                var entity = new WorkflowRuleStepEntity()
+                {
+                    RuleId = long.Parse(upsert.RuleId),
+                    CurrentStepId = long.Parse(upsert.CurrentStepId),
+                    NextStepId = long.TryParse(upsert.NextStepId, out var inextStepId) ? inextStepId : null,
+                    HistoryAutomatic = upsert.HistoryAutomatic,
+                    ProcessGuidance = upsert.ProcessGuidance,
+                    ConclusionGuidance = upsert.ConclusionGuidance,
+                    SortOrder = upsert.SortOrder,
+                    CreatedBy = _loginuser.UserId,
+                    CreatedDate = DateTime.Now,
+                };
+
+                var txResult = await _db.ExecuteInTranAsync(async () =>
+                {
+                    var count = await _workflowRuleStepRepo.InsertWorkflowRuleStep(entity);
+                    return new { count };
+                });
+                var count = txResult.count;
+
+                return count >= 1
+                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
             }
         }
 
@@ -155,22 +118,16 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> DeleteWorkflowRuleStep(string ruleId, string currentStepId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 var count = await _workflowRuleStepRepo.DeleteWorkflowRuleStep(long.Parse(ruleId), long.Parse(currentStepId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -180,35 +137,29 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowRuleStep(WorkflowRuleStepUpsert upsert)
         {
-            try
+            var entity = new WorkflowRuleStepEntity()
             {
-                var entity = new WorkflowRuleStepEntity()
-                {
-                    RuleId = long.Parse(upsert.RuleId),
-                    CurrentStepId = long.Parse(upsert.CurrentStepId),
-                    NextStepId = long.TryParse(upsert.NextStepId, out var nextStepId) ? nextStepId : null,
-                    HistoryAutomatic = upsert.HistoryAutomatic,
-                    ProcessGuidance = upsert.ProcessGuidance,
-                    ConclusionGuidance = upsert.ConclusionGuidance,
-                    SortOrder = upsert.SortOrder,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                };
+                RuleId = long.Parse(upsert.RuleId),
+                CurrentStepId = long.Parse(upsert.CurrentStepId),
+                NextStepId = long.TryParse(upsert.NextStepId, out var nextStepId) ? nextStepId : null,
+                HistoryAutomatic = upsert.HistoryAutomatic,
+                ProcessGuidance = upsert.ProcessGuidance,
+                ConclusionGuidance = upsert.ConclusionGuidance,
+                SortOrder = upsert.SortOrder,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now,
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _workflowRuleStepRepo.UpdateWorkflowRuleStep(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -219,17 +170,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<WorkflowRuleStepDto>> GetWorkflowRuleStepEntity(string ruleId, string currentStepId)
         {
-            try
-            {
-                var entity = await _workflowRuleStepRepo.GetWorkflowRuleStepEntity(long.Parse(ruleId), long.Parse(currentStepId));
-                return Result<WorkflowRuleStepDto>.Ok(entity);
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<WorkflowRuleStepDto>.Failure(500, ex.Message);
-            }
+            var entity = await _workflowRuleStepRepo.GetWorkflowRuleStepEntity(long.Parse(ruleId), long.Parse(currentStepId));
+            return Result<WorkflowRuleStepDto>.Ok(entity);
         }
 
         /// <summary>
@@ -239,15 +181,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<List<WorkflowRuleStepDto>>> GetWorkflowRuleStepList(string ruleId)
         {
-            try
-            {
-                return await _workflowRuleStepRepo.GetWorkflowRuleStepList(long.Parse(ruleId));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<WorkflowRuleStepDto>>.Failure(500, ex.Message);
-            }
+            return await _workflowRuleStepRepo.GetWorkflowRuleStepList(long.Parse(ruleId));
         }
     }
 }

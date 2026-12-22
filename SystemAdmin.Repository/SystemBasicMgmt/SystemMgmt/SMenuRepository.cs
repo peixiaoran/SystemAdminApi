@@ -77,7 +77,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         public async Task<int> DeleteSMenu(long menuId)
         {
             return await _db.Deleteable<MenuInfoEntity>()
-                            .Where(smenu => smenu.MenuId == menuId)
+                            .Where(smenu => smenu.MenuId == menuId && smenu.MenuType == MenuType.SecondaryMenu.ToEnumString())
                             .ExecuteCommandAsync();
         }
 
@@ -148,18 +148,18 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
                 query = query.Where((pmenu, dic) => pmenu.MenuNameCn.Contains(getPage.MenuName) || pmenu.MenuNameEn.Contains(getPage.MenuName));
             }
             // 所属模块
-            if (long.Parse(getPage.ModuleId) > 0)
+            if (long.TryParse(getPage.ModuleId, out var moduleId) && moduleId > 0)
             {
-                query = query.Where((pmenu, dic) => pmenu.ModuleId == long.Parse(getPage.ModuleId));
+                query = query.Where((pmenu, dic) => pmenu.ModuleId == moduleId);
             }
             // 所属一级菜单
-            if (long.Parse(getPage.ParentMenuId) > 0)
+            if (long.TryParse(getPage.ParentMenuId, out var parentMenuId) && parentMenuId > 0)
             {
-                query = query.Where((pmenu, dic) => pmenu.ParentMenuId == long.Parse(getPage.ParentMenuId));
+                query = query.Where((pmenu, dic) => pmenu.ParentMenuId == parentMenuId);
             }
 
             // 排序
-            query.OrderBy((pmenu, dic) => pmenu.SortOrder);
+            query = query.OrderBy((pmenu, dic) => pmenu.SortOrder);
 
             var page = await query.Select((pmenu, dic) => new MenuInfoDto
             {
@@ -176,7 +176,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
                 Path = pmenu.Path,
                 Remark = pmenu.Remark,
             }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
-            return ResultPaged<MenuInfoDto>.Ok(page.Adapt<List<MenuInfoDto>>(), totalCount, "");
+            return ResultPaged<MenuInfoDto>.Ok(page, totalCount, "");
         }
     }
 }

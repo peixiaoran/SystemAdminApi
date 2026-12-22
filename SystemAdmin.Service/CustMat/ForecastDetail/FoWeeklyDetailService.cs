@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System.Drawing;
@@ -54,15 +54,7 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
-            try
-            {
-                return await _foWeeklyDetailRepo.GetForecastVersionPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<ForecastVersionDto>.Failure(500, ex.Message);
-            }
+            return await _foWeeklyDetailRepo.GetForecastVersionPage(getPage);
         }
 
         /// <summary>
@@ -71,16 +63,8 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
         {
-            try
-            {
-                var list = await _foWeeklyDetailRepo.GetSalesUserDrop();
-                return Result<List<SalesUserDropDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SalesUserDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _foWeeklyDetailRepo.GetSalesUserDrop();
+            return Result<List<SalesUserDropDto>>.Ok(list, "");
         }
 
         /// <summary>
@@ -91,58 +75,50 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail(string versionId, string? salesUserId)
         {
-            try
+            var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
+            if (version == null)
+                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+
+            long? salesUserIdValue = string.IsNullOrEmpty(salesUserId) ? null : long.Parse(salesUserId);
+
+            var periods = BuildPeriods(version.StartDate.Date);
+
+            var rows = version.IsLatest == 1
+                ? await _foWeeklyDetailRepo.GetAllSalesPartNumbers(salesUserIdValue)
+                : await _foWeeklyDetailRepo.GetAllImportedPartNumbers(version.VersionId, salesUserIdValue);
+            foreach (var row in rows)
             {
-                var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
-                if (version == null)
-                    return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
-
-                long? salesUserIdValue = string.IsNullOrEmpty(salesUserId) ? null : long.Parse(salesUserId);
-
-                var periods = BuildPeriods(version.StartDate.Date);
-
-                var rows = version.IsLatest == 1
-                    ? await _foWeeklyDetailRepo.GetAllSalesPartNumbers(salesUserIdValue)
-                    : await _foWeeklyDetailRepo.GetAllImportedPartNumbers(version.VersionId, salesUserIdValue);
-                foreach (var row in rows)
-                {
-                    row.Quantities = periods.ToDictionary(period => period.PeriodKey, period => 0m);
-                }
-
-                if (rows.Count > 0)
-                {
-                    var periodKeyOfDate = periods.ToDictionary(period => period.StartDate, period => period.PeriodKey);
-                    var rowOfPartNumber = rows.ToDictionary(row => row.PartNumber);
-
-                    var details = await _foWeeklyDetailRepo.GetForecastWeeklyDetails(version.VersionId, [.. rows.Select(row => row.PartNumber)]);
-                    foreach (var detail in details)
-                    {
-                        if (!rowOfPartNumber.TryGetValue(detail.PartNumber, out var row))
-                            continue;
-                        if (!periodKeyOfDate.TryGetValue(detail.HorizonDays.Date, out var periodKey))
-                            continue;
-                        row.Quantities[periodKey] += detail.Qty;
-                    }
-                }
-
-                await FillTotalsAndChangeRates(version, periods, rows);
-
-                var result = new FoWeeklyDetailDto
-                {
-                    VersionId = version.VersionId,
-                    VersionCode = version.VersionCode,
-                    StartDate = version.StartDate.Date,
-                    Periods = periods,
-                    Rows = rows,
-                };
-
-                return Result<FoWeeklyDetailDto>.Ok(result, "");
+                row.Quantities = periods.ToDictionary(period => period.PeriodKey, period => 0m);
             }
-            catch (Exception ex)
+
+            if (rows.Count > 0)
             {
-                _logger.LogError(ex, ex.Message);
-                return Result<FoWeeklyDetailDto>.Failure(500, ex.Message);
+                var periodKeyOfDate = periods.ToDictionary(period => period.StartDate, period => period.PeriodKey);
+                var rowOfPartNumber = rows.ToDictionary(row => row.PartNumber);
+
+                var details = await _foWeeklyDetailRepo.GetForecastWeeklyDetails(version.VersionId, [.. rows.Select(row => row.PartNumber)]);
+                foreach (var detail in details)
+                {
+                    if (!rowOfPartNumber.TryGetValue(detail.PartNumber, out var row))
+                        continue;
+                    if (!periodKeyOfDate.TryGetValue(detail.HorizonDays.Date, out var periodKey))
+                        continue;
+                    row.Quantities[periodKey] += detail.Qty;
+                }
             }
+
+            await FillTotalsAndChangeRates(version, periods, rows);
+
+            var result = new FoWeeklyDetailDto
+            {
+                VersionId = version.VersionId,
+                VersionCode = version.VersionCode,
+                StartDate = version.StartDate.Date,
+                Periods = periods,
+                Rows = rows,
+            };
+
+            return Result<FoWeeklyDetailDto>.Ok(result, "");
         }
 
         /// <summary>
@@ -169,7 +145,7 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return ([], string.Empty);
             }
         }
@@ -194,41 +170,33 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail(string versionId, string? salesUserId)
         {
-            try
+            long? salesUserIdValue = string.IsNullOrEmpty(salesUserId) ? null : long.Parse(salesUserId);
+
+            var archives = await _foWeeklyDetailRepo.GetForecastWeeklyArchives(long.Parse(versionId), salesUserIdValue);
+
+            FoWeeklyDetailDto? result = null;
+            foreach (var archive in archives)
             {
-                long? salesUserIdValue = string.IsNullOrEmpty(salesUserId) ? null : long.Parse(salesUserId);
+                if (string.IsNullOrEmpty(archive.ForecastDetail))
+                    continue;
 
-                var archives = await _foWeeklyDetailRepo.GetForecastWeeklyArchives(long.Parse(versionId), salesUserIdValue);
+                var detail = JsonSerializer.Deserialize<FoWeeklyDetailDto>(archive.ForecastDetail);
+                if (detail == null)
+                    continue;
 
-                FoWeeklyDetailDto? result = null;
-                foreach (var archive in archives)
-                {
-                    if (string.IsNullOrEmpty(archive.ForecastDetail))
-                        continue;
-
-                    var detail = JsonSerializer.Deserialize<FoWeeklyDetailDto>(archive.ForecastDetail);
-                    if (detail == null)
-                        continue;
-
-                    // 同一版本各业务人员的列定义相同，取第一份归档作为基础，其余只合并数据行
-                    if (result == null)
-                    {
-                        result = detail;
-                        continue;
-                    }
-                    result.Rows.AddRange(detail.Rows);
-                }
-
+                // 同一版本各业务人员的列定义相同，取第一份归档作为基础，其余只合并数据行
                 if (result == null)
-                    return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+                {
+                    result = detail;
+                    continue;
+                }
+                result.Rows.AddRange(detail.Rows);
+            }
 
-                return Result<FoWeeklyDetailDto>.Ok(result, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FoWeeklyDetailDto>.Failure(500, ex.Message);
-            }
+            if (result == null)
+                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+
+            return Result<FoWeeklyDetailDto>.Ok(result, "");
         }
 
         /// <summary>

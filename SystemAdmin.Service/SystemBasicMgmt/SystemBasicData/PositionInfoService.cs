@@ -22,16 +22,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<PositionInfoDto>> GetPositionInfoEntity(string positionId)
         {
-            try
-            {
-                var entity = await _userPositionRepo.GetPositionInfoEntity(long.Parse(positionId));
-                return Result<PositionInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<PositionInfoDto>.Failure(500, ex.Message);
-            }
+            var entity = await _userPositionRepo.GetPositionInfoEntity(long.Parse(positionId));
+            return Result<PositionInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -40,16 +32,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<PositionInfoDto>>> GetPositionInfoList()
         {
-            try
-            {
-                var list = await _userPositionRepo.GetPositionInfoList();
-                return Result<List<PositionInfoDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<PositionInfoDto>>.Failure(500, ex.Message);
-            }
+            var list = await _userPositionRepo.GetPositionInfoList();
+            return Result<List<PositionInfoDto>>.Ok(list, "");
         }
     }
 }

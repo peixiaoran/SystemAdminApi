@@ -24,16 +24,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<List<SysModuleInfoDto>>> GetModuleList()
         {
-            try
-            {
-                var moduleList = await _sysModuleMenuRepo.GetModuleList(_loginuser.UserId);
-                return Result<List<SysModuleInfoDto>>.Ok(moduleList, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SysModuleInfoDto>>.Failure(500, ex.Message);
-            }
+            var moduleList = await _sysModuleMenuRepo.GetModuleList(_loginuser.UserId);
+            return Result<List<SysModuleInfoDto>>.Ok(moduleList, "");
         }
 
         /// <summary>
@@ -43,16 +35,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <returns></returns>
         public async Task<Result<List<SysMenuInfoDto>>> GetMenuTreeList(string moduleId)
         {
-            try
-            {
-                var menuTree = await _sysModuleMenuRepo.GetMenuTreeList(long.Parse(moduleId), _loginuser.UserId);
-                return Result<List<SysMenuInfoDto>>.Ok(menuTree, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SysMenuInfoDto>>.Failure(500, ex.Message.ToString());
-            }
+            var menuTree = await _sysModuleMenuRepo.GetMenuTreeList(long.Parse(moduleId), _loginuser.UserId);
+            return Result<List<SysMenuInfoDto>>.Ok(menuTree, "");
         }
     }
 }

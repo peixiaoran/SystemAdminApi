@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
@@ -33,16 +34,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<List<CurrencyInfoDropDto>>> GetCurrencyInfoDrop()
         {
-            try
-            {
-                var drop = await _exchangeRateRepo.GetCurrencyInfoDrop();
-                return Result<List<CurrencyInfoDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<CurrencyInfoDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _exchangeRateRepo.GetCurrencyInfoDrop();
+            return Result<List<CurrencyInfoDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -52,87 +45,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<int>> InsertExchangeRate(ExchangeRateUpsert upsert)
         {
-            try
+            if (upsert.CurrencyCode == upsert.ExchangeCurrencyCode)
             {
-                if (upsert.CurrencyCode == upsert.ExchangeCurrencyCode)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}IsRepeat"));
+            }
+            else
+            {
+                bool isExist = await _exchangeRateRepo.GetExchangeRateIsExist(upsert.CurrencyCode, upsert.ExchangeCurrencyCode, upsert.YearMonth);
+                if (isExist)
                 {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}IsRepeat"));
-                }
-                else
-                {
-                    bool isExist = await _exchangeRateRepo.GetExchangeRateIsExist(upsert.CurrencyCode, upsert.ExchangeCurrencyCode, upsert.YearMonth);
-                    if (isExist)
-                    {
-                        return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}IsExist"));
-                    }
-                    else
-                    {
-                        var entity = new ExchangeRateEntity()
-                        {
-                            CurrencyCode = upsert.CurrencyCode,
-                            ExchangeCurrencyCode = upsert.ExchangeCurrencyCode,
-                            ExchangeRate = upsert.ExchangeRate,
-                            YearMonth = upsert.YearMonth,
-                            Remark = upsert.Remark,
-                            CreatedBy = _loginuser.UserId,
-                            CreatedDate = DateTime.Now
-                        };
-
-                        await _db.BeginTranAsync();
-                        var count = await _exchangeRateRepo.InsertExchangeRate(entity);
-                        await _db.CommitTranAsync();
-
-                        return count >= 1
-                                ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                                : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// 删除汇率对照信息
-        /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
-        public async Task<Result<int>> DeleteExchangeRate(ExchangeRateUpsert upsert)
-        {
-            try
-            {
-                await _db.BeginTranAsync();
-                var count = await _exchangeRateRepo.DeleteExchangeRate(upsert.CurrencyCode, upsert.ExchangeCurrencyCode, upsert.YearMonth);
-                await _db.CommitTranAsync();
-
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// 修改汇率对照信息
-        /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
-        public async Task<Result<int>> UpdateExchangeRate(ExchangeRateUpsert upsert)
-        {
-            try
-            {
-                if (upsert.CurrencyCode == upsert.ExchangeCurrencyCode)
-                {
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}IsRepeat"));
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}IsExist"));
                 }
                 else
                 {
@@ -143,24 +65,77 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
                         ExchangeRate = upsert.ExchangeRate,
                         YearMonth = upsert.YearMonth,
                         Remark = upsert.Remark,
-                        ModifiedBy = _loginuser.UserId,
-                        ModifiedDate = DateTime.Now
+                        CreatedBy = _loginuser.UserId,
+                        CreatedDate = DateTime.Now
                     };
 
-                    await _db.BeginTranAsync();
-                    var count = await _exchangeRateRepo.UpdateExchangeRate(entity);
-                    await _db.CommitTranAsync();
+                    var txResult = await _db.ExecuteInTranAsync(async () =>
+                    {
+                        var count = await _exchangeRateRepo.InsertExchangeRate(entity);
+                        return new { count };
+                    });
+                    var count = txResult.count;
 
                     return count >= 1
-                            ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                            ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                            : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
                 }
             }
-            catch (Exception ex)
+        }
+
+        /// <summary>
+        /// 删除汇率对照信息
+        /// </summary>
+        /// <param name="upsert"></param>
+        /// <returns></returns>
+        public async Task<Result<int>> DeleteExchangeRate(ExchangeRateUpsert upsert)
+        {
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                var count = await _exchangeRateRepo.DeleteExchangeRate(upsert.CurrencyCode, upsert.ExchangeCurrencyCode, upsert.YearMonth);
+                return new { count };
+            });
+            var count = txResult.count;
+
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+        }
+
+        /// <summary>
+        /// 修改汇率对照信息
+        /// </summary>
+        /// <param name="upsert"></param>
+        /// <returns></returns>
+        public async Task<Result<int>> UpdateExchangeRate(ExchangeRateUpsert upsert)
+        {
+            if (upsert.CurrencyCode == upsert.ExchangeCurrencyCode)
+            {
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}IsRepeat"));
+            }
+            else
+            {
+                var entity = new ExchangeRateEntity()
+                {
+                    CurrencyCode = upsert.CurrencyCode,
+                    ExchangeCurrencyCode = upsert.ExchangeCurrencyCode,
+                    ExchangeRate = upsert.ExchangeRate,
+                    YearMonth = upsert.YearMonth,
+                    Remark = upsert.Remark,
+                    ModifiedBy = _loginuser.UserId,
+                    ModifiedDate = DateTime.Now
+                };
+
+                var txResult = await _db.ExecuteInTranAsync(async () =>
+                {
+                    var count = await _exchangeRateRepo.UpdateExchangeRate(entity);
+                    return new { count };
+                });
+                var count = txResult.count;
+
+                return count >= 1
+                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
             }
         }
 
@@ -171,16 +146,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<ResultPaged<ExchangeRateDto>> GetExchangeRatePage(GetExchangeRatePage getPage)
         {
-            try
-            {
-                var page = await _exchangeRateRepo.GetExchangeRatePage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<ExchangeRateDto>.Failure(500, ex.Message);
-            }
+            var page = await _exchangeRateRepo.GetExchangeRatePage(getPage);
+            return page;
         }
 
         /// <summary>
@@ -190,16 +157,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<ExchangeRateDto>> GetExchangeRateEntity(GetExchangeRateEntity getEntity)
         {
-            try
-            {
-                var entity = await _exchangeRateRepo.GetExchangeRateEntity(getEntity);
-                return Result<ExchangeRateDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<ExchangeRateDto>.Failure(500, ex.Message);
-            }
+            var entity = await _exchangeRateRepo.GetExchangeRateEntity(getEntity);
+            return Result<ExchangeRateDto>.Ok(entity, "");
         }
     }
 }

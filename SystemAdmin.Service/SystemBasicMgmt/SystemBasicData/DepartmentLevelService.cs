@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
@@ -33,34 +34,28 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> InsertDepartmentLevel(DepartmentLevelUpsert upsert)
         {
-            try
+            var entity = new DepartmentLevelEntity()
             {
-                var entity = new DepartmentLevelEntity()
-                {
-                    DepartmentLevelId = SnowFlakeSingle.Instance.NextId(),
-                    DepartmentLevelCode = upsert.DepartmentLevelCode,
-                    DepartmentLevelNameCn = upsert.DepartmentLevelNameCn,
-                    DepartmentLevelNameEn = upsert.DepartmentLevelNameEn,
-                    SortOrder = upsert.SortOrder,
-                    Description = upsert.Description,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                };
+                DepartmentLevelId = SnowFlakeSingle.Instance.NextId(),
+                DepartmentLevelCode = upsert.DepartmentLevelCode,
+                DepartmentLevelNameCn = upsert.DepartmentLevelNameCn,
+                DepartmentLevelNameEn = upsert.DepartmentLevelNameEn,
+                SortOrder = upsert.SortOrder,
+                Description = upsert.Description,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _deptLevelRepo.InsertDepartmentLevel(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -70,22 +65,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> DeleteDepartmentLevel(string deptlevelId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 int count = await _deptLevelRepo.DeleteDepartmentLevel(long.Parse(deptlevelId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -95,34 +84,28 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> UpdateDepartmentLevel(DepartmentLevelUpsert upsert)
         {
-            try
+            var entity = new DepartmentLevelEntity()
             {
-                var entity = new DepartmentLevelEntity()
-                {
-                    DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
-                    DepartmentLevelCode = upsert.DepartmentLevelCode,
-                    DepartmentLevelNameCn = upsert.DepartmentLevelNameCn,
-                    DepartmentLevelNameEn = upsert.DepartmentLevelNameEn,
-                    SortOrder = upsert.SortOrder,
-                    Description = upsert.Description,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
+                DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
+                DepartmentLevelCode = upsert.DepartmentLevelCode,
+                DepartmentLevelNameCn = upsert.DepartmentLevelNameCn,
+                DepartmentLevelNameEn = upsert.DepartmentLevelNameEn,
+                SortOrder = upsert.SortOrder,
+                Description = upsert.Description,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _deptLevelRepo.UpdateDepartmentLevel(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -132,16 +115,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<DepartmentLevelDto>> GetDepartmentLevelEntity(string deptlevelId)
         {
-            try
-            {
-                var entity = await _deptLevelRepo.GetDepartmentLevelEntity(long.Parse(deptlevelId));
-                return Result<DepartmentLevelDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<DepartmentLevelDto>.Failure(500, ex.Message);
-            }
+            var entity = await _deptLevelRepo.GetDepartmentLevelEntity(long.Parse(deptlevelId));
+            return Result<DepartmentLevelDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -150,16 +125,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<DepartmentLevelDto>>> GetDepartmentLevelList()
         {
-            try
-            {
-                var list = await _deptLevelRepo.GetDepartmentLevelList();
-                return Result<List<DepartmentLevelDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentLevelDto>>.Failure(500, ex.Message);
-            }
+            var list = await _deptLevelRepo.GetDepartmentLevelList();
+            return Result<List<DepartmentLevelDto>>.Ok(list, "");
         }
     }
 }

@@ -7,6 +7,12 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto
     public class RoleMenuDto
     {
         /// <summary>
+        /// 所属模块Id
+        /// </summary>
+        [JsonConverter(typeof(LongToStringConverter))]
+        public long ModuleId { get; set; }
+
+        /// <summary>
         /// 菜单Id
         /// </summary>
         [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]

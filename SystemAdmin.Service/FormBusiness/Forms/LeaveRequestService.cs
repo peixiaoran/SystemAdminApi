@@ -3,6 +3,7 @@ using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Entity;
@@ -56,16 +57,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
-            try
-            {
-                var drop = await _leaveRequest.GetDepartmentDrop();
-                return Result<List<DepartmentDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _leaveRequest.GetDepartmentDrop();
+            return Result<List<DepartmentDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -75,15 +68,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView(GetAgentUserPage getPage)
         {
-            try
-            {
-                return await _leaveRequest.GetUserInfoAgentView(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<AgentUserInfoDto>.Failure(500, ex.Message);
-            }
+            return await _leaveRequest.GetUserInfoAgentView(getPage);
         }
 
         /// <summary>
@@ -123,15 +108,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// </summary>
         public async Task<Result<bool>> ValidateLeaveRequest(string formId)
         {
-            try
-            {
-                return await _leaveValidator.ValidateLeaveRequest(long.Parse(formId));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<bool>.Failure(500, ex.Message);
-            }
+            return await _leaveValidator.ValidateLeaveRequest(long.Parse(formId));
         }
 
         /// <summary>
@@ -141,14 +118,13 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<LeaveRequestDto>> InitLeaveRequest(string formTypeId)
         {
-            try
+            var formId = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-                var formId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
+                var newFormId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
 
                 var leaveRequest = new LeaveRequestEntity()
                 {
-                    FormId = long.Parse(formId),
+                    FormId = long.Parse(newFormId),
                     LeaveType = null,
                     LeaveReason = null,
                     StartDateTime = null,
@@ -161,21 +137,15 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 };
 
                 await _leaveRequest.InitLeaveRequest(leaveRequest);
-                await _formmanger.MatchWorkflowRule(long.Parse(formId));
-                await _db.CommitTranAsync();
+                await _formmanger.MatchWorkflowRule(long.Parse(newFormId));
+                return newFormId;
+            });
 
-                var leaveRequestDto = await _leaveRequest.GetLeaveRequest(long.Parse(formId));
-                leaveRequestDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                leaveRequestDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                leaveRequestDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
-                return Result<LeaveRequestDto>.Ok(leaveRequestDto);
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<LeaveRequestDto>.Failure(500, ex.Message);
-            }
+            var leaveRequestDto = await _leaveRequest.GetLeaveRequest(long.Parse(formId));
+            leaveRequestDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            leaveRequestDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            leaveRequestDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
+            return Result<LeaveRequestDto>.Ok(leaveRequestDto);
         }
 
         /// <summary>
@@ -185,25 +155,17 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<LeaveRequestDto>> GetLeaveRequest(string formId, string type)
         {
-            try
+            var isCan = await _formChecker.CanView(long.Parse(formId), type);
+            if (!isCan)
             {
-                var isCan = await _formChecker.CanView(long.Parse(formId), type);
-                if (!isCan)
-                {
-                    return Result<LeaveRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
-                }
+                return Result<LeaveRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+            }
 
-                var form = await _leaveRequest.GetLeaveRequest(long.Parse(formId));
-                form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
-                return Result<LeaveRequestDto>.Ok(form);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<LeaveRequestDto>.Failure(500, ex.Message);
-            }
+            var form = await _leaveRequest.GetLeaveRequest(long.Parse(formId));
+            form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
+            return Result<LeaveRequestDto>.Ok(form);
         }
 
         /// <summary>
@@ -213,7 +175,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> SaveLeaveRequest(LeaveRequestSave save)
         {
-            try
+            var count = await _db.ExecuteInTranAsync(async () =>
             {
                 var entity = new LeaveRequestEntity()
                 {
@@ -223,28 +185,21 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     StartDateTime = save.StartDateTime,
                     EndDateTime = save.EndDateTime,
                     LeaveHours = save.StartDateTime == null || save.EndDateTime == null
-                        ? null
+                        ? 0.00m
                         : LeaveHoursCalculator.CalcTotalHours(save.StartDateTime.Value, save.EndDateTime.Value),
                     AgentUserId = string.IsNullOrWhiteSpace(save.AgentUserId) ? null : long.Parse(save.AgentUserId),
                     AgentUserName = save.AgentUserName,
                     ModifiedBy = _loginuser.UserId,
                     ModifiedDate = DateTime.Now
                 };
-                await _db.BeginTranAsync();
-                var count = await _leaveRequest.SaveLeaveRequest(entity);
+                var savedCount = await _leaveRequest.SaveLeaveRequest(entity);
                 await _formmanger.SaveFormInstance(long.Parse(save.FormId));
-                await _db.CommitTranAsync();
+                return savedCount;
+            });
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}SaveFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
         }
     }
 }

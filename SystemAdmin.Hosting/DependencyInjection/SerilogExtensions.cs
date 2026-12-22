@@ -39,7 +39,9 @@ namespace SystemAdmin.Hosting.DependencyInjection
         {
             sink.Logger(lc => lc
                 .Filter.ByIncludingOnly(filter)
-                .WriteTo.File(Path.Combine(dayRoot, $"{name}.log")));
+                .WriteTo.File(
+                    Path.Combine(dayRoot, $"{name}.log"),
+                    outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [TraceId:{RequestId}] {Message:lj}{NewLine}{Exception}"));
         }
     }
 }

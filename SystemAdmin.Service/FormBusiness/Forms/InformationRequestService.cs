@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Entity;
@@ -37,16 +38,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<ITCategoryDropDto>>> GetITCategoryDrop()
         {
-            try
-            {
-                var list = await _informationRequest.GetITCategoryDrop();
-                return Result<List<ITCategoryDropDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<ITCategoryDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _informationRequest.GetITCategoryDrop();
+            return Result<List<ITCategoryDropDto>>.Ok(list);
         }
 
         /// <summary>
@@ -56,14 +49,13 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<InformationRequestDto>> InitInformationRequest(string formTypeId)
         {
-            try
+            var formId = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-                var formId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
+                var newFormId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
 
                 var informationRequest = new InformationRequestEntity()
                 {
-                    FormId = long.Parse(formId),
+                    FormId = long.Parse(newFormId),
                     Category = null,
                     CurrentSituation = null,
                     Expectations = null,
@@ -74,22 +66,16 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 };
 
                 await _informationRequest.InitInformationRequest(informationRequest);
-                await _formmanger.MatchWorkflowRule(long.Parse(formId));
-                await _db.CommitTranAsync();
+                await _formmanger.MatchWorkflowRule(long.Parse(newFormId));
+                return newFormId;
+            });
 
-                var informationRequestDto = await _informationRequest.GetInformationRequest(long.Parse(formId));
-                informationRequestDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                informationRequestDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                informationRequestDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                informationRequestDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
-                return Result<InformationRequestDto>.Ok(informationRequestDto);
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<InformationRequestDto>.Failure(500, ex.Message);
-            }
+            var informationRequestDto = await _informationRequest.GetInformationRequest(long.Parse(formId));
+            informationRequestDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            informationRequestDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            informationRequestDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            informationRequestDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
+            return Result<InformationRequestDto>.Ok(informationRequestDto);
         }
 
         /// <summary>
@@ -100,26 +86,18 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<InformationRequestDto>> GetInformationRequest(string formId, string type)
         {
-            try
+            var isCan = await _formChecker.CanView(long.Parse(formId), type);
+            if (!isCan)
             {
-                var isCan = await _formChecker.CanView(long.Parse(formId), type);
-                if (!isCan)
-                {
-                    return Result<InformationRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
-                }
+                return Result<InformationRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+            }
 
-                var form = await _informationRequest.GetInformationRequest(long.Parse(formId));
-                form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
-                return Result<InformationRequestDto>.Ok(form);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<InformationRequestDto>.Failure(500, ex.Message);
-            }
+            var form = await _informationRequest.GetInformationRequest(long.Parse(formId));
+            form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
+            return Result<InformationRequestDto>.Ok(form);
         }
 
         /// <summary>
@@ -129,34 +107,28 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> SaveInformationRequest(InformationRequestSave save)
         {
-            try
+            var entity = new InformationRequestEntity()
             {
-                var entity = new InformationRequestEntity()
-                {
-                    FormId = long.Parse(save.FormId),
-                    Category = save.Category,
-                    CurrentSituation = save.CurrentSituation,
-                    Expectations = save.Expectations,
-                    EstimatedDays = save.EstimatedDays,
-                    Rating = save.Rating,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
-                await _db.BeginTranAsync();
+                FormId = long.Parse(save.FormId),
+                Category = save.Category,
+                CurrentSituation = save.CurrentSituation,
+                Expectations = save.Expectations,
+                EstimatedDays = save.EstimatedDays,
+                Rating = save.Rating,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _informationRequest.SaveInformationRequest(entity);
                 await _formmanger.SaveFormInstance(long.Parse(save.FormId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}SaveFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
         }
     }
 }

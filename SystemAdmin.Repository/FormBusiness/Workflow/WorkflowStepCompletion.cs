@@ -67,7 +67,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (!_registry.TryGetValue(guidance, out var handler))
             {
-                return Result<bool>.Failure(500, _localization.ReturnMsg($"{_this}.GuidanceHandlerNotFound", _lang.Locale, guidance));
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}.GuidanceHandlerNotFound", _lang.Locale, guidance));
             }
 
             return await handler(formId);

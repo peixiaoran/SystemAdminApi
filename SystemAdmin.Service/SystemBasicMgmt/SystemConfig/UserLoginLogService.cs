@@ -23,16 +23,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<ResultPaged<UserLogOutDto>> GetUserLoginLogPage(GetUserLoginLogPage getPage)
         {
-            try
-            {
-                var page = await _userLoginLogRepo.GetUserLoginLogPage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<UserLogOutDto>.Failure(500, ex.Message);
-            }
+            var page = await _userLoginLogRepo.GetUserLoginLogPage(getPage);
+            return page;
         }
     }
 }

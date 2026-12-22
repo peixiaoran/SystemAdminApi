@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OfficeOpenXml;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
@@ -33,22 +33,14 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// </summary>
         public async Task<Result<FormPdfDto>> ExportFormQueryExcel(GetFormQueryPage getpage)
         {
-            try
+            var dt = await _basicQueryRepo.GetFormQueryExcel(getpage);
+            var title = Msg("Title");
+            var excel = new FormPdfDto
             {
-                var dt = await _basicQueryRepo.GetFormQueryExcel(getpage);
-                var title = Msg("Title");
-                var excel = new FormPdfDto
-                {
-                    FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
-                    FileStream = BuildFormQueryExcel(dt, title)
-                };
-                return Result<FormPdfDto>.Ok(excel);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
-            }
+                FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
+                FileStream = BuildFormQueryExcel(dt, title)
+            };
+            return Result<FormPdfDto>.Ok(excel);
         }
 
         /// <summary>
@@ -56,22 +48,14 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// </summary>
         public async Task<Result<FormPdfDto>> ExportGeneralQueryExcel(GetGeneralQueryPage getpage)
         {
-            try
+            var dt = await _generalQueryRepo.GetGeneralQueryExcel(getpage);
+            var title = Msg("Title");
+            var excel = new FormPdfDto
             {
-                var dt = await _generalQueryRepo.GetGeneralQueryExcel(getpage);
-                var title = Msg("Title");
-                var excel = new FormPdfDto
-                {
-                    FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
-                    FileStream = BuildFormQueryExcel(dt, title)
-                };
-                return Result<FormPdfDto>.Ok(excel);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
-            }
+                FileName = $"{title}_{DateTime.Now:yyyyMMddHHmmss}.xlsx",
+                FileStream = BuildFormQueryExcel(dt, title)
+            };
+            return Result<FormPdfDto>.Ok(excel);
         }
 
         /// <summary>

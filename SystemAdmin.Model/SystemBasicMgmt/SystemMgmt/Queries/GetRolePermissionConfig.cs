@@ -1,9 +1,9 @@
-﻿namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries
+namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries
 {
     /// <summary>
-    /// 查询角色模块列表请求参数
+    /// 查询角色模块菜单权限配置请求参数
     /// </summary>
-    public class GetRoleModuleList
+    public class GetRolePermissionConfig
     {
         /// <summary>
         /// 角色Id

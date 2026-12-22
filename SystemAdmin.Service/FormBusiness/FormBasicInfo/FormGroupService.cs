@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Commands;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Dto;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
@@ -34,32 +35,26 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> InsertFormGroupInfo(FormGroupUpsert upsert)
         {
-            try
+            var entity = new FormGroupEntity()
             {
-                var entity = new FormGroupEntity()
-                {
-                    FormGroupId = SnowFlakeSingle.Instance.NextId(),
-                    FormGroupNameCn = upsert.FormGroupNameCn,
-                    FormGroupNameEn = upsert.FormGroupNameEn,
-                    SortOrder = upsert.SortOrder,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                };
+                FormGroupId = SnowFlakeSingle.Instance.NextId(),
+                FormGroupNameCn = upsert.FormGroupNameCn,
+                FormGroupNameEn = upsert.FormGroupNameEn,
+                SortOrder = upsert.SortOrder,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _formGroupRepo.InsertFormGroupInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -69,25 +64,19 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> DeleteFormGroupInfo(string formGroupId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 // 删除表单组别
                 int delFormGroupCount = await _formGroupRepo.DeleteFormGroupInfo(long.Parse(formGroupId));
                 // 删除表单组别下的表单类别
                 int delFormTypeCount = await _formGroupRepo.DeleteFormTypeInfo(long.Parse(formGroupId));
-                await _db.CommitTranAsync();
+                return new { delFormGroupCount };
+            });
+            var delFormGroupCount = txResult.delFormGroupCount;
 
-                return delFormGroupCount >= 1
-                        ? Result<int>.Ok(delFormGroupCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return delFormGroupCount >= 1
+                    ? Result<int>.Ok(delFormGroupCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -97,32 +86,26 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> UpdateFormGroupInfo(FormGroupUpsert upsert)
         {
-            try
+            var entity = new FormGroupEntity()
             {
-                var entity = new FormGroupEntity()
-                {
-                    FormGroupId = long.Parse(upsert.FormGroupId),
-                    FormGroupNameCn = upsert.FormGroupNameCn,
-                    FormGroupNameEn = upsert.FormGroupNameEn,
-                    SortOrder = upsert.SortOrder,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                };
+                FormGroupId = long.Parse(upsert.FormGroupId),
+                FormGroupNameCn = upsert.FormGroupNameCn,
+                FormGroupNameEn = upsert.FormGroupNameEn,
+                SortOrder = upsert.SortOrder,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _formGroupRepo.UpdateFormGroupInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -132,16 +115,8 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<Result<FormGroupDto>> GetFormGroupEntity(string formGroupId)
         {
-            try
-            {
-                var entity = await _formGroupRepo.GetFormGroupEntity(long.Parse(formGroupId));
-                return Result<FormGroupDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormGroupDto>.Failure(500, ex.Message);
-            }
+            var entity = await _formGroupRepo.GetFormGroupEntity(long.Parse(formGroupId));
+            return Result<FormGroupDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -151,15 +126,7 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <returns></returns>
         public async Task<ResultPaged<FormGroupDto>> GetFormGroupPage(GetFormGroupPage getPage)
         {
-            try
-            {
-                return await _formGroupRepo.GetFormGroupPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<FormGroupDto>.Failure(500, ex.Message);
-            }
+            return await _formGroupRepo.GetFormGroupPage(getPage);
         }
     }
 }

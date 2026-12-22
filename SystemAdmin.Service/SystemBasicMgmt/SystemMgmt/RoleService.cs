@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
@@ -28,58 +29,33 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         }
 
         /// <summary>
-        /// 角色模块下拉
-        /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
-        public async Task<Result<List<RoleModuleDropDto>>> GetRoleModuleDrop(string roleId)
-        {
-            try
-            {
-                var drop = await _roleRepo.GetRoleModuleDrop(long.Parse(roleId));
-                return Result<List<RoleModuleDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<RoleModuleDropDto>>.Failure(500, ex.Message.ToString());
-            }
-        }
-
-        /// <summary>
         /// 新增角色
         /// </summary>
         /// <param name="upsert"></param>
         /// <returns></returns>
         public async Task<Result<int>> InsertRole(RoleInfoUpsert upsert)
         {
-            try
+            var entity = new RoleInfoEntity
             {
-                var entity = new RoleInfoEntity
-                {
-                    RoleId = SnowFlakeSingle.Instance.NextId(),
-                    RoleCode = upsert.RoleCode,
-                    RoleNameCn = upsert.RoleNameCn,
-                    RoleNameEn = upsert.RoleNameEn,
-                    Description = upsert.Description,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                };
+                RoleId = SnowFlakeSingle.Instance.NextId(),
+                RoleCode = upsert.RoleCode,
+                RoleNameCn = upsert.RoleNameCn,
+                RoleNameEn = upsert.RoleNameEn,
+                Description = upsert.Description,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _roleRepo.InsertRole(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -89,37 +65,30 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> DeleteRole(string roleId)
         {
-            try
+            // 查询角色是否被使用
+            bool isRoleUsed = await _roleRepo.GetUserRoleIsExist(long.Parse(roleId));
+            if (!isRoleUsed)
             {
-                // 查询角色是否被使用
-                bool isRoleUsed = await _roleRepo.GetUserRoleIsExist(long.Parse(roleId));
-                if (!isRoleUsed)
-                {
 
-                    await _db.BeginTranAsync();
+                var txResult = await _db.ExecuteInTranAsync(async () =>
+                {
                     // 删除角色
                     int delRoleCount = await _roleRepo.DeleteRole(long.Parse(roleId));
                     // 删除角色模块绑定
-                    int delRoleModuleCount = await _roleRepo.DeleleRoleModule(long.Parse(roleId));
+                    int delRoleModuleCount = await _roleRepo.DeleteRoleModule(long.Parse(roleId));
                     // 删除角色菜单绑定
                     int delRoleMenuCount = await _roleRepo.DeleteRoleMenu(long.Parse(roleId));
 
-                    await _db.CommitTranAsync();
-                    return delRoleCount >= 1
-                            ? Result<int>.Ok(delRoleCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                            : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-                }
-                else
-                {
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}RoleUsed"));
-                }
+                    return new { delRoleCount };
+                });
+                var delRoleCount = txResult.delRoleCount;
+                return delRoleCount >= 1
+                        ? Result<int>.Ok(delRoleCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
             }
-            catch (Exception ex)
+            else
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}RoleUsed"));
             }
         }
 
@@ -130,33 +99,27 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> UpdateRole(RoleInfoUpsert upsert)
         {
-            try
+            var entity = new RoleInfoEntity
             {
-                var entity = new RoleInfoEntity
-                {
-                    RoleId = long.Parse(upsert.RoleId),
-                    RoleCode = upsert.RoleCode,
-                    RoleNameCn = upsert.RoleNameCn,
-                    RoleNameEn = upsert.RoleNameEn,
-                    Description = upsert.Description,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
+                RoleId = long.Parse(upsert.RoleId),
+                RoleCode = upsert.RoleCode,
+                RoleNameCn = upsert.RoleNameCn,
+                RoleNameEn = upsert.RoleNameEn,
+                Description = upsert.Description,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _roleRepo.UpdateRole(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -166,16 +129,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<RoleInfoDto>> GetRoleEntity(string roleId)
         {
-            try
-            {
-                var entity = await _roleRepo.GetRoleEntity(long.Parse(roleId));
-                return Result<RoleInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<RoleInfoDto>.Failure(500, ex.Message.ToString());
-            }
+            var entity = await _roleRepo.GetRoleEntity(long.Parse(roleId));
+            return Result<RoleInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -185,134 +140,77 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<ResultPaged<RoleInfoDto>> GetRolePage(GetRoleInfoPage getPage)
         {
-            try
-            {
-                return await _roleRepo.GetRolePage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<RoleInfoDto>.Failure(500, ex.Message.ToString());
-            }
+            return await _roleRepo.GetRolePage(getPage);
         }
 
         /// <summary>
-        /// 查询角色模块绑定列表
+        /// 查询角色模块菜单权限配置
         /// </summary>
-        /// <param name="getList"></param>
+        /// <param name="getConfig"></param>
         /// <returns></returns>
-        public async Task<Result<List<RoleModuleDto>>> GetRoleModuleList(GetRoleModuleList getList)
+        public async Task<Result<List<RoleModuleDto>>> GetRolePermissionConfig(GetRolePermissionConfig getConfig)
         {
-            try
-            {
-                var list = await _roleRepo.GetRoleModuleList(long.Parse(getList.RoleId));
-                return Result<List<RoleModuleDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<RoleModuleDto>>.Failure(500, ex.Message.ToString());
-            }
+            var list = await _roleRepo.GetRolePermissionConfig(long.Parse(getConfig.RoleId));
+            return Result<List<RoleModuleDto>>.Ok(list, "");
         }
 
         /// <summary>
-        /// 查询角色菜单绑定树
-        /// </summary>
-        /// <param name="getTree"></param>
-        /// <returns></returns>
-        public async Task<Result<List<RoleMenuDto>>> GetRoleMenuTree(GetRoleMenuTree getTree)
-        {
-            try
-            {
-                var list = await _roleRepo.GetRoleMenuTree(long.Parse(getTree.RoleId), long.Parse(getTree.ModuleId));
-                return Result<List<RoleMenuDto>>.Ok(list, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<RoleMenuDto>>.Failure(500, ex.Message.ToString());
-            }
-        }
-
-        /// <summary>
-        /// 修改角色模块绑定
+        /// 修改角色模块菜单权限配置
         /// </summary>
         /// <param name="upsert"></param>
         /// <returns></returns>
-        public async Task<Result<int>> UpdateRoleModuleList(RoleModuleUpsert upsert)
+        public async Task<Result<int>> UpdateRolePermissionConfig(RolePermissionUpsert upsert)
         {
-            try
-            {
-                List<long> unSelectdModuleIds = upsert.UnSelectedModuleIds
-                                                .Where(moduleId => long.TryParse(moduleId, out _))
-                                                .Select(long.Parse)
-                                                .ToList();
-                // 查询未选中模块下的菜单Id
-                var delMenuIds = await _roleRepo.GetMenuIds(unSelectdModuleIds);
-                // 删除角色菜单绑定
-                var delRoleMenuCount = await _roleRepo.DeleleRoleMenu(long.Parse(upsert.RoleId), delMenuIds);
-                // 删除角色全部模块绑定
-                var delRoleModuleCount = await _roleRepo.DeleleRoleModule(long.Parse(upsert.RoleId));
+            var roleId = long.Parse(upsert.RoleId);
+            var selectedModuleIds = upsert.SelectedModuleIds
+                                           .Where(moduleId => long.TryParse(moduleId, out _))
+                                           .Select(long.Parse)
+                                           .Distinct()
+                                           .ToList();
 
-                // 再新增角色模块绑定
-                List<RoleModuleEntity> insertRoleModuleList = upsert.SelectedModuleIds
-                                       .Select(moduleId => new RoleModuleEntity
-                                       {
-                                           RoleId = long.Parse(upsert.RoleId),
-                                           ModuleId = long.Parse(moduleId),
-                                           CreatedBy = _loginuser.UserId,
-                                           CreatedDate = DateTime.Now,
-                                           ModifiedBy = _loginuser.UserId,
-                                           ModifiedDate = DateTime.Now,
-                                       }).ToList();
-                var insertRoleModuleCount = await _roleRepo.InsertRoleModule(insertRoleModuleList);
-                await _db.CommitTranAsync();
+            // 只保留已选模块下的菜单，避免取消模块后仍残留该模块的菜单绑定
+            var allowedMenuIds = (await _roleRepo.GetMenuIds(selectedModuleIds)).ToHashSet();
+            var selectedMenuIds = upsert.SelectedMenuIds
+                                         .Where(menuId => long.TryParse(menuId, out _))
+                                         .Select(long.Parse)
+                                         .Distinct()
+                                         .Where(allowedMenuIds.Contains)
+                                         .ToList();
 
-                return Result<int>.Ok(insertRoleModuleCount, _localization.ReturnMsg($"{_this}RoleModuleUpdateSuccess"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
-        }
+            var userId = _loginuser.UserId;
+            var now = DateTime.Now;
 
-        /// <summary>
-        /// 修改角色菜单绑定
-        /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
-        public async Task<Result<int>> UpdateRoleMenuList(RoleMenuUpsert upsert)
-        {
-            try
+            await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-                // 删除角色全部菜单绑定
-                var delMenuIds = await _roleRepo.GetModuleMenuIds(long.Parse(upsert.ModuleId));
-                var delRoleMenuIdCount = await _roleRepo.DeleteRoleMenu(long.Parse(upsert.RoleId), delMenuIds);
-                // 再新增角色菜单绑定
-                var insertRoleMenuList = upsert.SelectedMenuIds
-                .Select(menuid => new RoleMenuEntity
-                {
-                    RoleId = long.Parse(upsert.RoleId),
-                    MenuId = long.Parse(menuid),
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                }).ToList();
-                var insertRoleMenuCount = await _roleRepo.InsertRoleMenu(insertRoleMenuList);
-                await _db.CommitTranAsync();
+                await _roleRepo.DeleteRoleModule(roleId);
+                await _roleRepo.DeleteRoleMenu(roleId);
 
-                return Result<int>.Ok(insertRoleMenuCount, _localization.ReturnMsg($"{_this}RoleMenuUpdateSuccess"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+                var roleModuleList = selectedModuleIds
+                    .Select(moduleId => new RoleModuleEntity
+                    {
+                        RoleId = roleId,
+                        ModuleId = moduleId,
+                        CreatedBy = userId,
+                        CreatedDate = now,
+                        ModifiedBy = userId,
+                        ModifiedDate = now
+                    }).ToList();
+                await _roleRepo.InsertRoleModule(roleModuleList);
+
+                var roleMenuList = selectedMenuIds
+                    .Select(menuId => new RoleMenuEntity
+                    {
+                        RoleId = roleId,
+                        MenuId = menuId,
+                        CreatedBy = userId,
+                        CreatedDate = now,
+                        ModifiedBy = userId,
+                        ModifiedDate = now
+                    }).ToList();
+                await _roleRepo.InsertRoleMenu(roleMenuList);
+            });
+
+            return Result<int>.Ok(selectedModuleIds.Count, _localization.ReturnMsg($"{_this}RolePermissionUpdateSuccess"));
         }
     }
 }

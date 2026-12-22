@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Dto;
@@ -40,16 +41,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<SiteDropDto>>> GetSiteDrop()
         {
-            try
-            {
-                var list = await _systemAccountRequest.GetSiteDrop();
-                return Result<List<SiteDropDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SiteDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _systemAccountRequest.GetSiteDrop();
+            return Result<List<SiteDropDto>>.Ok(list);
         }
 
         /// <summary>
@@ -58,16 +51,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
-            try
-            {
-                var drop = await _systemAccountRequest.GetDepartmentDrop();
-                return Result<List<DepartmentDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _systemAccountRequest.GetDepartmentDrop();
+            return Result<List<DepartmentDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -76,16 +61,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<NationalityDropDto>>> GetNationalityDrop()
         {
-            try
-            {
-                var drop = await _systemAccountRequest.GetNationalityDrop();
-                return Result<List<NationalityDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<NationalityDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _systemAccountRequest.GetNationalityDrop();
+            return Result<List<NationalityDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -94,16 +71,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<SystemDropDto>>> GetSystemDrop()
         {
-            try
-            {
-                var list = await _systemAccountRequest.GetSystemDrop();
-                return Result<List<SystemDropDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SystemDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _systemAccountRequest.GetSystemDrop();
+            return Result<List<SystemDropDto>>.Ok(list);
         }
 
         /// <summary>
@@ -114,16 +83,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<PermissionsDropDto>>> GetPermissionsDrop(string system, string site)
         {
-            try
-            {
-                var list = await _systemAccountRequest.GetPermissionsDrop(system, site);
-                return Result<List<PermissionsDropDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<PermissionsDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _systemAccountRequest.GetPermissionsDrop(system, site);
+            return Result<List<PermissionsDropDto>>.Ok(list);
         }
 
         /// <summary>
@@ -133,35 +94,28 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<SystemAccountRequestDto>> InitSystemAccountRequest(string formTypeId)
         {
-            try
+            var formId = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-                var formId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
+                var newFormId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
 
                 var header = new SystemAccountRequestEntity()
                 {
-                    FormId = long.Parse(formId),
+                    FormId = long.Parse(newFormId),
                     CreatedBy = _loginuser.UserId,
                     CreatedDate = DateTime.Now
                 };
 
                 await _systemAccountRequest.InitSystemAccountRequest(header);
-                await _formmanger.MatchWorkflowRule(long.Parse(formId));
-                await _db.CommitTranAsync();
+                await _formmanger.MatchWorkflowRule(long.Parse(newFormId));
+                return newFormId;
+            });
 
-                var systemAccountRequestDto = await _systemAccountRequest.GetSystemAccountRequest(long.Parse(formId));
-                systemAccountRequestDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                systemAccountRequestDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                systemAccountRequestDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                systemAccountRequestDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
-                return Result<SystemAccountRequestDto>.Ok(systemAccountRequestDto);
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<SystemAccountRequestDto>.Failure(500, ex.Message);
-            }
+            var systemAccountRequestDto = await _systemAccountRequest.GetSystemAccountRequest(long.Parse(formId));
+            systemAccountRequestDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            systemAccountRequestDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            systemAccountRequestDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            systemAccountRequestDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
+            return Result<SystemAccountRequestDto>.Ok(systemAccountRequestDto);
         }
 
         /// <summary>
@@ -172,26 +126,18 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<SystemAccountRequestDto>> GetSystemAccountRequest(string formId, string type)
         {
-            try
+            var isCan = await _formChecker.CanView(long.Parse(formId), type);
+            if (!isCan)
             {
-                var isCan = await _formChecker.CanView(long.Parse(formId), type);
-                if (!isCan)
-                {
-                    return Result<SystemAccountRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
-                }
+                return Result<SystemAccountRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+            }
 
-                var form = await _systemAccountRequest.GetSystemAccountRequest(long.Parse(formId));
-                form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
-                return Result<SystemAccountRequestDto>.Ok(form);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<SystemAccountRequestDto>.Failure(500, ex.Message);
-            }
+            var form = await _systemAccountRequest.GetSystemAccountRequest(long.Parse(formId));
+            form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
+            return Result<SystemAccountRequestDto>.Ok(form);
         }
 
         /// <summary>
@@ -201,58 +147,52 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> SaveSystemAccountRequest(SystemAccountRequestSave save)
         {
-            try
+            var formId = long.Parse(save.FormId);
+            var now = DateTime.Now;
+
+            var entities = save.Systems
+                               .Where(item => !string.IsNullOrWhiteSpace(item.System))
+                               .GroupBy(item => item.System)
+                               .Select(group => group.First())
+                               .Select(item => new SystemAccountRequestDetailsEntity()
+                               {
+                                   FormId = formId,
+                                   System = item.System,
+                                   Sites = JoinMulti(item.Sites),
+                                   Permissions = JoinMulti(item.Permissions),
+                                   Rating = item.Rating,
+                                   CreatedBy = _loginuser.UserId,
+                                   CreatedDate = now,
+                                   ModifiedBy = _loginuser.UserId,
+                                   ModifiedDate = now
+                               }).ToList();
+
+            var header = new SystemAccountRequestEntity()
             {
-                var formId = long.Parse(save.FormId);
-                var now = DateTime.Now;
+                FormId = formId,
+                RequesterUserDept = save.RequesterUserDept,
+                RequesterUserNo = save.RequesterUserNo,
+                RequesterUserNameCn = save.RequesterUserNameCn,
+                RequesterUserNameEn = save.RequesterUserNameEn,
+                RequesterGender = save.RequesterGender,
+                NationalityId = save.NationalityId,
+                RequesterEmail = save.RequesterEmail,
+                Reason = save.Reason,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = now
+            };
 
-                var entities = save.Systems
-                                   .Where(item => !string.IsNullOrWhiteSpace(item.System))
-                                   .GroupBy(item => item.System)
-                                   .Select(group => group.First())
-                                   .Select(item => new SystemAccountRequestDetailsEntity()
-                                   {
-                                       FormId = formId,
-                                       System = item.System,
-                                       Sites = JoinMulti(item.Sites),
-                                       Permissions = JoinMulti(item.Permissions),
-                                       Rating = item.Rating,
-                                       CreatedBy = _loginuser.UserId,
-                                       CreatedDate = now,
-                                       ModifiedBy = _loginuser.UserId,
-                                       ModifiedDate = now
-                                   }).ToList();
-
-                var header = new SystemAccountRequestEntity()
-                {
-                    FormId = formId,
-                    RequesterUserDept = save.RequesterUserDept,
-                    RequesterUserNo = save.RequesterUserNo,
-                    RequesterUserNameCn = save.RequesterUserNameCn,
-                    RequesterUserNameEn = save.RequesterUserNameEn,
-                    RequesterGender = save.RequesterGender,
-                    NationalityId = save.NationalityId,
-                    RequesterEmail = save.RequesterEmail,
-                    Reason = save.Reason,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = now
-                };
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _systemAccountRequest.SaveSystemAccountRequest(header, entities);
                 await _formmanger.SaveFormInstance(formId);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}SaveFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
         }
 
         /// <summary>

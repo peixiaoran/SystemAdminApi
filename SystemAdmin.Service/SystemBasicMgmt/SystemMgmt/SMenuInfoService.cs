@@ -3,6 +3,7 @@ using SqlSugar;
 using SystemAdmin.Common.Enums.SystemBasicMgmt;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries;
@@ -34,16 +35,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<List<ModuleDropDto>>> GetModuleDrop()
         {
-            try
-            {
-                var drop = await _sMenuRepo.GetModuleDrop();
-                return Result<List<ModuleDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<ModuleDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _sMenuRepo.GetModuleDrop();
+            return Result<List<ModuleDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -53,16 +46,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<List<MenuDropDto>>> GetPMenuDrop(string moduleId)
         {
-            try
-            {
-                var drop = await _sMenuRepo.GetPMenuDrop(long.Parse(moduleId));
-                return Result<List<MenuDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<MenuDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _sMenuRepo.GetPMenuDrop(long.Parse(moduleId));
+            return Result<List<MenuDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -72,41 +57,35 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> InsertSMenu(MenuInfoUpsert upsert)
         {
-            try
+            var entity = new MenuInfoEntity
             {
-                var entity = new MenuInfoEntity
-                {
-                    MenuId = SnowFlakeSingle.Instance.NextId(),
-                    MenuCode = upsert.MenuCode,
-                    MenuNameCn = upsert.MenuNameCn,
-                    MenuNameEn = upsert.MenuNameEn,
-                    ParentMenuId = long.TryParse(upsert.ParentMenuId, out var iParentMenuId) ? iParentMenuId : null,
-                    ModuleId = long.Parse(upsert.ModuleId),
-                    MenuType = MenuType.SecondaryMenu.ToEnumString(),
-                    RoutePath = upsert.RoutePath,
-                    MenuIcon = upsert.MenuIcon,
-                    SortOrder = upsert.SortOrder,
-                    Path = upsert.Path,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                    Redirect = upsert.Redirect,
-                    Remark = upsert.Remark
-                };
+                MenuId = SnowFlakeSingle.Instance.NextId(),
+                MenuCode = upsert.MenuCode,
+                MenuNameCn = upsert.MenuNameCn,
+                MenuNameEn = upsert.MenuNameEn,
+                ParentMenuId = long.TryParse(upsert.ParentMenuId, out var iParentMenuId) ? iParentMenuId : null,
+                ModuleId = long.Parse(upsert.ModuleId),
+                MenuType = MenuType.SecondaryMenu.ToEnumString(),
+                RoutePath = upsert.RoutePath,
+                MenuIcon = upsert.MenuIcon,
+                SortOrder = upsert.SortOrder,
+                Path = upsert.Path,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+                Redirect = upsert.Redirect,
+                Remark = upsert.Remark
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _sMenuRepo.InsertSMenu(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -116,26 +95,22 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> DeleteSMenu(string menuId)
         {
-            try
+            if (!long.TryParse(menuId, out var id))
             {
-                await _db.BeginTranAsync();
-                // 删除二级菜单
-                var delSMenuCount = await _sMenuRepo.DeleteSMenu(long.Parse(menuId));
-                // 删除角色二级菜单
-                var delRoleSMenuCount = await _sMenuRepo.DeleteRoleSMenu(long.Parse(menuId));
-
-                await _db.CommitTranAsync();
-
-                return delSMenuCount >= 1
-                        ? Result<int>.Ok(delSMenuCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
             }
-            catch (Exception ex)
+
+            var delSMenuCount = 0;
+            await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+                // 先清理角色菜单绑定，再删除二级菜单本身
+                await _sMenuRepo.DeleteRoleSMenu(id);
+                delSMenuCount = await _sMenuRepo.DeleteSMenu(id);
+            });
+
+            return delSMenuCount >= 1
+                    ? Result<int>.Ok(delSMenuCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -145,40 +120,34 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> UpdateSMenu(MenuInfoUpsert upsert)
         {
-            try
+            var entity = new MenuInfoEntity
             {
-                var entity = new MenuInfoEntity
-                {
-                    MenuId = long.Parse(upsert.MenuId),
-                    ModuleId = long.Parse(upsert.ModuleId),
-                    ParentMenuId = long.TryParse(upsert.ParentMenuId, out var iParentMenuId) ? iParentMenuId : null,
-                    MenuCode = upsert.MenuCode,
-                    MenuNameCn = upsert.MenuNameCn,
-                    MenuNameEn = upsert.MenuNameEn,
-                    Path = upsert.Path,
-                    MenuIcon = upsert.MenuIcon,
-                    SortOrder = upsert.SortOrder,
-                    RoutePath = upsert.RoutePath,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                    Redirect = upsert.Redirect,
-                    Remark = upsert.Remark
-                };
+                MenuId = long.Parse(upsert.MenuId),
+                ModuleId = long.Parse(upsert.ModuleId),
+                ParentMenuId = long.TryParse(upsert.ParentMenuId, out var iParentMenuId) ? iParentMenuId : null,
+                MenuCode = upsert.MenuCode,
+                MenuNameCn = upsert.MenuNameCn,
+                MenuNameEn = upsert.MenuNameEn,
+                Path = upsert.Path,
+                MenuIcon = upsert.MenuIcon,
+                SortOrder = upsert.SortOrder,
+                RoutePath = upsert.RoutePath,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now,
+                Redirect = upsert.Redirect,
+                Remark = upsert.Remark
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _sMenuRepo.UpdateSMenu(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -188,16 +157,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<MenuInfoDto>> GetSMenuEntity(string menuId)
         {
-            try
-            {
-                var entity = await _sMenuRepo.GetSMenuEntity(long.Parse(menuId));
-                return Result<MenuInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<MenuInfoDto>.Failure(500, ex.Message.ToString());
-            }
+            var entity = await _sMenuRepo.GetSMenuEntity(long.Parse(menuId));
+            return Result<MenuInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -207,16 +168,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<ResultPaged<MenuInfoDto>> GetSMenuPage(GetMenuInfoPage getPage)
         {
-            try
-            {
-                var page = await _sMenuRepo.GetSMenuPage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<MenuInfoDto>.Failure(500, ex.Message.ToString());
-            }
+            var page = await _sMenuRepo.GetSMenuPage(getPage);
+            return page;
         }
     }
 }

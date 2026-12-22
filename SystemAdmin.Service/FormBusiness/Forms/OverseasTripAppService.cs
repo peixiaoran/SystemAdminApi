@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Entity;
@@ -37,16 +38,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<TravelModeDropDto>>> GetTravelModeDrop()
         {
-            try
-            {
-                var list = await _overseasTripApp.GetTravelModeDrop();
-                return Result<List<TravelModeDropDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<TravelModeDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _overseasTripApp.GetTravelModeDrop();
+            return Result<List<TravelModeDropDto>>.Ok(list);
         }
 
         /// <summary>
@@ -55,16 +48,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<List<SiteDropDto>>> GetSiteDrop()
         {
-            try
-            {
-                var list = await _overseasTripApp.GetSiteDrop();
-                return Result<List<SiteDropDto>>.Ok(list);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SiteDropDto>>.Failure(500, ex.Message);
-            }
+            var list = await _overseasTripApp.GetSiteDrop();
+            return Result<List<SiteDropDto>>.Ok(list);
         }
 
         /// <summary>
@@ -74,15 +59,14 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<OverseasTripAppDto>> InitOverseasTripApp(string formTypeId)
         {
-            try
+            var formId = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
-                var formId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
-                var departureSite = await _overseasTripApp.GetApplicantSite(long.Parse(formId));
+                var newFormId = await _formmanger.InitFormInstance(long.Parse(formTypeId));
+                var departureSite = await _overseasTripApp.GetApplicantSite(long.Parse(newFormId));
 
                 var overseasTripApp = new OverseasTripAppEntity()
                 {
-                    FormId = long.Parse(formId),
+                    FormId = long.Parse(newFormId),
                     DepartureSite = departureSite,
                     DestinationSite = null,
                     TripReason = null,
@@ -97,22 +81,16 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 };
 
                 await _overseasTripApp.InitOverseasTripApp(overseasTripApp);
-                await _formmanger.MatchWorkflowRule(long.Parse(formId));
-                await _db.CommitTranAsync();
+                await _formmanger.MatchWorkflowRule(long.Parse(newFormId));
+                return newFormId;
+            });
 
-                var overseasTripAppDto = await _overseasTripApp.GetOverseasTripApp(long.Parse(formId));
-                overseasTripAppDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                overseasTripAppDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                overseasTripAppDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                overseasTripAppDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
-                return Result<OverseasTripAppDto>.Ok(overseasTripAppDto);
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<OverseasTripAppDto>.Failure(500, ex.Message);
-            }
+            var overseasTripAppDto = await _overseasTripApp.GetOverseasTripApp(long.Parse(formId));
+            overseasTripAppDto.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            overseasTripAppDto.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            overseasTripAppDto.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            overseasTripAppDto.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(long.Parse(formId), _loginuser.UserId, "Review");
+            return Result<OverseasTripAppDto>.Ok(overseasTripAppDto);
         }
 
         /// <summary>
@@ -123,26 +101,18 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<OverseasTripAppDto>> GetOverseasTripApp(string formId, string type)
         {
-            try
+            var isCan = await _formChecker.CanView(long.Parse(formId), type);
+            if (!isCan)
             {
-                var isCan = await _formChecker.CanView(long.Parse(formId), type);
-                if (!isCan)
-                {
-                    return Result<OverseasTripAppDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
-                }
+                return Result<OverseasTripAppDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+            }
 
-                var form = await _overseasTripApp.GetOverseasTripApp(long.Parse(formId));
-                form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
-                form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
-                form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
-                form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
-                return Result<OverseasTripAppDto>.Ok(form);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<OverseasTripAppDto>.Failure(500, ex.Message);
-            }
+            var form = await _overseasTripApp.GetOverseasTripApp(long.Parse(formId));
+            form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
+            form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
+            form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
+            form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
+            return Result<OverseasTripAppDto>.Ok(form);
         }
 
         /// <summary>
@@ -152,39 +122,31 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<bool>> ValidateOverseasTripApp(string formId)
         {
-            try
+            // 查询当前表单出差信息
+            var currentTrip = await _overseasTripApp.GetCurrentOverseasTripApp(long.Parse(formId));
+            var currentStart = currentTrip.StartDate!.Value;
+            var currentEnd = currentTrip.EndDate!.Value;
+
+            var applicantUserId = await _overseasTripApp.GetApplicantUserId(long.Parse(formId));
+
+            // 查询申请人名下与本次出差时间重叠的其他出差单（排除已作废）
+            var conflicts = await _overseasTripApp.GetOverlappingTripConflicts(applicantUserId, long.Parse(formId), currentStart, currentEnd);
+            var conflict = conflicts.FirstOrDefault();
+
+            if (conflict != null)
             {
-                // 查询当前表单出差信息
-                var currentTrip = await _overseasTripApp.GetCurrentOverseasTripApp(long.Parse(formId));
-                var currentStart = currentTrip.StartDate!.Value;
-                var currentEnd = currentTrip.EndDate!.Value;
-
-                var applicantUserId = await _overseasTripApp.GetApplicantUserId(long.Parse(formId));
-
-                // 查询申请人名下与本次出差时间重叠的其他出差单（排除已作废）
-                var conflicts = await _overseasTripApp.GetOverlappingTripConflicts(applicantUserId, long.Parse(formId), currentStart, currentEnd);
-                var conflict = conflicts.FirstOrDefault();
-
-                if (conflict != null)
-                {
-                    return Result<bool>.Failure(400, _localization.ReturnMsg(
-                        $"{_form}TripDateConflict",
-                        args: new object[]
-                        {
-                            conflict.FormNo,
-                            conflict.StartDate.ToString("yyyy-MM-dd"),
-                            conflict.EndDate.ToString("yyyy-MM-dd")
-                        }
-                    ));
-                }
-
-                return Result<bool>.Ok(true);
+                return Result<bool>.Failure(400, _localization.ReturnMsg(
+                    $"{_form}TripDateConflict",
+                    args: new object[]
+                    {
+                        conflict.FormNo,
+                        conflict.StartDate.ToString("yyyy-MM-dd"),
+                        conflict.EndDate.ToString("yyyy-MM-dd")
+                    }
+                ));
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<bool>.Failure(500, ex.Message);
-            }
+
+            return Result<bool>.Ok(true);
         }
 
         /// <summary>
@@ -194,40 +156,34 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <returns></returns>
         public async Task<Result<int>> SaveOverseasTripApp(OverseasTripAppSave save)
         {
-            try
-            {
-                var departureSite = await _overseasTripApp.GetApplicantSite(long.Parse(save.FormId));
+            var departureSite = await _overseasTripApp.GetApplicantSite(long.Parse(save.FormId));
 
-                var entity = new OverseasTripAppEntity()
-                {
-                    FormId = long.Parse(save.FormId),
-                    DepartureSite = departureSite,
-                    DestinationSite = save.DestinationSite,
-                    TripReason = save.TripReason,
-                    StartDate = save.StartDate,
-                    EndDate = save.EndDate,
-                    Days = save.Days,
-                    OutboundTravel = save.OutboundTravel,
-                    ReturnTravel = save.ReturnTravel,
-                    JobDescription = save.JobDescription,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
-                await _db.BeginTranAsync();
+            var entity = new OverseasTripAppEntity()
+            {
+                FormId = long.Parse(save.FormId),
+                DepartureSite = departureSite,
+                DestinationSite = save.DestinationSite,
+                TripReason = save.TripReason,
+                StartDate = save.StartDate,
+                EndDate = save.EndDate,
+                Days = save.Days,
+                OutboundTravel = save.OutboundTravel,
+                ReturnTravel = save.ReturnTravel,
+                JobDescription = save.JobDescription,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _overseasTripApp.SaveOverseasTripApp(entity);
                 await _formmanger.SaveFormInstance(long.Parse(save.FormId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_form}SaveFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
         }
     }
 }

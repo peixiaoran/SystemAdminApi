@@ -5,6 +5,7 @@ using SqlSugar;
 using System.Data;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.CustMat.CustMatBasicInfo.Commands;
 using SystemAdmin.Model.CustMat.CustMatBasicInfo.Dto;
 using SystemAdmin.Model.CustMat.CustMatBasicInfo.Entity;
@@ -53,33 +54,27 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> InsertCustomer(CustomerInfoUpsert upsert)
         {
-            try
+            var entity = new CustomerInfoEntity()
             {
-                var entity = new CustomerInfoEntity()
-                {
-                    CustomerId = SnowFlakeSingle.Instance.NextId(),
-                    CustomerCode = upsert.CustomerCode,
-                    CustomerNameCn = upsert.CustomerNameCn,
-                    CustomerNameEn = upsert.CustomerNameEn,
-                    Description = upsert.Description,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
-                };
+                CustomerId = SnowFlakeSingle.Instance.NextId(),
+                CustomerCode = upsert.CustomerCode,
+                CustomerNameCn = upsert.CustomerNameCn,
+                CustomerNameEn = upsert.CustomerNameEn,
+                Description = upsert.Description,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _customerInfoRepository.InsertCustomer(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -89,12 +84,11 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> DeleteCustomer(string customerId)
         {
-            try
-            {
-                var id = long.Parse(customerId);
-                var entity = await _customerInfoRepository.GetCustomerEntity(id);
+            var id = long.Parse(customerId);
+            var entity = await _customerInfoRepository.GetCustomerEntity(id);
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 if (entity != null)
                 {
                     // 联动删除该客户名下的全部客户料号，以及这些客户料号与公司料号的对照关系
@@ -106,18 +100,13 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
                     }
                 }
                 var delCustomerCount = await _customerInfoRepository.DeleteCustomer(id);
-                await _db.CommitTranAsync();
+                return new { delCustomerCount };
+            });
+            var delCustomerCount = txResult.delCustomerCount;
 
-                return delCustomerCount >= 1
-                        ? Result<int>.Ok(delCustomerCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return delCustomerCount >= 1
+                    ? Result<int>.Ok(delCustomerCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -127,33 +116,27 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> UpdateCustomer(CustomerInfoUpsert upsert)
         {
-            try
+            var entity = new CustomerInfoEntity()
             {
-                var entity = new CustomerInfoEntity()
-                {
-                    CustomerId = long.Parse(upsert.CustomerId),
-                    CustomerCode = upsert.CustomerCode,
-                    CustomerNameCn = upsert.CustomerNameCn,
-                    CustomerNameEn = upsert.CustomerNameEn,
-                    Description = upsert.Description,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
-                };
+                CustomerId = long.Parse(upsert.CustomerId),
+                CustomerCode = upsert.CustomerCode,
+                CustomerNameCn = upsert.CustomerNameCn,
+                CustomerNameEn = upsert.CustomerNameEn,
+                Description = upsert.Description,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _customerInfoRepository.UpdateCustomer(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -163,16 +146,8 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <returns></returns>
         public async Task<Result<CustomerInfoDto>> GetCustomerEntity(string customerId)
         {
-            try
-            {
-                var entity = await _customerInfoRepository.GetCustomerEntity(long.Parse(customerId));
-                return Result<CustomerInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<CustomerInfoDto>.Failure(500, ex.Message);
-            }
+            var entity = await _customerInfoRepository.GetCustomerEntity(long.Parse(customerId));
+            return Result<CustomerInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -182,15 +157,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <returns></returns>
         public async Task<ResultPaged<CustomerInfoDto>> GetCustomerPage(GetCustomerPage getPage)
         {
-            try
-            {
-                return await _customerInfoRepository.GetCustomerPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<CustomerInfoDto>.Failure(500, ex.Message);
-            }
+            return await _customerInfoRepository.GetCustomerPage(getPage);
         }
 
         /// <summary>
@@ -234,7 +201,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return Array.Empty<byte>();
             }
         }
@@ -269,7 +236,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return Task.FromResult(Array.Empty<byte>());
             }
         }
@@ -281,127 +248,121 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <returns></returns>
         public async Task<Result<int>> ImportCustomer(IFormFile file)
         {
-            try
+            if (file == null || file.Length == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}FileEmpty"));
+
+            // EPPlus仅支持.xlsx，不支持旧版.xls
+            if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
+
+            ExcelPackage.License.SetNonCommercialPersonal("Your Name");
+
+            using var stream = file.OpenReadStream();
+            using var package = new ExcelPackage(stream);
+
+            // 是否有Sheet表
+            if (package.Workbook.Worksheets.Count == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoWorksheet"));
+
+            var ws = package.Workbook.Worksheets[0];
+
+            // 是否至少有一条数据
+            if (ws.Dimension == null || ws.Dimension.End.Row < 2)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+
+            // 列数量是否对得上
+            var expectedColCount = _templateColumns.Length;
+            var actualColCount = ws.Dimension.End.Column;
+            if (actualColCount != expectedColCount)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}ColumnCountMismatch"));
+
+            // 列名是否符合中文或英文模板列名（逐列分别判断，允许中英文列名混用）
+            var actualHeaders = new List<string>();
+            for (var col = 1; col <= actualColCount; col++)
             {
-                if (file == null || file.Length == 0)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}FileEmpty"));
+                actualHeaders.Add(ws.Cells[1, col].Text?.Trim() ?? string.Empty);
+            }
+            var zhHeaders = _templateColumns.Select(c => _localization.ReturnMsg($"{_thisExcel}{c.Key}", "zh-CN")).ToList();
+            var enHeaders = _templateColumns.Select(c => _localization.ReturnMsg($"{_thisExcel}{c.Key}", "en-US")).ToList();
+            for (var i = 0; i < actualHeaders.Count; i++)
+            {
+                // 中文名、英文名、英文字段名均可，且忽略大小写与空格差异（如 Customer Code / CustomerCode）
+                var accepted = new[] { zhHeaders[i], enHeaders[i], _templateColumns[i].Key };
+                if (!accepted.Any(header => NormalizeHeader(header) == NormalizeHeader(actualHeaders[i])))
+                {
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", i + 1, $"{zhHeaders[i]}/{enHeaders[i]}", actualHeaders[i]));
+                }
+            }
 
-                // EPPlus仅支持.xlsx，不支持旧版.xls
-                if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
+            // 一次性查询文件中所有客户编码在数据库中是否已存在，避免逐行查询
+            var customerCodeColIndex = Array.FindIndex(_templateColumns, c => c.Key == "CustomerCode") + 1;
+            var fileCustomerCodes = new List<string>();
+            for (var row = 2; row <= ws.Dimension.End.Row; row++)
+            {
+                var text = ws.Cells[row, customerCodeColIndex].Text?.Trim();
+                if (!string.IsNullOrEmpty(text))
+                    fileCustomerCodes.Add(text);
+            }
+            var existingCustomerCodes = new HashSet<string>(
+                await _customerInfoRepository.GetExistingCustomerCodes(fileCustomerCodes),
+                StringComparer.OrdinalIgnoreCase);
 
-                ExcelPackage.License.SetNonCommercialPersonal("Your Name");
-
-                using var stream = file.OpenReadStream();
-                using var package = new ExcelPackage(stream);
-
-                // 是否有Sheet表
-                if (package.Workbook.Worksheets.Count == 0)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoWorksheet"));
-
-                var ws = package.Workbook.Worksheets[0];
-
-                // 是否至少有一条数据
-                if (ws.Dimension == null || ws.Dimension.End.Row < 2)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
-
-                // 列数量是否对得上
-                var expectedColCount = _templateColumns.Length;
-                var actualColCount = ws.Dimension.End.Column;
-                if (actualColCount != expectedColCount)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}ColumnCountMismatch"));
-
-                // 列名是否符合中文或英文模板列名（逐列分别判断，允许中英文列名混用）
-                var actualHeaders = new List<string>();
+            var entities = new List<CustomerInfoEntity>();
+            var seenCustomerCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var row = 2; row <= ws.Dimension.End.Row; row++)
+            {
+                var rowValues = new Dictionary<string, string>();
+                var rowIsEmpty = true;
                 for (var col = 1; col <= actualColCount; col++)
                 {
-                    actualHeaders.Add(ws.Cells[1, col].Text?.Trim() ?? string.Empty);
-                }
-                var zhHeaders = _templateColumns.Select(c => _localization.ReturnMsg($"{_thisExcel}{c.Key}", "zh-CN")).ToList();
-                var enHeaders = _templateColumns.Select(c => _localization.ReturnMsg($"{_thisExcel}{c.Key}", "en-US")).ToList();
-                for (var i = 0; i < actualHeaders.Count; i++)
-                {
-                    // 中文名、英文名、英文字段名均可，且忽略大小写与空格差异（如 Customer Code / CustomerCode）
-                    var accepted = new[] { zhHeaders[i], enHeaders[i], _templateColumns[i].Key };
-                    if (!accepted.Any(header => NormalizeHeader(header) == NormalizeHeader(actualHeaders[i])))
-                    {
-                        return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", i + 1, $"{zhHeaders[i]}/{enHeaders[i]}", actualHeaders[i]));
-                    }
-                }
-
-                // 一次性查询文件中所有客户编码在数据库中是否已存在，避免逐行查询
-                var customerCodeColIndex = Array.FindIndex(_templateColumns, c => c.Key == "CustomerCode") + 1;
-                var fileCustomerCodes = new List<string>();
-                for (var row = 2; row <= ws.Dimension.End.Row; row++)
-                {
-                    var text = ws.Cells[row, customerCodeColIndex].Text?.Trim();
+                    var text = ws.Cells[row, col].Text?.Trim() ?? string.Empty;
                     if (!string.IsNullOrEmpty(text))
-                        fileCustomerCodes.Add(text);
+                        rowIsEmpty = false;
+                    rowValues[_templateColumns[col - 1].Key] = text;
                 }
-                var existingCustomerCodes = new HashSet<string>(
-                    await _customerInfoRepository.GetExistingCustomerCodes(fileCustomerCodes),
-                    StringComparer.OrdinalIgnoreCase);
 
-                var entities = new List<CustomerInfoEntity>();
-                var seenCustomerCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                for (var row = 2; row <= ws.Dimension.End.Row; row++)
+                // 整行为空则跳过，不当作数据行处理
+                if (rowIsEmpty)
+                    continue;
+
+                // 实体非空验证
+                var emptyField = _templateColumns.FirstOrDefault(c => c.Required && string.IsNullOrEmpty(rowValues[c.Key]));
+                if (emptyField.Key != null)
                 {
-                    var rowValues = new Dictionary<string, string>();
-                    var rowIsEmpty = true;
-                    for (var col = 1; col <= actualColCount; col++)
-                    {
-                        var text = ws.Cells[row, col].Text?.Trim() ?? string.Empty;
-                        if (!string.IsNullOrEmpty(text))
-                            rowIsEmpty = false;
-                        rowValues[_templateColumns[col - 1].Key] = text;
-                    }
-
-                    // 整行为空则跳过，不当作数据行处理
-                    if (rowIsEmpty)
-                        continue;
-
-                    // 实体非空验证
-                    var emptyField = _templateColumns.FirstOrDefault(c => c.Required && string.IsNullOrEmpty(rowValues[c.Key]));
-                    if (emptyField.Key != null)
-                    {
-                        var fieldLabel = _localization.ReturnMsg($"{_thisExcel}{emptyField.Key}");
-                        return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}RequiredFieldEmpty", row, fieldLabel));
-                    }
-
-                    // 客户编码是否重复：文件内重复 或 数据库中已存在
-                    var customerCode = rowValues["CustomerCode"];
-                    if (!seenCustomerCodes.Add(customerCode) || existingCustomerCodes.Contains(customerCode))
-                        return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}DuplicateCustomerCode", row, customerCode));
-
-                    entities.Add(new CustomerInfoEntity
-                    {
-                        CustomerId = SnowFlakeSingle.Instance.NextId(),
-                        CustomerCode = customerCode,
-                        CustomerNameCn = rowValues["CustomerNameCn"],
-                        CustomerNameEn = rowValues["CustomerNameEn"],
-                        Description = rowValues["Description"],
-                        CreatedBy = _loginuser.UserId,
-                        CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
-                    });
+                    var fieldLabel = _localization.ReturnMsg($"{_thisExcel}{emptyField.Key}");
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}RequiredFieldEmpty", row, fieldLabel));
                 }
 
-                if (entities.Count == 0)
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_thisImport}NoData"));
+                // 客户编码是否重复：文件内重复 或 数据库中已存在
+                var customerCode = rowValues["CustomerCode"];
+                if (!seenCustomerCodes.Add(customerCode) || existingCustomerCodes.Contains(customerCode))
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}DuplicateCustomerCode", row, customerCode));
 
-                await _db.BeginTranAsync();
-                var count = await _customerInfoRepository.InsertCustomerList(entities);
-                await _db.CommitTranAsync();
-
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_thisImport}Success", count))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
+                entities.Add(new CustomerInfoEntity
+                {
+                    CustomerId = SnowFlakeSingle.Instance.NextId(),
+                    CustomerCode = customerCode,
+                    CustomerNameCn = rowValues["CustomerNameCn"],
+                    CustomerNameEn = rowValues["CustomerNameEn"],
+                    Description = rowValues["Description"],
+                    CreatedBy = _loginuser.UserId,
+                    CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                });
             }
-            catch (Exception ex)
+
+            if (entities.Count == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+                var count = await _customerInfoRepository.InsertCustomerList(entities);
+                return new { count };
+            });
+            var count = txResult.count;
+
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_thisImport}Success", count))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>

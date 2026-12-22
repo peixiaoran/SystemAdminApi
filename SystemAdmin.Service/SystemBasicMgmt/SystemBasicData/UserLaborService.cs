@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
@@ -34,32 +35,26 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> InsertUserLabor(UserLaborUpsert upsert)
         {
-            try
+            var entity = new UserLaborEntity()
             {
-                var entity = new UserLaborEntity()
-                {
-                    LaborId = SnowFlakeSingle.Instance.NextId(),
-                    LaborNameCn = upsert.LaborNameCn,
-                    LaborNameEn = upsert.LaborNameEn,
-                    Description = upsert.Description,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now
-                };
+                LaborId = SnowFlakeSingle.Instance.NextId(),
+                LaborNameCn = upsert.LaborNameCn,
+                LaborNameEn = upsert.LaborNameEn,
+                Description = upsert.Description,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _userLaborRepo.InsertUserLabor(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -69,22 +64,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> DeleteUserLabor(string laborId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 var count = await _userLaborRepo.DeleteUserLabor(long.Parse(laborId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -94,32 +83,26 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> UpdateUserLabor(UserLaborUpsert upsert)
         {
-            try
+            var entity = new UserLaborEntity()
             {
-                var entity = new UserLaborEntity()
-                {
-                    LaborId = long.Parse(upsert.LaborId),
-                    LaborNameCn = upsert.LaborNameCn,
-                    LaborNameEn = upsert.LaborNameEn,
-                    Description = upsert.Description,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now
-                };
+                LaborId = long.Parse(upsert.LaborId),
+                LaborNameCn = upsert.LaborNameCn,
+                LaborNameEn = upsert.LaborNameEn,
+                Description = upsert.Description,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var count = await _userLaborRepo.UpdateUserLabor(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -129,16 +112,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<UserLaborDto>> GetUserLaborEntity(string laborId)
         {
-            try
-            {
-                var entity = await _userLaborRepo.GetUserLaborEntity(long.Parse(laborId));
-                return Result<UserLaborDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<UserLaborDto>.Failure(500, ex.Message);
-            }
+            var entity = await _userLaborRepo.GetUserLaborEntity(long.Parse(laborId));
+            return Result<UserLaborDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -148,15 +123,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<ResultPaged<UserLaborDto>> GetUserLaborPage(GetUserLaborPage getPage)
         {
-            try
-            {
-                return await _userLaborRepo.GetUserLaborPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<UserLaborDto>.Failure(500, ex.Message);
-            }
+            return await _userLaborRepo.GetUserLaborPage(getPage);
         }
     }
 }

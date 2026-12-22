@@ -2,6 +2,7 @@ using Scalar.AspNetCore;
 using SystemAdmin.CommonSetup.DependencyInjection;
 using SystemAdmin.Hosting.DependencyInjection;
 using SystemAdmin.Tool.AspNetCore;
+using SystemAdmin.WebApi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,8 +43,11 @@ var app = builder.Build();
 // HTTP 请求管道，还原 Scheme / Host，必须放在最前面
 app.UseForwardedHeaders();
 
+// 全局异常兜底
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
 // 仅开发环境开放 OpenAPI 与 Scalar 界面
-if (app.Environment.IsDevelopment() || app.Environment.IsProduction())
+if (app.Environment.IsDevelopment())
 {
     app.MapScalarApiReference("/systemadminapi");
     app.MapOpenApi();

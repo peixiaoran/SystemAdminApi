@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.CustMat.SalesMgmt.Dto;
 using SystemAdmin.Model.CustMat.SalesMgmt.Queries;
@@ -26,15 +26,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage)
         {
-            try
-            {
-                return await _salesNumberRepository.GetSalesNumberPage(getPage, _loginuser.UserId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<SalesNumberDto>.Failure(500, ex.Message);
-            }
+            return await _salesNumberRepository.GetSalesNumberPage(getPage, _loginuser.UserId);
         }
 
         /// <summary>
@@ -44,16 +36,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<CompanyNumberDetailDto>> GetPartNumberDetail(string partNumber)
         {
-            try
-            {
-                var entity = await _salesNumberRepository.GetPartNumberDetail(partNumber);
-                return Result<CompanyNumberDetailDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<CompanyNumberDetailDto>.Failure(500, ex.Message);
-            }
+            var entity = await _salesNumberRepository.GetPartNumberDetail(partNumber);
+            return Result<CompanyNumberDetailDto>.Ok(entity, "");
         }
     }
 }

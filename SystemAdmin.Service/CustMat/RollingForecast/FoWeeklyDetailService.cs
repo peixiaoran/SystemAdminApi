@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -8,6 +8,7 @@ using System.Text.Json;
 using SystemAdmin.Common.Enums.CustMat;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.CustMat.RollingForecast.Dto;
 using SystemAdmin.Model.CustMat.RollingForecast.Entity;
 using SystemAdmin.Model.CustMat.RollingForecast.Queries;
@@ -57,15 +58,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
-            try
-            {
-                return await _foWeeklyDetailRepo.GetForecastVersionPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<ForecastVersionDto>.Failure(500, ex.Message);
-            }
+            return await _foWeeklyDetailRepo.GetForecastVersionPage(getPage);
         }
 
         /// <summary>
@@ -75,30 +68,22 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail(string versionId)
         {
-            try
+            var (version, periods, rows) = await BuildFoWeeklyDetailRows(long.Parse(versionId), withActualQty: true);
+            if (version == null)
+                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+
+            await FillQtyChangeRates(version, periods, rows);
+
+            var result = new FoWeeklyDetailDto
             {
-                var (version, periods, rows) = await BuildFoWeeklyDetailRows(long.Parse(versionId), withActualQty: true);
-                if (version == null)
-                    return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+                VersionId = version.VersionId,
+                VersionCode = version.VersionCode,
+                StartDate = version.StartDate.Date,
+                Periods = periods,
+                Rows = rows,
+            };
 
-                await FillQtyChangeRates(version, periods, rows);
-
-                var result = new FoWeeklyDetailDto
-                {
-                    VersionId = version.VersionId,
-                    VersionCode = version.VersionCode,
-                    StartDate = version.StartDate.Date,
-                    Periods = periods,
-                    Rows = rows,
-                };
-
-                return Result<FoWeeklyDetailDto>.Ok(result, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FoWeeklyDetailDto>.Failure(500, ex.Message);
-            }
+            return Result<FoWeeklyDetailDto>.Ok(result, "");
         }
 
         /// <summary>
@@ -108,23 +93,15 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail(string versionId)
         {
-            try
-            {
-                var archive = await _foWeeklyDetailRepo.GetForecastWeeklyArchive(long.Parse(versionId), _loginuser.UserId);
-                if (archive == null || string.IsNullOrEmpty(archive.ForecastDetail))
-                    return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+            var archive = await _foWeeklyDetailRepo.GetForecastWeeklyArchive(long.Parse(versionId), _loginuser.UserId);
+            if (archive == null || string.IsNullOrEmpty(archive.ForecastDetail))
+                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
 
-                var result = JsonSerializer.Deserialize<FoWeeklyDetailDto>(archive.ForecastDetail);
-                if (result == null)
-                    return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+            var result = JsonSerializer.Deserialize<FoWeeklyDetailDto>(archive.ForecastDetail);
+            if (result == null)
+                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
 
-                return Result<FoWeeklyDetailDto>.Ok(result, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<FoWeeklyDetailDto>.Failure(500, ex.Message);
-            }
+            return Result<FoWeeklyDetailDto>.Ok(result, "");
         }
 
         /// <summary>
@@ -152,7 +129,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return ([], string.Empty);
             }
         }
@@ -182,7 +159,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "生成 Excel 文件失败");
                 return ([], string.Empty);
             }
         }
@@ -207,171 +184,169 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<int>> ImportFoWeeklyDetail(string versionId, IFormFile file)
         {
-            try
+            if (file == null || file.Length == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}FileEmpty"));
+
+            // EPPlus仅支持.xlsx，不支持旧版.xls
+            if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
+
+            var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
+            if (version == null)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+
+            // 只有解锁状态的版本才允许上传周明细（预备/锁定状态均不可改数）
+            if (version.Status != ForecastVersionStatus.Unlock.ToEnumString())
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
+
+            ExcelPackage.License.SetNonCommercialPersonal("Your Name");
+
+            using var stream = file.OpenReadStream();
+            using var package = new ExcelPackage(stream);
+
+            // 是否有Sheet表
+            if (package.Workbook.Worksheets.Count == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoWorksheet"));
+
+            var ws = package.Workbook.Worksheets[0];
+
+            // 是否至少有一条数据
+            if (ws.Dimension == null || ws.Dimension.End.Row < 2)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+
+            // 版本对应的完整周期列，21天+13周
+            var periods = BuildPeriods(version.StartDate.Date);
+            var expectedColCount = FixedColumnCount + periods.Count;
+            var actualColCount = ws.Dimension.End.Column;
+            if (actualColCount != expectedColCount)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}ColumnCountMismatch", expectedColCount, actualColCount));
+
+            // 公司料号、品名列头校验，中英文均可
+            var zhPartNumber = _localization.ReturnMsg($"{_thisExcel}PartNumber", "zh-CN");
+            var enPartNumber = _localization.ReturnMsg($"{_thisExcel}PartNumber", "en-US");
+            var partNumberHeader = ws.Cells[1, 1].Text?.Trim() ?? string.Empty;
+            if (!IsHeaderMatch(partNumberHeader, zhPartNumber, enPartNumber))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", 1, $"{zhPartNumber}/{enPartNumber}", partNumberHeader));
+
+            var zhPartName = _localization.ReturnMsg($"{_thisExcel}PartName", "zh-CN");
+            var enPartName = _localization.ReturnMsg($"{_thisExcel}PartName", "en-US");
+            var partNameHeader = ws.Cells[1, 2].Text?.Trim() ?? string.Empty;
+            if (!IsHeaderMatch(partNameHeader, zhPartName, enPartName))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", 2, $"{zhPartName}/{enPartName}", partNameHeader));
+
+            // 不通过原因逐条累积，最后一次性返回
+            var errors = new List<string>();
+
+            // 日期列头必须与版本周期一一对应
+            for (int i = 0; i < periods.Count; i++)
             {
-                if (file == null || file.Length == 0)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}FileEmpty"));
+                var col = FixedColumnCount + 1 + i;
+                var headerText = ws.Cells[1, col].Text?.Trim();
+                if (!DateTime.TryParse(headerText, out var headerDate) || headerDate.Date != periods[i].StartDate.Date)
+                    errors.Add(_localization.ReturnMsg($"{_thisImport}DateHeaderMismatch", col, periods[i].StartDate.ToString("yyyy-MM-dd"), headerText ?? string.Empty));
+            }
 
-                // EPPlus仅支持.xlsx，不支持旧版.xls
-                if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
+            // 单次遍历Excel单元格，缓存每行的料号与各周期数量，避免重复访问EPPlus单元格
+            var fileRows = new List<(int Row, string PartNumber, decimal?[] Quantities, List<string> QtyErrors)>();
+            for (var row = 2; row <= ws.Dimension.End.Row; row++)
+            {
+                var partNumber = ws.Cells[row, 1].Text?.Trim() ?? string.Empty;
+                var quantities = new decimal?[periods.Count];
+                var qtyErrors = new List<string>();
 
-                var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
-                if (version == null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
-
-                // 只有解锁状态的版本才允许上传周明细（预备/锁定状态均不可改数）
-                if (version.Status != ForecastVersionStatus.Unlock.ToEnumString())
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
-
-                ExcelPackage.License.SetNonCommercialPersonal("Your Name");
-
-                using var stream = file.OpenReadStream();
-                using var package = new ExcelPackage(stream);
-
-                // 是否有Sheet表
-                if (package.Workbook.Worksheets.Count == 0)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoWorksheet"));
-
-                var ws = package.Workbook.Worksheets[0];
-
-                // 是否至少有一条数据
-                if (ws.Dimension == null || ws.Dimension.End.Row < 2)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
-
-                // 版本对应的完整周期列，21天+13周
-                var periods = BuildPeriods(version.StartDate.Date);
-                var expectedColCount = FixedColumnCount + periods.Count;
-                var actualColCount = ws.Dimension.End.Column;
-                if (actualColCount != expectedColCount)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}ColumnCountMismatch", expectedColCount, actualColCount));
-
-                // 公司料号、品名列头校验，中英文均可
-                var zhPartNumber = _localization.ReturnMsg($"{_thisExcel}PartNumber", "zh-CN");
-                var enPartNumber = _localization.ReturnMsg($"{_thisExcel}PartNumber", "en-US");
-                var partNumberHeader = ws.Cells[1, 1].Text?.Trim() ?? string.Empty;
-                if (!IsHeaderMatch(partNumberHeader, zhPartNumber, enPartNumber))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", 1, $"{zhPartNumber}/{enPartNumber}", partNumberHeader));
-
-                var zhPartName = _localization.ReturnMsg($"{_thisExcel}PartName", "zh-CN");
-                var enPartName = _localization.ReturnMsg($"{_thisExcel}PartName", "en-US");
-                var partNameHeader = ws.Cells[1, 2].Text?.Trim() ?? string.Empty;
-                if (!IsHeaderMatch(partNameHeader, zhPartName, enPartName))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", 2, $"{zhPartName}/{enPartName}", partNameHeader));
-
-                // 不通过原因逐条累积，最后一次性返回
-                var errors = new List<string>();
-
-                // 日期列头必须与版本周期一一对应
                 for (int i = 0; i < periods.Count; i++)
                 {
                     var col = FixedColumnCount + 1 + i;
-                    var headerText = ws.Cells[1, col].Text?.Trim();
-                    if (!DateTime.TryParse(headerText, out var headerDate) || headerDate.Date != periods[i].StartDate.Date)
-                        errors.Add(_localization.ReturnMsg($"{_thisImport}DateHeaderMismatch", col, periods[i].StartDate.ToString("yyyy-MM-dd"), headerText ?? string.Empty));
-                }
+                    var cell = ws.Cells[row, col];
+                    var rawValue = cell.Value;
+                    if (rawValue == null || (rawValue is string text && string.IsNullOrWhiteSpace(text)))
+                        continue;
 
-                // 单次遍历Excel单元格，缓存每行的料号与各周期数量，避免重复访问EPPlus单元格
-                var fileRows = new List<(int Row, string PartNumber, decimal?[] Quantities, List<string> QtyErrors)>();
-                for (var row = 2; row <= ws.Dimension.End.Row; row++)
-                {
-                    var partNumber = ws.Cells[row, 1].Text?.Trim() ?? string.Empty;
-                    var quantities = new decimal?[periods.Count];
-                    var qtyErrors = new List<string>();
-
-                    for (int i = 0; i < periods.Count; i++)
+                    decimal? qty = rawValue switch
                     {
-                        var col = FixedColumnCount + 1 + i;
-                        var cell = ws.Cells[row, col];
-                        var rawValue = cell.Value;
-                        if (rawValue == null || (rawValue is string text && string.IsNullOrWhiteSpace(text)))
-                            continue;
+                        decimal d => d,
+                        double d => (decimal)d,
+                        int n => n,
+                        _ => decimal.TryParse(cell.Text?.Trim(), out var parsed) ? parsed : null,
+                    };
 
-                        decimal? qty = rawValue switch
-                        {
-                            decimal d => d,
-                            double d => (decimal)d,
-                            int n => n,
-                            _ => decimal.TryParse(cell.Text?.Trim(), out var parsed) ? parsed : null,
-                        };
-
-                        if (qty == null)
-                        {
-                            qtyErrors.Add(_localization.ReturnMsg($"{_thisImport}QtyNotNumeric", row, col, cell.Text?.Trim() ?? string.Empty));
-                            continue;
-                        }
-
-                        quantities[i] = qty;
-                    }
-
-                    fileRows.Add((row, partNumber, quantities, qtyErrors));
-                }
-
-                // 一次性查询文件中所有公司料号的有效性、以及是否已配置为当前登录人负责
-                var distinctPartNumbers = fileRows
-                    .Where(fileRow => !string.IsNullOrEmpty(fileRow.PartNumber))
-                    .Select(fileRow => fileRow.PartNumber)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                var validPartNumbers = new HashSet<string>(
-                    await _foWeeklyDetailRepo.GetExistingCompanyNumbers(distinctPartNumbers),
-                    StringComparer.OrdinalIgnoreCase);
-                var assignedPartNumbers = new HashSet<string>(
-                    await _foWeeklyDetailRepo.GetAssignedPartNumbers(distinctPartNumbers, _loginuser.UserId),
-                    StringComparer.OrdinalIgnoreCase);
-
-                // 以 公司料号+预测日期 为键去重，文件内重复时以后出现的为准
-                var entityOfKey = new Dictionary<(string PartNumber, DateTime HorizonDays), ForecastWeeklyDetailEntity>();
-                var now = DateTime.Now;
-
-                foreach (var fileRow in fileRows)
-                {
-                    if (string.IsNullOrEmpty(fileRow.PartNumber))
+                    if (qty == null)
                     {
-                        errors.Add(_localization.ReturnMsg($"{_thisImport}PartNumberEmpty", fileRow.Row));
+                        qtyErrors.Add(_localization.ReturnMsg($"{_thisImport}QtyNotNumeric", row, col, cell.Text?.Trim() ?? string.Empty));
                         continue;
                     }
 
-                    if (!validPartNumbers.Contains(fileRow.PartNumber))
-                        errors.Add(_localization.ReturnMsg($"{_thisImport}PartNumberInvalid", fileRow.Row, fileRow.PartNumber));
-
-                    if (!assignedPartNumbers.Contains(fileRow.PartNumber))
-                        errors.Add(_localization.ReturnMsg($"{_thisImport}PartNumberNotAssigned", fileRow.Row, fileRow.PartNumber));
-
-                    errors.AddRange(fileRow.QtyErrors);
-
-                    for (int i = 0; i < periods.Count; i++)
-                    {
-                        if (fileRow.Quantities[i] is not decimal qty)
-                            continue;
-
-                        entityOfKey[(fileRow.PartNumber.ToUpperInvariant(), periods[i].StartDate.Date)] = new ForecastWeeklyDetailEntity
-                        {
-                            VersionId = version.VersionId,
-                            PartNumber = fileRow.PartNumber,
-                            HorizonDays = periods[i].StartDate.Date,
-                            PeriodType = periods[i].PeriodType,
-                            Qty = qty,
-                            SalesUserId = _loginuser.UserId,
-                            CreatedDate = now,
-                        };
-                    }
+                    quantities[i] = qty;
                 }
 
-                if (errors.Count > 0)
-                    return Result<int>.Failure(400, string.Join("\n", errors));
+                fileRows.Add((row, partNumber, quantities, qtyErrors));
+            }
 
-                if (entityOfKey.Count == 0)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+            // 一次性查询文件中所有公司料号的有效性、以及是否已配置为当前登录人负责
+            var distinctPartNumbers = fileRows
+                .Where(fileRow => !string.IsNullOrEmpty(fileRow.PartNumber))
+                .Select(fileRow => fileRow.PartNumber)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-                await _db.BeginTranAsync();
+            var validPartNumbers = new HashSet<string>(
+                await _foWeeklyDetailRepo.GetExistingCompanyNumbers(distinctPartNumbers),
+                StringComparer.OrdinalIgnoreCase);
+            var assignedPartNumbers = new HashSet<string>(
+                await _foWeeklyDetailRepo.GetAssignedPartNumbers(distinctPartNumbers, _loginuser.UserId),
+                StringComparer.OrdinalIgnoreCase);
+
+            // 以 公司料号+预测日期 为键去重，文件内重复时以后出现的为准
+            var entityOfKey = new Dictionary<(string PartNumber, DateTime HorizonDays), ForecastWeeklyDetailEntity>();
+            var now = DateTime.Now;
+
+            foreach (var fileRow in fileRows)
+            {
+                if (string.IsNullOrEmpty(fileRow.PartNumber))
+                {
+                    errors.Add(_localization.ReturnMsg($"{_thisImport}PartNumberEmpty", fileRow.Row));
+                    continue;
+                }
+
+                if (!validPartNumbers.Contains(fileRow.PartNumber))
+                    errors.Add(_localization.ReturnMsg($"{_thisImport}PartNumberInvalid", fileRow.Row, fileRow.PartNumber));
+
+                if (!assignedPartNumbers.Contains(fileRow.PartNumber))
+                    errors.Add(_localization.ReturnMsg($"{_thisImport}PartNumberNotAssigned", fileRow.Row, fileRow.PartNumber));
+
+                errors.AddRange(fileRow.QtyErrors);
+
+                for (int i = 0; i < periods.Count; i++)
+                {
+                    if (fileRow.Quantities[i] is not decimal qty)
+                        continue;
+
+                    entityOfKey[(fileRow.PartNumber.ToUpperInvariant(), periods[i].StartDate.Date)] = new ForecastWeeklyDetailEntity
+                    {
+                        VersionId = version.VersionId,
+                        PartNumber = fileRow.PartNumber,
+                        HorizonDays = periods[i].StartDate.Date,
+                        PeriodType = periods[i].PeriodType,
+                        Qty = qty,
+                        SalesUserId = _loginuser.UserId,
+                        CreatedDate = now,
+                    };
+                }
+            }
+
+            if (errors.Count > 0)
+                return Result<int>.Failure(400, string.Join("\n", errors));
+
+            if (entityOfKey.Count == 0)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+
+            await _db.ExecuteInTranAsync(async () =>
+            {
 
                 // 事务内加锁复核版本状态
                 if (await _foWeeklyDetailRepo.LockForecastVersionStatus(version.VersionId) != ForecastVersionStatus.Unlock.ToEnumString())
                 {
-                    await _db.RollbackTranAsync();
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
+                    throw new BusinessException(_localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
                 }
 
                 // 一次性查出该版本下文件中这些料号已有的明细，内存中区分新增与修改
@@ -403,19 +378,12 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
                 await _foWeeklyDetailRepo.InsertForecastWeeklyDetailList(toInsert);
                 await _foWeeklyDetailRepo.UpdateForecastWeeklyDetailList(toUpdate);
-                await _db.CommitTranAsync();
+            });
 
-                var count = entityOfKey.Count;
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_thisImport}Success", count))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_thisImport}NoData"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            var count = entityOfKey.Count;
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_thisImport}Success", count))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
         }
 
         /// <summary>

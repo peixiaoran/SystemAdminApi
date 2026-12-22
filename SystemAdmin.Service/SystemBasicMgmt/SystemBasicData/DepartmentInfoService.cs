@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
@@ -33,16 +34,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
-            try
-            {
-                var drop = await _deptInfoRepo.GetDepartmentDrop();
-                return Result<List<DepartmentDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _deptInfoRepo.GetDepartmentDrop();
+            return Result<List<DepartmentDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -51,16 +44,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<SiteDropDto>>> GetSiteDrop()
         {
-            try
-            {
-                var drop = await _deptInfoRepo.GetSiteDrop();
-                return Result<List<SiteDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SiteDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _deptInfoRepo.GetSiteDrop();
+            return Result<List<SiteDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -69,16 +54,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<DepartmentFunctionsDropDto>>> GetDepartmentFunctionsDrop()
         {
-            try
-            {
-                var drop = await _deptInfoRepo.GetDepartmentFunctionsDrop();
-                return Result<List<DepartmentFunctionsDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentFunctionsDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _deptInfoRepo.GetDepartmentFunctionsDrop();
+            return Result<List<DepartmentFunctionsDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -87,16 +64,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<DepartmentLevelDropDto>>> GetDepartmentLevelDrop()
         {
-            try
-            {
-                var drop = await _deptInfoRepo.GetDepartmentLevelDrop();
-                return Result<List<DepartmentLevelDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentLevelDropDto>>.Failure(500, ex.Message.ToString());
-            }
+            var drop = await _deptInfoRepo.GetDepartmentLevelDrop();
+            return Result<List<DepartmentLevelDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -106,42 +75,36 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> InsertDepartmentInfo(DepartmentInfoUpsert upsert)
         {
-            try
+            var entity = new DepartmentInfoEntity()
             {
-                var entity = new DepartmentInfoEntity()
-                {
-                    DepartmentId = SnowFlakeSingle.Instance.NextId(),
-                    DepartmentCode = upsert.DepartmentCode,
-                    DepartmentNameCn = upsert.DepartmentNameCn,
-                    DepartmentNameEn = upsert.DepartmentNameEn,
-                    ParentId = long.TryParse(upsert.ParentId, out var iParentId) ? iParentId : null,
-                    Site = upsert.Site,
-                    DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
-                    DepartmentFunctions = upsert.DepartmentFunctions,
-                    SortOrder = upsert.SortOrder,
-                    Landline = upsert.Landline,
-                    Email = upsert.Email,
-                    Address = upsert.Address,
-                    Description = upsert.Description,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                };
+                DepartmentId = SnowFlakeSingle.Instance.NextId(),
+                DepartmentCode = upsert.DepartmentCode,
+                DepartmentNameCn = upsert.DepartmentNameCn,
+                DepartmentNameEn = upsert.DepartmentNameEn,
+                ParentId = long.TryParse(upsert.ParentId, out var iParentId) ? iParentId : null,
+                Site = upsert.Site,
+                DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
+                DepartmentFunctions = upsert.DepartmentFunctions,
+                SortOrder = upsert.SortOrder,
+                Landline = upsert.Landline,
+                Email = upsert.Email,
+                Address = upsert.Address,
+                Description = upsert.Description,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _deptInfoRepo.InsertDepartmentInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
 
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
         }
 
         /// <summary>
@@ -194,7 +157,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             var totalCount = await DeleteRecursive(long.Parse(deptId));
             return totalCount >= 1
                         ? Result<int>.Ok(totalCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -204,41 +167,35 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<int>> UpdateDepartmentInfo(DepartmentInfoUpsert upsert)
         {
-            try
+            var entity = new DepartmentInfoEntity()
             {
-                var entity = new DepartmentInfoEntity()
-                {
-                    DepartmentId = long.Parse(upsert.DepartmentId),
-                    DepartmentCode = upsert.DepartmentCode,
-                    DepartmentNameCn = upsert.DepartmentNameCn,
-                    DepartmentNameEn = upsert.DepartmentNameEn,
-                    ParentId = long.TryParse(upsert.ParentId, out var iParentId) ? iParentId : null,
-                    Site = upsert.Site,
-                    DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
-                    DepartmentFunctions = upsert.DepartmentFunctions,
-                    SortOrder = upsert.SortOrder,
-                    Landline = upsert.Landline,
-                    Email = upsert.Email,
-                    Address = upsert.Address,
-                    Description = upsert.Description,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                };
+                DepartmentId = long.Parse(upsert.DepartmentId),
+                DepartmentCode = upsert.DepartmentCode,
+                DepartmentNameCn = upsert.DepartmentNameCn,
+                DepartmentNameEn = upsert.DepartmentNameEn,
+                ParentId = long.TryParse(upsert.ParentId, out var iParentId) ? iParentId : null,
+                Site = upsert.Site,
+                DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
+                DepartmentFunctions = upsert.DepartmentFunctions,
+                SortOrder = upsert.SortOrder,
+                Landline = upsert.Landline,
+                Email = upsert.Email,
+                Address = upsert.Address,
+                Description = upsert.Description,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now,
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _deptInfoRepo.UpdateDepartmentInfo(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message.ToString());
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -248,16 +205,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<DepartmentInfoDto>> GetDepartmentInfoEntity(string deptId)
         {
-            try
-            {
-                var entity = await _deptInfoRepo.GetDepartmentInfoEntity(long.Parse(deptId));
-                return Result<DepartmentInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<DepartmentInfoDto>.Failure(500, ex.Message.ToString());
-            }
+            var entity = await _deptInfoRepo.GetDepartmentInfoEntity(long.Parse(deptId));
+            return Result<DepartmentInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -267,16 +216,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <returns></returns>
         public async Task<Result<List<DepartmentInfoDto>>> GetDepartmentInfoTree(GetDepartmentTree getTree)
         {
-            try
-            {
-                var tree = await _deptInfoRepo.GetDepartmentInfoTree(getTree);
-                return Result<List<DepartmentInfoDto>>.Ok(tree, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<DepartmentInfoDto>>.Failure(500, ex.Message.ToString());
-            }
+            var tree = await _deptInfoRepo.GetDepartmentInfoTree(getTree);
+            return Result<List<DepartmentInfoDto>>.Ok(tree, "");
         }
     }
 }

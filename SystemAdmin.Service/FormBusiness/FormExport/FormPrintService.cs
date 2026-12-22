@@ -84,27 +84,19 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// </summary>
         public async Task<Result<FormPdfDto>> PrintFormPdf(string formId, bool checkPermission = true)
         {
-            try
-            {
-                var id = long.Parse(formId);
-                var prefix = await _formmanger.GetFormPrefix(id);
+            var id = long.Parse(formId);
+            var prefix = await _formmanger.GetFormPrefix(id);
 
-                return prefix switch
-                {
-                    "LVR" => await PrintLeaveRequestPdf(id, checkPermission),
-                    "LCF" => await PrintLeaveCancellPdf(id, checkPermission),
-                    "DCS" => await PrintDocumentCirculatePdf(id, checkPermission),
-                    "TRV" => await PrintOverseasTripAppPdf(id, checkPermission),
-                    "INF" => await PrintInformationRequestPdf(id, checkPermission),
-                    "SAA" => await PrintSystemAccountRequestPdf(id, checkPermission),
-                    _ => Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_this}PrintNotSupport"))
-                };
-            }
-            catch (Exception ex)
+            return prefix switch
             {
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
-            }
+                "LVR" => await PrintLeaveRequestPdf(id, checkPermission),
+                "LCF" => await PrintLeaveCancellPdf(id, checkPermission),
+                "DCS" => await PrintDocumentCirculatePdf(id, checkPermission),
+                "TRV" => await PrintOverseasTripAppPdf(id, checkPermission),
+                "INF" => await PrintInformationRequestPdf(id, checkPermission),
+                "SAA" => await PrintSystemAccountRequestPdf(id, checkPermission),
+                _ => Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_this}PrintNotSupport"))
+            };
         }
 
         /// <summary>
@@ -160,12 +152,11 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 };
                 return Result<FormPdfDto>.Ok(zip);
             }
-            catch (Exception ex)
+            catch
             {
                 await zipStream.DisposeAsync();
                 await pdfResult.Data.FileStream.DisposeAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
+                throw;
             }
         }
 
@@ -255,11 +246,10 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 };
                 return Result<FormPdfDto>.Ok(pdf);
             }
-            catch (Exception ex)
+            catch
             {
                 await zipStream.DisposeAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<FormPdfDto>.Failure(500, ex.Message);
+                throw;
             }
         }
 

@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.CustMat.SalesMgmt.Commands;
 using SystemAdmin.Model.CustMat.SalesMgmt.Dto;
 using SystemAdmin.Model.CustMat.SalesMgmt.Entity;
@@ -36,14 +37,13 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> InsertSalesUser(SalesUserUpsert upsert)
         {
-            try
-            {
-                var salesUserId = long.Parse(upsert.SalesUserId);
-                var exists = await _salesUserRepository.ExistsSalesUser(salesUserId);
-                if (exists)
-                    return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}Duplicate"));
+            var salesUserId = long.Parse(upsert.SalesUserId);
+            var exists = await _salesUserRepository.ExistsSalesUser(salesUserId);
+            if (exists)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var entity = new SalesUserEntity()
                 {
                     SalesUserId = salesUserId,
@@ -53,18 +53,13 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
                     CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 };
                 var count = await _salesUserRepository.InsertSalesUser(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -74,22 +69,16 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> DeleteSalesUser(string salesUserId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 var count = await _salesUserRepository.DeleteSalesUser(long.Parse(salesUserId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -99,20 +88,19 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<int>> UpdateSalesUser(SalesUserUpsert upsert)
         {
-            try
+            var salesUserId = long.Parse(upsert.SalesUserId);
+            var originalSalesUserId = string.IsNullOrEmpty(upsert.OriginalSalesUserId) ? salesUserId : long.Parse(upsert.OriginalSalesUserId);
+
+            // 人员变更时，需校验新选择的人员是否已被配置为业务人员，避免重复配置
+            if (salesUserId != originalSalesUserId)
             {
-                var salesUserId = long.Parse(upsert.SalesUserId);
-                var originalSalesUserId = string.IsNullOrEmpty(upsert.OriginalSalesUserId) ? salesUserId : long.Parse(upsert.OriginalSalesUserId);
+                var exists = await _salesUserRepository.ExistsSalesUser(salesUserId);
+                if (exists)
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+            }
 
-                // 人员变更时，需校验新选择的人员是否已被配置为业务人员，避免重复配置
-                if (salesUserId != originalSalesUserId)
-                {
-                    var exists = await _salesUserRepository.ExistsSalesUser(salesUserId);
-                    if (exists)
-                        return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}Duplicate"));
-                }
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 var entity = new SalesUserEntity()
                 {
                     SalesUserId = salesUserId,
@@ -122,18 +110,13 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
                     ModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 };
                 var count = await _salesUserRepository.UpdateSalesUser(entity, originalSalesUserId);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -143,16 +126,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<SalesUserDto>> GetSalesUserEntity(string salesUserId)
         {
-            try
-            {
-                var entity = await _salesUserRepository.GetSalesUserEntity(long.Parse(salesUserId));
-                return Result<SalesUserDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<SalesUserDto>.Failure(500, ex.Message);
-            }
+            var entity = await _salesUserRepository.GetSalesUserEntity(long.Parse(salesUserId));
+            return Result<SalesUserDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -162,15 +137,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<ResultPaged<SalesUserDto>> GetSalesUserPage(GetSalesUserPage getPage)
         {
-            try
-            {
-                return await _salesUserRepository.GetSalesUserPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<SalesUserDto>.Failure(500, ex.Message);
-            }
+            return await _salesUserRepository.GetSalesUserPage(getPage);
         }
 
         /// <summary>
@@ -179,16 +146,8 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<Result<List<SalesTypeDropDto>>> GetSalesTypeDrop()
         {
-            try
-            {
-                var drop = await _salesUserRepository.GetSalesTypeDrop();
-                return Result<List<SalesTypeDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<SalesTypeDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _salesUserRepository.GetSalesTypeDrop();
+            return Result<List<SalesTypeDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -197,15 +156,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<ResultPaged<DepartmentDropDto>> GetSalesUserDepartmentPage()
         {
-            try
-            {
-                return await _salesUserRepository.GetSalesUserDepartmentPage();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<DepartmentDropDto>.Failure(500, ex.Message);
-            }
+            return await _salesUserRepository.GetSalesUserDepartmentPage();
         }
 
         /// <summary>
@@ -215,15 +166,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <returns></returns>
         public async Task<ResultPaged<SalesUserPageDto>> GetUserPage(GetUserInfoPage getPage)
         {
-            try
-            {
-                return await _salesUserRepository.GetUserPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<SalesUserPageDto>.Failure(500, ex.Message);
-            }
+            return await _salesUserRepository.GetUserPage(getPage);
         }
     }
 }

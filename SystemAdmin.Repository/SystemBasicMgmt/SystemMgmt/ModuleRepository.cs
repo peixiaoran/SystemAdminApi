@@ -1,5 +1,6 @@
 ﻿using Mapster;
 using SqlSugar;
+using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries;
@@ -34,6 +35,18 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         {
             return await _db.Deleteable<ModuleInfoEntity>()
                             .Where(module => module.ModuleId == moduleId)
+                            .ExecuteCommandAsync();
+        }
+
+        /// <summary>
+        /// 删除模块下的字典
+        /// </summary>
+        /// <param name="moduleId"></param>
+        /// <returns></returns>
+        public async Task<int> DeleteDictionary(long moduleId)
+        {
+            return await _db.Deleteable<DictionaryInfoEntity>()
+                            .Where(dictionary => dictionary.ModuleId == moduleId)
                             .ExecuteCommandAsync();
         }
 
@@ -77,12 +90,14 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色菜单
         /// </summary>
-        /// <param name="moduleIds"></param>
+        /// <param name="menuIds"></param>
         /// <returns></returns>
-        public async Task<int> DeleteRoleMenuId(List<long> moduleIds)
+        public async Task<int> DeleteRoleMenuId(List<long> menuIds)
         {
+            if (menuIds.Count == 0) return 0;
+
             return await _db.Deleteable<RoleMenuEntity>()
-                            .Where(module => moduleIds.Contains(module.MenuId))
+                            .Where(roleMenu => menuIds.Contains(roleMenu.MenuId))
                             .ExecuteCommandAsync();
         }
 

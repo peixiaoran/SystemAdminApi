@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -7,6 +7,7 @@ using SystemAdmin.Common.EmailTemplates;
 using SystemAdmin.Common.Enums.CustMat;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.CustMat.RollingForecast.Commands;
 using SystemAdmin.Model.CustMat.RollingForecast.Dto;
 using SystemAdmin.Model.CustMat.RollingForecast.Entity;
@@ -42,48 +43,42 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<int>> InsertForecastVersion(ForecastVersionUpsert upsert)
         {
-            try
+            var nonLockedVersionCode = await _forecastVersionRepo.GetNonLockedVersionCode();
+            if (!string.IsNullOrEmpty(nonLockedVersionCode))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}HasUnlocked", (object)nonLockedVersionCode));
+
+            var endDate = EndOfDay(upsert.EndDate);
+            var overlapping = await _forecastVersionRepo.HasOverlappingForecastVersion(upsert.StartDate, endDate, null);
+            if (overlapping)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
+
+            var entity = new ForecastVersionEntity()
             {
-                var nonLockedVersionCode = await _forecastVersionRepo.GetNonLockedVersionCode();
-                if (!string.IsNullOrEmpty(nonLockedVersionCode))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}HasUnlocked", (object)nonLockedVersionCode));
+                VersionId = SnowFlakeSingle.Instance.NextId(),
+                VersionCode = upsert.VersionCode,
+                StartDate = upsert.StartDate,
+                EndDate = endDate,
+                Year = upsert.StartDate.Year,
+                Month = upsert.StartDate.Month,
+                Week = ISOWeek.GetWeekOfYear(upsert.StartDate),
+                IsLatest = 1,
+                Status = ForecastVersionStatus.Preparation.ToEnumString(),
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+            };
 
-                var endDate = EndOfDay(upsert.EndDate);
-                var overlapping = await _forecastVersionRepo.HasOverlappingForecastVersion(upsert.StartDate, endDate, null);
-                if (overlapping)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
-
-                var entity = new ForecastVersionEntity()
-                {
-                    VersionId = SnowFlakeSingle.Instance.NextId(),
-                    VersionCode = upsert.VersionCode,
-                    StartDate = upsert.StartDate,
-                    EndDate = endDate,
-                    Year = upsert.StartDate.Year,
-                    Month = upsert.StartDate.Month,
-                    Week = ISOWeek.GetWeekOfYear(upsert.StartDate),
-                    IsLatest = 1,
-                    Status = ForecastVersionStatus.Preparation.ToEnumString(),
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                };
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 // 新增版本前，将其余版本的最新标记清除
                 await _forecastVersionRepo.ClearLatestForecastVersion();
                 int count = await _forecastVersionRepo.InsertForecastVersion(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -93,41 +88,35 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<int>> UpdateForecastVersion(ForecastVersionUpsert upsert)
         {
-            try
+            var versionId = long.Parse(upsert.VersionId);
+            var endDate = EndOfDay(upsert.EndDate);
+            var overlapping = await _forecastVersionRepo.HasOverlappingForecastVersion(upsert.StartDate, endDate, versionId);
+            if (overlapping)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
+
+            var entity = new ForecastVersionEntity()
             {
-                var versionId = long.Parse(upsert.VersionId);
-                var endDate = EndOfDay(upsert.EndDate);
-                var overlapping = await _forecastVersionRepo.HasOverlappingForecastVersion(upsert.StartDate, endDate, versionId);
-                if (overlapping)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
+                VersionId = versionId,
+                VersionCode = upsert.VersionCode,
+                StartDate = upsert.StartDate,
+                EndDate = endDate,
+                Year = upsert.StartDate.Year,
+                Month = upsert.StartDate.Month,
+                Week = ISOWeek.GetWeekOfYear(upsert.StartDate),
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now,
+            };
 
-                var entity = new ForecastVersionEntity()
-                {
-                    VersionId = versionId,
-                    VersionCode = upsert.VersionCode,
-                    StartDate = upsert.StartDate,
-                    EndDate = endDate,
-                    Year = upsert.StartDate.Year,
-                    Month = upsert.StartDate.Month,
-                    Week = ISOWeek.GetWeekOfYear(upsert.StartDate),
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                };
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _forecastVersionRepo.UpdateForecastVersion(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -160,18 +149,17 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         private async Task<Result<int>> ChangeForecastVersionStatus(string versionId, ForecastVersionStatus status, string successKey, string failureKey)
         {
-            try
+            var id = long.Parse(versionId);
+
+            if (status == ForecastVersionStatus.Lock)
             {
-                var id = long.Parse(versionId);
+                var unuploadedMessage = await BuildUnuploadedPartNumbersMessage(id);
+                if (!string.IsNullOrEmpty(unuploadedMessage))
+                    return Result<int>.Failure(400, unuploadedMessage);
+            }
 
-                if (status == ForecastVersionStatus.Lock)
-                {
-                    var unuploadedMessage = await BuildUnuploadedPartNumbersMessage(id);
-                    if (!string.IsNullOrEmpty(unuploadedMessage))
-                        return Result<int>.Failure(400, unuploadedMessage);
-                }
-
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _forecastVersionRepo.UpdateForecastVersionStatus(id, status.ToEnumString(), _loginuser.UserId, DateTime.Now);
 
                 // 锁定时按业务人员归档周明细，归档失败则连同锁定一起回滚
@@ -179,23 +167,18 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
                 {
                     await ArchiveForecastWeeklyDetails(id);
                 }
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                if (count >= 1)
-                {
-                    await NotifySalesUsersByStatusChange(id, status);
-                }
-
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg(successKey))
-                        : Result<int>.Failure(500, _localization.ReturnMsg(failureKey));
-            }
-            catch (Exception ex)
+            if (count >= 1)
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
+                await NotifySalesUsersByStatusChange(id, status);
             }
+
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg(successKey))
+                    : Result<int>.Failure(400, _localization.ReturnMsg(failureKey));
         }
 
         /// <summary>
@@ -410,7 +393,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "发送预测版本通知邮件失败");
             }
         }
 
@@ -431,22 +414,16 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<int>> DeleteForecastVersion(string versionId)
         {
-            try
+            var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.BeginTranAsync();
                 int count = await _forecastVersionRepo.DeleteForecastVersion(long.Parse(versionId));
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -456,16 +433,8 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<Result<ForecastVersionDto>> GetForecastVersionEntity(string versionId)
         {
-            try
-            {
-                var entity = await _forecastVersionRepo.GetForecastVersionEntity(long.Parse(versionId));
-                return Result<ForecastVersionDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<ForecastVersionDto>.Failure(500, ex.Message);
-            }
+            var entity = await _forecastVersionRepo.GetForecastVersionEntity(long.Parse(versionId));
+            return Result<ForecastVersionDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -475,15 +444,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
-            try
-            {
-                return await _forecastVersionRepo.GetForecastVersionPage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<ForecastVersionDto>.Failure(500, ex.Message);
-            }
+            return await _forecastVersionRepo.GetForecastVersionPage(getPage);
         }
     }
 }

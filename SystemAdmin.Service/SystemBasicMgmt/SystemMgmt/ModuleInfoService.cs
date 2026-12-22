@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries;
@@ -33,37 +34,31 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> InsertModule(ModuleInfoUpsert upsert)
         {
-            try
+            var entity = new ModuleInfoEntity()
             {
-                var entity = new ModuleInfoEntity()
-                {
-                    ModuleId = SnowFlakeSingle.Instance.NextId(),
-                    ModuleNameCn = upsert.ModuleNameCn,
-                    ModuleNameEn = upsert.ModuleNameEn,
-                    ModuleCode = upsert.ModuleCode,
-                    ModuleIcon = upsert.ModuleIcon,
-                    SortOrder = upsert.SortOrder,
-                    Path = upsert.Path,
-                    CreatedBy = _loginuser.UserId,
-                    CreatedDate = DateTime.Now,
-                    RemarkCh = upsert.RemarkCh,
-                    RemarkEn = upsert.RemarkEn
-                };
+                ModuleId = SnowFlakeSingle.Instance.NextId(),
+                ModuleNameCn = upsert.ModuleNameCn,
+                ModuleNameEn = upsert.ModuleNameEn,
+                ModuleCode = upsert.ModuleCode,
+                ModuleIcon = upsert.ModuleIcon,
+                SortOrder = upsert.SortOrder,
+                Path = upsert.Path,
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now,
+                RemarkCh = upsert.RemarkCh,
+                RemarkEn = upsert.RemarkEn
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _moduleRepo.InsertModule(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -73,31 +68,26 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> DeleteModule(string moduleId)
         {
-            try
+            if (!long.TryParse(moduleId, out var id))
             {
-                await _db.BeginTranAsync();
-                // 删除模块
-                var delModuleCount = await _moduleRepo.DeleteModule(long.Parse(moduleId));
-                // 删除角色模块
-                var delRoleModuleCount = await _moduleRepo.DeleteRoleModule(long.Parse(moduleId));
-                // 获取删除菜单Ids
-                var delMenuIds = await _moduleRepo.GetModuleMenusIds(long.Parse(moduleId));
-                // 删除模块下的菜单
-                var delMenuCount = await _moduleRepo.DeleteMenu(long.Parse(moduleId));
-                // 删除角色菜单绑定
-                var delRoleMenuCount = await _moduleRepo.DeleteRoleMenuId(delMenuIds);
-                await _db.CommitTranAsync();
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+            }
 
-                return delModuleCount >= 1
-                        ? Result<int>.Ok(delModuleCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}DeleteFailed"));
-            }
-            catch (Exception ex)
+            var delModuleCount = 0;
+            await _db.ExecuteInTranAsync(async () =>
             {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+                // 先清理子数据，再删除模块本身，避免存在外键约束时删除失败
+                var menuIds = await _moduleRepo.GetModuleMenusIds(id);
+                await _moduleRepo.DeleteRoleMenuId(menuIds);
+                await _moduleRepo.DeleteRoleModule(id);
+                await _moduleRepo.DeleteDictionary(id);
+                await _moduleRepo.DeleteMenu(id);
+                delModuleCount = await _moduleRepo.DeleteModule(id);
+            });
+
+            return delModuleCount >= 1
+                    ? Result<int>.Ok(delModuleCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -107,36 +97,30 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<int>> UpdateModule(ModuleInfoUpsert upsert)
         {
-            try
+            var entity = new ModuleInfoEntity()
             {
-                var entity = new ModuleInfoEntity()
-                {
-                    ModuleId = long.Parse(upsert.ModuleId),
-                    ModuleNameCn = upsert.ModuleNameCn,
-                    ModuleNameEn = upsert.ModuleNameEn,
-                    ModuleIcon = upsert.ModuleIcon,
-                    SortOrder = upsert.SortOrder,
-                    Path = upsert.Path,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = DateTime.Now,
-                    RemarkCh = upsert.RemarkCh,
-                    RemarkEn = upsert.RemarkEn
-                };
+                ModuleId = long.Parse(upsert.ModuleId),
+                ModuleNameCn = upsert.ModuleNameCn,
+                ModuleNameEn = upsert.ModuleNameEn,
+                ModuleIcon = upsert.ModuleIcon,
+                SortOrder = upsert.SortOrder,
+                Path = upsert.Path,
+                ModifiedBy = _loginuser.UserId,
+                ModifiedDate = DateTime.Now,
+                RemarkCh = upsert.RemarkCh,
+                RemarkEn = upsert.RemarkEn
+            };
 
-                await _db.BeginTranAsync();
+            var txResult = await _db.ExecuteInTranAsync(async () =>
+            {
                 int count = await _moduleRepo.UpdateModule(entity);
-                await _db.CommitTranAsync();
+                return new { count };
+            });
+            var count = txResult.count;
 
-                return count >= 1
-                        ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(500, _localization.ReturnMsg($"{_this}UpdateFailed"));
-            }
-            catch (Exception ex)
-            {
-                await _db.RollbackTranAsync();
-                _logger.LogError(ex, ex.Message);
-                return Result<int>.Failure(500, ex.Message);
-            }
+            return count >= 1
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -146,16 +130,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<Result<ModuleInfoDto>> GetModuleEntity(string moduleId)
         {
-            try
-            {
-                ModuleInfoDto entity = await _moduleRepo.GetModuleEntity(long.Parse(moduleId));
-                return Result<ModuleInfoDto>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<ModuleInfoDto>.Failure(500, ex.Message);
-            }
+            ModuleInfoDto entity = await _moduleRepo.GetModuleEntity(long.Parse(moduleId));
+            return Result<ModuleInfoDto>.Ok(entity, "");
         }
 
         /// <summary>
@@ -165,15 +141,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <returns></returns>
         public async Task<ResultPaged<ModuleInfoDto>> GetModulePage(GetModuleInfoPage getPage)
         {
-            try
-            {
-                return await _moduleRepo.GetModulePage(getPage);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<ModuleInfoDto>.Failure(500, ex.Message);
-            }
+            return await _moduleRepo.GetModulePage(getPage);
         }
     }
 }

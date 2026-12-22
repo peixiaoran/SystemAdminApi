@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
@@ -33,16 +33,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<ResultPaged<EmailOutboxDto>> GetEmailOutboxPage(GetEmailOutboxPage getPage)
         {
-            try
-            {
-                var page = await _emailOutboxRepo.GetEmailOutboxPage(getPage);
-                return page;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return ResultPaged<EmailOutboxDto>.Failure(500, ex.Message);
-            }
+            var page = await _emailOutboxRepo.GetEmailOutboxPage(getPage);
+            return page;
         }
 
         /// <summary>
@@ -51,16 +43,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<List<EmailOutboxStatusDropDto>>> GetStatusDrop()
         {
-            try
-            {
-                var drop = await _emailOutboxRepo.GetStatusDrop();
-                return Result<List<EmailOutboxStatusDropDto>>.Ok(drop, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<List<EmailOutboxStatusDropDto>>.Failure(500, ex.Message);
-            }
+            var drop = await _emailOutboxRepo.GetStatusDrop();
+            return Result<List<EmailOutboxStatusDropDto>>.Ok(drop, "");
         }
 
         /// <summary>
@@ -70,16 +54,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<EmailOutboxDetailDto?>> GetEmailOutboxEntity(GetEmailOutboxEntity getEntity)
         {
-            try
-            {
-                var entity = await _emailOutboxRepo.GetEmailOutboxEntity(long.Parse(getEntity.EmailId));
-                return Result<EmailOutboxDetailDto?>.Ok(entity, "");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, ex.Message);
-                return Result<EmailOutboxDetailDto?>.Failure(500, ex.Message);
-            }
+            var entity = await _emailOutboxRepo.GetEmailOutboxEntity(long.Parse(getEntity.EmailId));
+            return Result<EmailOutboxDetailDto?>.Ok(entity, "");
         }
 
         /// <summary>
@@ -89,46 +65,38 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <returns></returns>
         public async Task<Result<EmailAttachmentFileDto>> DownloadAttachment(DownloadEmailAttachment request)
         {
-            try
+            if (string.IsNullOrWhiteSpace(request.AttachmentPath))
             {
-                if (string.IsNullOrWhiteSpace(request.AttachmentPath))
-                {
-                    return Result<EmailAttachmentFileDto>.Failure(400, _localization.ReturnMsg($"{_this}AttachmentPathRequired"));
-                }
-                if (!long.TryParse(request.EmailId, out var emailId))
-                {
-                    return Result<EmailAttachmentFileDto>.Failure(400, _localization.ReturnMsg($"{_this}AttachmentPathRequired"));
-                }
-
-                var attachments = await _emailOutboxRepo.GetEmailAttachments(emailId);
-                var attachmentPaths = (attachments ?? string.Empty)
-                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var requestPath = NormalizeObjectPath(request.AttachmentPath);
-                var matched = attachmentPaths.Any(path => NormalizeObjectPath(path) == requestPath);
-                if (!matched)
-                {
-                    return Result<EmailAttachmentFileDto>.Failure(404, _localization.ReturnMsg($"{_this}AttachmentNotFound"));
-                }
-
-                var bytes = await _minioService.DownloadBytesAsync(requestPath);
-                var fileName = Path.GetFileName(requestPath);
-                if (string.IsNullOrWhiteSpace(fileName))
-                {
-                    fileName = "attachment";
-                }
-
-                var file = new EmailAttachmentFileDto
-                {
-                    FileBytes = bytes,
-                    FileName = fileName,
-                };
-                return Result<EmailAttachmentFileDto>.Ok(file, "");
+                return Result<EmailAttachmentFileDto>.Failure(400, _localization.ReturnMsg($"{_this}AttachmentPathRequired"));
             }
-            catch (Exception ex)
+            if (!long.TryParse(request.EmailId, out var emailId))
             {
-                _logger.LogError(ex, ex.Message);
-                return Result<EmailAttachmentFileDto>.Failure(500, _localization.ReturnMsg($"{_this}AttachmentDownloadFailed"));
+                return Result<EmailAttachmentFileDto>.Failure(400, _localization.ReturnMsg($"{_this}AttachmentPathRequired"));
             }
+
+            var attachments = await _emailOutboxRepo.GetEmailAttachments(emailId);
+            var attachmentPaths = (attachments ?? string.Empty)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var requestPath = NormalizeObjectPath(request.AttachmentPath);
+            var matched = attachmentPaths.Any(path => NormalizeObjectPath(path) == requestPath);
+            if (!matched)
+            {
+                return Result<EmailAttachmentFileDto>.Failure(404, _localization.ReturnMsg($"{_this}AttachmentNotFound"));
+            }
+
+            var bytes = await _minioService.DownloadBytesAsync(requestPath);
+            var fileName = Path.GetFileName(requestPath);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                fileName = "attachment";
+            }
+
+            var file = new EmailAttachmentFileDto
+            {
+                FileBytes = bytes,
+                FileName = fileName,
+            };
+            return Result<EmailAttachmentFileDto>.Ok(file, "");
         }
 
         /// <summary>
