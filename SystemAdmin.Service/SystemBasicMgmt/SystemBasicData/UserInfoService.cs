@@ -351,7 +351,10 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                         .Where(agent => agent.AgentUserId == entity.UserId || agent.SubstituteUserId == entity.UserId).ToListAsync();
                     pendingLeaves = await _userAgentRepo.GetPendingAgentLeaves(entity.UserId);
                     tasks = await _reviewHandover.GetCurrentTasks(entity.UserId);
-                    if (tasks.Count > 0 || partTimes.Count > 0 || agents.Count > 0 || pendingLeaves.Count > 0)
+                    bool hasPartTime = partTimes.Any(partTime => partTime.StartTime < partTime.EndTime && partTime.EndTime > handoverTime);
+                    bool hasAgent = agents.Any(agent => agent.AgentUserId == entity.UserId &&
+                        agent.SubstituteUserId != entity.UserId && agent.StartTime < agent.EndTime && agent.EndTime > handoverTime);
+                    if (tasks.Count > 0 || hasPartTime || hasAgent || pendingLeaves.Count > 0)
                     {
                         if (!long.TryParse(upsert.ReviewReplacementUserId, out replacementId) || replacementId <= 0)
                             return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}ReviewReplacementRequired"));
@@ -384,7 +387,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 };
                 await _userInfoRepo.UpdateUserRoleInfo(updateUserRole);
                 var inheritedOwners = new List<long>();
-                if (replacement != null)
+                if (partTimes.Count > 0 || agents.Count > 0 || pendingLeaves.Count > 0)
                     inheritedOwners = await HandoverUserRelations(entity.UserId, replacement, partTimes,
                         agents, pendingLeaves, handoverTime);
                 if (tasks.Count > 0)
@@ -411,111 +414,122 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         {
             if (!long.TryParse(userId, out long id) || id <= 0)
                 return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ReviewHandoverUserInvalid"));
+            var now = DateTime.Now;
             var tasks = await _reviewHandover.GetCurrentTasks(id);
-            int partTimeCount = await _db.Queryable<UserPartTimeEntity>().Where(partTime => partTime.UserId == id).CountAsync();
+            int partTimeCount = await _db.Queryable<UserPartTimeEntity>()
+                .Where(partTime => partTime.UserId == id && partTime.StartTime < partTime.EndTime && partTime.EndTime > now).CountAsync();
             int agentCount = await _db.Queryable<UserAgentEntity>()
-                .Where(agent => agent.AgentUserId == id || agent.SubstituteUserId == id).CountAsync();
+                .Where(agent => agent.AgentUserId == id && agent.SubstituteUserId != id &&
+                    agent.StartTime < agent.EndTime && agent.EndTime > now).CountAsync();
             int pendingLeaveCount = (await _userAgentRepo.GetPendingAgentLeaves(id)).Count;
             return Result<int>.Ok(tasks.DistinctBy(task => (task.FormId, task.StepId)).Count() +
                 partTimeCount + agentCount + pendingLeaveCount, "");
         }
 
         /// <summary>
-        /// 继承兼职和代理职责
+        /// 继承有效期内的兼职和代理职责，并清理离职人员原有关系
         /// </summary>
-        private async Task<List<long>> HandoverUserRelations(long userId, UserInfoEntity replacement,
+        private async Task<List<long>> HandoverUserRelations(long userId, UserInfoEntity? replacement,
             List<UserPartTimeEntity> partTimes, List<UserAgentEntity> agents,
             List<LeaveRequestEntity> pendingLeaves, DateTime now)
         {
-            long replacementId = replacement.UserId;
-            foreach (var partTime in partTimes)
+            long replacementId = replacement?.UserId ?? 0;
+
+            if (replacement != null)
             {
-                if (replacement.DepartmentId == partTime.PartTimeDeptId && replacement.PositionId == partTime.PartTimePositionId)
-                    continue;
-                bool exists = await _db.Queryable<UserPartTimeEntity>().With(SqlWith.UpdLock + ", HOLDLOCK")
-                    .Where(item => item.UserId == replacementId && item.PartTimeDeptId == partTime.PartTimeDeptId &&
-                        item.PartTimePositionId == partTime.PartTimePositionId).AnyAsync();
-                if (exists) continue;
-                partTime.UserId = replacementId;
-                partTime.ModifiedBy = _loginuser.UserId;
-                partTime.ModifiedDate = now;
-                await _db.Insertable(partTime).ExecuteCommandAsync();
+                foreach (var partTime in partTimes.Where(item => item.StartTime < item.EndTime && item.EndTime > now))
+                {
+                    if (replacement.DepartmentId == partTime.PartTimeDeptId && replacement.PositionId == partTime.PartTimePositionId)
+                        continue;
+                    bool exists = await _db.Queryable<UserPartTimeEntity>().With(SqlWith.UpdLock + ", HOLDLOCK")
+                        .Where(item => item.UserId == replacementId && item.PartTimeDeptId == partTime.PartTimeDeptId &&
+                            item.PartTimePositionId == partTime.PartTimePositionId).AnyAsync();
+                    if (exists) continue;
+                    partTime.UserId = replacementId;
+                    partTime.ModifiedBy = _loginuser.UserId;
+                    partTime.ModifiedDate = now;
+                    await _db.Insertable(partTime).ExecuteCommandAsync();
+                }
             }
             await _db.Deleteable<UserPartTimeEntity>().Where(item => item.UserId == userId).ExecuteCommandAsync();
 
             await _db.Deleteable<UserAgentEntity>()
                 .Where(agent => agent.AgentUserId == userId || agent.SubstituteUserId == userId).ExecuteCommandAsync();
-            // 以接手人原有记录为准，不改变其时间段。
-            var remaining = await _db.Queryable<UserAgentEntity>()
-                .With(SqlWith.UpdLock + ", HOLDLOCK").ToListAsync();
-            var existingOwners = remaining.Where(agent => agent.AgentUserId == replacementId)
-                .Select(agent => agent.SubstituteUserId).ToHashSet();
-            var inheritedCandidates = agents.Where(agent => agent.AgentUserId == userId &&
-                    agent.SubstituteUserId != replacementId && agent.SubstituteUserId != userId && agent.EndTime > now && agent.StartTime < agent.EndTime &&
-                    !existingOwners.Contains(agent.SubstituteUserId))
-                .Select(agent => new UserAgentEntity
-                {
-                    SubstituteUserId = agent.SubstituteUserId,
-                    AgentUserId = replacementId,
-                    StartTime = agent.StartTime < now ? now : agent.StartTime,
-                    EndTime = agent.EndTime,
-                    CreatedBy = agent.CreatedBy,
-                    CreatedDate = agent.CreatedDate,
-                    ModifiedBy = _loginuser.UserId,
-                    ModifiedDate = now
-                }).ToList();
 
-            // 仅合并本次迁入的重叠时间段。
             var inherited = new List<UserAgentEntity>();
-            foreach (var group in inheritedCandidates.GroupBy(agent => agent.SubstituteUserId))
+            if (replacement != null)
             {
-                UserAgentEntity? current = null;
-                foreach (var agent in group.OrderBy(item => item.StartTime).ThenBy(item => item.EndTime))
-                {
-                    if (current != null && agent.StartTime < current.EndTime)
+                // 以接手人原有记录为准，不改变其时间段。
+                var remaining = await _db.Queryable<UserAgentEntity>()
+                    .With(SqlWith.UpdLock + ", HOLDLOCK").ToListAsync();
+                var existingOwners = remaining.Where(agent => agent.AgentUserId == replacementId)
+                    .Select(agent => agent.SubstituteUserId).ToHashSet();
+                var inheritedCandidates = agents.Where(agent => agent.AgentUserId == userId &&
+                        agent.SubstituteUserId != replacementId && agent.SubstituteUserId != userId && agent.EndTime > now && agent.StartTime < agent.EndTime &&
+                        !existingOwners.Contains(agent.SubstituteUserId))
+                    .Select(agent => new UserAgentEntity
                     {
-                        if (agent.EndTime > current.EndTime)
-                            current.EndTime = agent.EndTime;
-                        continue;
+                        SubstituteUserId = agent.SubstituteUserId,
+                        AgentUserId = replacementId,
+                        StartTime = agent.StartTime < now ? now : agent.StartTime,
+                        EndTime = agent.EndTime,
+                        CreatedBy = agent.CreatedBy,
+                        CreatedDate = agent.CreatedDate,
+                        ModifiedBy = _loginuser.UserId,
+                        ModifiedDate = now
+                    }).ToList();
+
+                // 仅合并本次迁入的重叠时间段。
+                foreach (var group in inheritedCandidates.GroupBy(agent => agent.SubstituteUserId))
+                {
+                    UserAgentEntity? current = null;
+                    foreach (var agent in group.OrderBy(item => item.StartTime).ThenBy(item => item.EndTime))
+                    {
+                        if (current != null && agent.StartTime < current.EndTime)
+                        {
+                            if (agent.EndTime > current.EndTime)
+                                current.EndTime = agent.EndTime;
+                            continue;
+                        }
+                        current = agent;
+                        inherited.Add(current);
                     }
-                    current = agent;
-                    inherited.Add(current);
                 }
+
+                var leaveIds = pendingLeaves.Select(leave => leave.FormId).ToList();
+                var applicants = leaveIds.Count == 0 ? new Dictionary<long, long>() :
+                    (await _db.Queryable<FormInstanceEntity>().Where(form => leaveIds.Contains(form.FormId))
+                        .ToListAsync()).ToDictionary(form => form.FormId, form => form.ApplicantUserId);
+                foreach (var leave in pendingLeaves)
+                {
+                    if (!applicants.TryGetValue(leave.FormId, out long applicantId) || applicantId == replacementId ||
+                        !leave.StartDateTime.HasValue || !leave.EndDateTime.HasValue ||
+                        leave.StartDateTime >= leave.EndDateTime)
+                        throw new BusinessException(_localization.ReturnMsg($"{_this}ReviewRelationConflict"));
+                }
+
+                foreach (var leave in pendingLeaves)
+                {
+                    leave.AgentUserId = replacementId;
+                    leave.AgentUserName = string.IsNullOrWhiteSpace(replacement.UserNameCn)
+                        ? replacement.UserNameEn : replacement.UserNameCn;
+                    leave.ModifiedBy = _loginuser.UserId;
+                    leave.ModifiedDate = now;
+                    await _leaveRequestRepo.SaveLeaveRequest(leave);
+                }
+
+                foreach (var agent in inherited)
+                    await ValidateHandoverProxyPeriod(agent.SubstituteUserId, replacementId,
+                        agent.StartTime, agent.EndTime, remaining);
+
+                var resultingRelations = remaining.Concat(inherited).ToList();
+                foreach (var leave in pendingLeaves)
+                    await ValidateHandoverProxyPeriod(applicants[leave.FormId], replacementId,
+                        leave.StartDateTime!.Value, leave.EndDateTime!.Value, resultingRelations, leave.FormId);
+
+                if (inherited.Count > 0)
+                    await _db.Insertable(inherited).ExecuteCommandAsync();
             }
-
-            var leaveIds = pendingLeaves.Select(leave => leave.FormId).ToList();
-            var applicants = leaveIds.Count == 0 ? new Dictionary<long, long>() :
-                (await _db.Queryable<FormInstanceEntity>().Where(form => leaveIds.Contains(form.FormId))
-                    .ToListAsync()).ToDictionary(form => form.FormId, form => form.ApplicantUserId);
-            foreach (var leave in pendingLeaves)
-            {
-                if (!applicants.TryGetValue(leave.FormId, out long applicantId) || applicantId == replacementId ||
-                    !leave.StartDateTime.HasValue || !leave.EndDateTime.HasValue ||
-                    leave.StartDateTime >= leave.EndDateTime)
-                    throw new BusinessException(_localization.ReturnMsg($"{_this}ReviewRelationConflict"));
-            }
-
-            foreach (var leave in pendingLeaves)
-            {
-                leave.AgentUserId = replacementId;
-                leave.AgentUserName = string.IsNullOrWhiteSpace(replacement.UserNameCn)
-                    ? replacement.UserNameEn : replacement.UserNameCn;
-                leave.ModifiedBy = _loginuser.UserId;
-                leave.ModifiedDate = now;
-                await _leaveRequestRepo.SaveLeaveRequest(leave);
-            }
-
-            foreach (var agent in inherited)
-                await ValidateHandoverProxyPeriod(agent.SubstituteUserId, replacementId,
-                    agent.StartTime, agent.EndTime, remaining);
-
-            var resultingRelations = remaining.Concat(inherited).ToList();
-            foreach (var leave in pendingLeaves)
-                await ValidateHandoverProxyPeriod(applicants[leave.FormId], replacementId,
-                    leave.StartDateTime!.Value, leave.EndDateTime!.Value, resultingRelations, leave.FormId);
-
-            if (inherited.Count > 0)
-                await _db.Insertable(inherited).ExecuteCommandAsync();
 
             // 原代理人的状态也可能因清理关系而改变。
             foreach (long agentId in agents.Select(agent => agent.AgentUserId).Distinct()
@@ -526,15 +540,18 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     .Where(user => user.UserId == agentId).ExecuteCommandAsync();
             }
 
-            bool isPartTime = await _db.Queryable<UserPartTimeEntity>().Where(item => item.UserId == replacementId).AnyAsync();
-            bool isAgent = await _db.Queryable<UserAgentEntity>().Where(item => item.AgentUserId == replacementId).AnyAsync();
             await _db.Updateable<UserInfoEntity>()
                 .SetColumns(user => new UserInfoEntity { IsPartTime = 0, IsAgent = 0 })
                 .Where(user => user.UserId == userId).ExecuteCommandAsync();
-            await _db.Updateable<UserInfoEntity>()
-                .SetColumns(user => new UserInfoEntity { IsPartTime = isPartTime ? 1 : 0, IsAgent = isAgent ? 1 : 0 })
-                .Where(user => user.UserId == replacementId)
-                .ExecuteCommandAsync();
+            if (replacement != null)
+            {
+                bool isPartTime = await _db.Queryable<UserPartTimeEntity>().Where(item => item.UserId == replacementId).AnyAsync();
+                bool isAgent = await _db.Queryable<UserAgentEntity>().Where(item => item.AgentUserId == replacementId).AnyAsync();
+                await _db.Updateable<UserInfoEntity>()
+                    .SetColumns(user => new UserInfoEntity { IsPartTime = isPartTime ? 1 : 0, IsAgent = isAgent ? 1 : 0 })
+                    .Where(user => user.UserId == replacementId)
+                    .ExecuteCommandAsync();
+            }
             return inherited.Where(agent => agent.StartTime <= now && now < agent.EndTime)
                 .Select(agent => agent.SubstituteUserId).Distinct().ToList();
         }

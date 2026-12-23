@@ -187,27 +187,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 }
             }
 
-            // SubstituteUserId：被代理人（申请人），AgentUserId：代理人
-            var userAgent = new UserAgentEntity
-            {
-                SubstituteUserId = formInstance.ApplicantUserId,
-                AgentUserId = leaveRequest.AgentUserId!.Value,
-                StartTime = leaveRequest.StartDateTime!.Value,
-                EndTime = leaveRequest.EndDateTime!.Value,
-                CreatedBy = formInstance.CreatedBy,
-                CreatedDate = DateTime.Now
-            };
-
-            var insertAgentCount = await _db.Insertable(userAgent).ExecuteCommandAsync();
-
-            var updateAgentCount = await _db.Updateable<UserInfoEntity>()
-                                            .SetColumns(user => new UserInfoEntity
-                                            {
-                                                IsAgent = 1
-                                            }).Where(user => user.UserId == leaveRequest.AgentUserId)
-                                            .ExecuteCommandAsync();
-
-            return Result<bool>.Ok((!needBalance || updateBlance >= 1) && insertAgentCount >= 1 && updateAgentCount >= 1);
+            return Result<bool>.Ok(!needBalance || updateBlance >= 1);
         }
 
         #endregion
