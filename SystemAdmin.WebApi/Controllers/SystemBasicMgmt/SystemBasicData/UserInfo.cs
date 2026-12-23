@@ -105,6 +105,24 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
             return await _userInfoService.UpdateUserInfo(upsert);
         }
 
+        /// <summary>
+        /// 查询离职人员的待审批任务和关系交接总数
+        /// </summary>
+        [HttpPost]
+        [Tags("系统基础管理-基本信息模块")]
+        [EndpointSummary("[用户信息] 查询离职用户待交接总数")]
+        public Task<Result<int>> GetReviewHandoverCount([FromForm] string userId)
+            => _userInfoService.GetReviewHandoverCount(userId);
+
+        /// <summary>
+        /// 分页查询离职交接人员
+        /// </summary>
+        [HttpPost]
+        [Tags("系统基础管理-基本信息模块")]
+        [EndpointSummary("[用户信息] 查询审批交接接手人")]
+        public Task<ResultPaged<UserInfoPageDto>> GetReviewHandoverUserPage([FromBody] GetReviewHandoverUserPage getPage)
+            => _userInfoService.GetReviewHandoverUserPage(getPage);
+
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 查询用户实体")]

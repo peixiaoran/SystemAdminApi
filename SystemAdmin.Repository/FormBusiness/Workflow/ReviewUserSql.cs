@@ -42,7 +42,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     internal static class ReviewUserSql
     {
         /// <summary>
-        /// 精确匹配查询；requireReviewAuth 为 false 时不校验审批权限（加审）
+        /// 精确匹配查询；requireReviewAuth 为 false 时不校验审批权限（指定人 / 自定义点名 / 加审）
         /// </summary>
         internal static string ExactSql(ReviewUserProjection projection, ReviewUserFilter filter, string parentDeptIds, string topN, string orderBy, bool requireReviewAuth = true)
         {
@@ -65,7 +65,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
         /// <summary>
         /// 批量精确匹配查询：一次取回多组条件的审批人，以 ComboKey 区分条件组；
-        /// isReview 时每组只取第一笔；requireReviewAuth 为 false 时不校验审批权限（加审）
+        /// isReview 时每组只取第一笔；requireReviewAuth 为 false 时不校验审批权限（指定人 / 自定义点名 / 加审）
         /// </summary>
         internal static string ExactBatchSql(ReviewUserProjection projection, ReviewUserFilter filter, string parentDeptIds, string comboValues, bool isReview, bool requireReviewAuth = true)
         {
@@ -358,7 +358,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 LEFT JOIN Basic.UserAgent agent
                     ON [user].UserId = agent.SubstituteUserId
                    AND agent.StartTime <= @Now
-                   AND agent.EndTime >= @Now
+                   AND agent.EndTime > @Now
                 LEFT JOIN Basic.UserInfo agentusers
                     ON agent.AgentUserId = agentusers.UserId";
             }
@@ -366,7 +366,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             // 条件表放在最后关联，可引用前面所有关联表
             joins += comboJoin;
 
-            // 加审为点名指派，不校验审批权限；在职与冻结状态仍需校验
+            // 点名指派可免审批权限校验；在职与冻结状态仍需校验
             string reviewWhere = requireReviewAuth
                 ? @"
                   AND [user].IsReview = 1"

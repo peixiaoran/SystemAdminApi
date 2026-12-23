@@ -249,7 +249,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                   .With(SqlWith.NoLock)
                                   .Where(agent => ownerIds.Contains(agent.SubstituteUserId) &&
                                                   agent.StartTime <= DateTime.Now &&
-                                                  agent.EndTime >= DateTime.Now)
+                                                  agent.EndTime > DateTime.Now)
                                   .OrderBy(agent => agent.AgentUserId)
                                   .ToListAsync();
 
@@ -389,23 +389,15 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 if (otherPendings.Count > 0)
                 {
-                    // 审批人身份只查一次，再按人在内存中筛选
-                    var allAppointments = await GetStepReviewUser(formId, stepInfo);
-
                     foreach (var otherUserPendings in otherPendings.GroupBy(pending => pending.ReviewUserId))
                     {
                         long otherUserId = otherUserPendings.Key;
-
-                        // 查不到身份时按待签记录补
-                        var otherAppointments = allAppointments.Where(user => user.ReviewUserId == otherUserId || user.AgentUserId == otherUserId).ToList();
-                        if (otherAppointments.Count == 0)
+                        // 按本次实际待签补记录；交接后不能重新按配置找回原审批人。
+                        var otherAppointments = otherUserPendings.Select(pending => new UserAppointment
                         {
-                            otherAppointments = otherUserPendings.Select(pending => new UserAppointment
-                            {
-                                ReviewUserId = pending.ReviewUserId,
-                                AppointmentType = pending.AppointmentType,
-                            }).ToList();
-                        }
+                            ReviewUserId = pending.ReviewUserId,
+                            AppointmentType = pending.AppointmentType,
+                        }).DistinctBy(user => (user.ReviewUserId, user.AppointmentType)).ToList();
 
                         await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, otherAppointments, string.Empty, ReviewType.Automatic, otherUserId);
                     }
@@ -413,7 +405,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }
             else if (reviewMode == ReviewMode.AndReview.ToEnumString())
             {
-                // 会审：只删除自己的待审批记录
+                // 会审：其余审批人继续等待。
                 await DeletePendingReview(formId, stepInfo.StepId, selfOriginalUserId);
 
                 await InsertReviewRecords(formId, stepInfo.StepId, ReviewResult.Approve, null, selfAppointments, comment, reviewType, operatorUserId);
@@ -455,32 +447,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 取本人签核身份，查不到时按待签记录
+        /// 取本人签核身份；已生成待签时由 GetStepReviewUser 统一按待签解析。
         /// </summary>
-        private async Task<List<UserAppointment>> GetSelfReviewAppointments(long formId, WorkflowStepEntity stepInfo)
-        {
-            var appointments = await GetStepReviewUser(formId, stepInfo, _loginuser.UserId);
-            if (appointments.Count > 0)
-            {
-                return appointments;
-            }
-
-            var pendings = await _db.Queryable<PendingReviewEntity>()
-                                    .With(SqlWith.NoLock)
-                                    .LeftJoin<UserAgentEntity>((pending, agent) =>
-                                        pending.ReviewUserId == agent.SubstituteUserId &&
-                                        agent.StartTime <= DateTime.Now &&
-                                        agent.EndTime >= DateTime.Now)
-                                    .Where((pending, agent) =>
-                                        pending.FormId == formId &&
-                                        pending.StepId == stepInfo.StepId &&
-                                        (pending.ReviewUserId == _loginuser.UserId ||
-                                         agent.AgentUserId == _loginuser.UserId))
-                                    .Select((pending, agent) => pending)
-                                    .ToListAsync();
-
-            return ToSelfAppointments(pendings);
-        }
+        private Task<List<UserAppointment>> GetSelfReviewAppointments(long formId, WorkflowStepEntity stepInfo)
+            => GetStepReviewUser(formId, stepInfo, _loginuser.UserId);
 
         /// <summary>
         /// 取登录用户在待审批人中对应的归属人 UserId，无匹配返回 0
@@ -492,7 +462,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                             .LeftJoin<UserAgentEntity>((pending, agent) =>
                                 pending.ReviewUserId == agent.SubstituteUserId &&
                                 agent.StartTime <= DateTime.Now &&
-                                agent.EndTime >= DateTime.Now)
+                                agent.EndTime > DateTime.Now)
                             .Where((pending, agent) =>
                                 pending.FormId == formId &&
                                 pending.StepId == stepId &&
@@ -519,7 +489,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 消费当前操作人在该步骤的待签
+        /// 一次消费本人及全部可代理身份的待签
         /// </summary>
         /// <returns>null 该步骤无任何待签（历史数据，按规则放行）；空 有待签但无本人的（已被签掉）；否则为本次消费的待签</returns>
         private async Task<List<PendingReviewEntity>?> ClaimPendingReview(long formId, long stepId)
@@ -605,6 +575,23 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
         private async Task<List<UserAppointment>> GetStepReviewUserCore(long formId, WorkflowStepEntity stepInfo, long? reviewUserId, bool withAgent)
         {
+            if (withAgent)
+            {
+                // 已生成的待签是当前任务的依据，人工交接不会写回流程配置。
+                var pending = await _db.Queryable<PendingReviewEntity>()
+                    .Where(task => task.FormId == formId && task.StepId == stepInfo.StepId).ToListAsync();
+                if (pending.Count > 0)
+                {
+                    var ownerIds = pending.Select(task => task.ReviewUserId).Distinct().ToList();
+                    var agents = await _db.Queryable<UserAgentEntity>()
+                        .InnerJoin<UserInfoEntity>((agent, user) => agent.AgentUserId == user.UserId)
+                        .Where((agent, user) => ownerIds.Contains(agent.SubstituteUserId) && agent.StartTime <= DateTime.Now &&
+                            agent.EndTime > DateTime.Now && user.IsEmployed == 1 && user.IsFreeze == 0)
+                        .Select((agent, user) => agent).ToListAsync();
+                    return ReviewAudience.FromPending(pending, agents, reviewUserId);
+                }
+            }
+
             // 只取申请人与所属部门，上级部门链仅组织架构指派才查
             var formDetail = await _db.Queryable<FormInstanceEntity>()
                                       .With(SqlWith.NoLock)
@@ -646,11 +633,17 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }
             else if (stepInfo.Assignment == Assignment.AssignedUser.ToEnumString())
             {
-                var userInfo = await _db.Queryable<WorkflowStepUserEntity>()
-                                        .With(SqlWith.NoLock)
-                                        .Where(stepuser => stepuser.StepId == stepInfo.StepId)
-                                        .FirstAsync();
-                result = await GetUserReviewUserCore(userInfo.UserId, stepInfo.ReviewMode, withAgent);
+                var userConfigs = await _db.Queryable<WorkflowStepUserEntity>()
+                    .With(SqlWith.NoLock)
+                    .Where(stepuser => stepuser.StepId == stepInfo.StepId)
+                    .OrderBy(stepuser => stepuser.UserId)
+                    .ToListAsync();
+                result = new List<UserAppointment>();
+                foreach (var config in userConfigs)
+                {
+                    result.AddRange(await GetUserReviewUserCore(config.UserId, withAgent));
+                }
+                result = result.DistinctBy(user => (user.ReviewUserId, user.AgentUserId, user.AppointmentType)).ToList();
             }
             else if (stepInfo.Assignment == Assignment.Custom.ToEnumString())
             {
@@ -761,7 +754,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 LEFT JOIN Basic.UserAgent agent
                     ON [user].UserId = agent.SubstituteUserId
                    AND agent.StartTime <= @Now
-                   AND agent.EndTime >= @Now
+                   AND agent.EndTime > @Now
                 LEFT JOIN Basic.UserInfo agentuser
                     ON agent.AgentUserId = agentuser.UserId
                 WHERE
@@ -904,11 +897,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 查询审批人身份 - 按指定人
         /// </summary>
-        private async Task<List<UserAppointment>> GetUserReviewUserCore(long userId, string reviewMode, bool withAgent)
+        private async Task<List<UserAppointment>> GetUserReviewUserCore(long userId, bool withAgent)
         {
-            bool isReview = reviewMode == ReviewMode.Review.ToEnumString();
+            // 每名指定人员取一个优先身份，逐人降级；无需审批权限。
+            const bool isReview = true;
 
-            var exactResult = await QueryExactAppointments(ReviewUserFilter.User, parentDeptIds: string.Empty, isReview, withAgent, requireReviewAuth: true,
+            var exactResult = await QueryExactAppointments(ReviewUserFilter.User, parentDeptIds: string.Empty, isReview, withAgent, requireReviewAuth: false,
                 new SugarParameter("@UserId", userId));
 
             if (exactResult.Any())
@@ -929,6 +923,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                       PositionSort = position.SortOrder,
                                       DeptLevelSort = deptlevel.SortOrder,
                                   }).FirstAsync();
+
+            if (target == null) return new List<UserAppointment>();
 
             return await FindDowngradeByDept(target.DepartmentId, target.PositionSort, target.DeptLevelSort, isReview, withAgent);
         }

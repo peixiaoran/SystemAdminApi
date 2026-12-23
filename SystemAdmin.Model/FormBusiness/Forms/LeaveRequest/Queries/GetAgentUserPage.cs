@@ -13,6 +13,16 @@ namespace SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Queries
         public string FormId { get; set; } = string.Empty;
 
         /// <summary>
+        /// 请假开始时间
+        /// </summary>
+        public DateTime? StartTime { get; set; }
+
+        /// <summary>
+        /// 请假结束时间
+        /// </summary>
+        public DateTime? EndTime { get; set; }
+
+        /// <summary>
         /// 用户工号
         /// </summary>
         public string UserNo { get; set; } = string.Empty;

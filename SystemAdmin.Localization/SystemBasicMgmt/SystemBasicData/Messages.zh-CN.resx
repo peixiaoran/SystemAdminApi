@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -320,5 +320,17 @@
   </data>
   <data name="UserExcel_IsReviewFrozen" xml:space="preserve">
     <value>冻结</value>
+  </data>
+  <data name="UserInfoReviewReplacementRequired" xml:space="preserve">
+    <value>该用户有待审批任务、在途请假代理职责、代理或兼职关系，请选择交接人员后再保存离职</value>
+  </data>
+  <data name="UserInfoReviewReplacementUnavailable" xml:space="preserve">
+    <value>交接人员必须在职、未冻结，不能是离职用户本人，且当前有效期内不能被离职用户以外的其他人代理，请重新选择</value>
+  </data>
+  <data name="UserInfoReviewHandoverUserInvalid" xml:space="preserve">
+    <value>请选择有效的离职用户</value>
+  </data>
+  <data name="UserInfoReviewRelationConflict" xml:space="preserve">
+    <value>交接人与请假申请人相同，或接手后的时间安排存在请假、多重代理、代理链冲突，请调整后重试</value>
   </data>
 </root>

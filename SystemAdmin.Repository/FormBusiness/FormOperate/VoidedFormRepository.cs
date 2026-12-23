@@ -82,7 +82,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                            .InnerJoin<FormTypeEntity>((instance, dic, formtype) => instance.FormTypeId == formtype.FormTypeId)
                            .LeftJoin<UserInfoEntity>((instance, dic, formtype, applyuser) => instance.ApplicantUserId == applyuser.UserId)
                            .LeftJoin<DepartmentInfoEntity>((instance, dic, formtype, applyuser, applyuserdept) => applyuser.DepartmentId == applyuserdept.DepartmentId)
-                           .LeftJoin<UserAgentEntity>((instance, dic, formtype, applyuser, applyuserdept, useragent) => applyuser.UserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                           .LeftJoin<UserAgentEntity>((instance, dic, formtype, applyuser, applyuserdept, useragent) => applyuser.UserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                            .LeftJoin<FormSearchEntity>((instance, dic, formtype, applyuser, applyuserdept, useragent, search) => search.FormId == instance.FormId)
                            .Where((instance, dic, formtype, applyuser, applyuserdept, useragent, search) => instance.ApplicantUserId == loginUserId || useragent.AgentUserId == loginUserId);
 
@@ -168,7 +168,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                            .InnerJoin<FormTypeEntity>((instance, dic, formtype) => instance.FormTypeId == formtype.FormTypeId)
                            .LeftJoin<UserInfoEntity>((instance, dic, formtype, applyuser) => instance.ApplicantUserId == applyuser.UserId)
                            .LeftJoin<DepartmentInfoEntity>((instance, dic, formtype, applyuser, applyuserdept) => applyuser.DepartmentId == applyuserdept.DepartmentId)
-                           .LeftJoin<UserAgentEntity>((instance, dic, formtype, applyuser, applyuserdept, useragent) => applyuser.UserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                           .LeftJoin<UserAgentEntity>((instance, dic, formtype, applyuser, applyuserdept, useragent) => applyuser.UserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                            .LeftJoin<FormSearchEntity>((instance, dic, formtype, applyuser, applyuserdept, useragent, search) => search.FormId == instance.FormId)
                            .Where((instance, dic, formtype, applyuser, applyuserdept, useragent, search) => instance.ApplicantUserId == loginUserId || useragent.AgentUserId == loginUserId);
 
@@ -253,6 +253,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         {
             await _db.Deleteable<FormInstanceEntity>().Where(instance => instance.FormId == formId).ExecuteCommandAsync();
             await _db.Deleteable<PendingReviewEntity>().Where(pending => pending.FormId == formId).ExecuteCommandAsync();
+            await _db.Deleteable<FormReviewHandoverEntity>().Where(log => log.FormId == formId).ExecuteCommandAsync();
             await _db.Deleteable<FormReviewRecordEntity>().Where(record => record.FormId == formId).ExecuteCommandAsync();
             await _db.Deleteable<FormAttachmentEntity>().Where(attach => attach.FormId == formId).ExecuteCommandAsync();
             await _db.Deleteable<FormAddReviewEntity>().Where(addreview => addreview.FormId == formId).ExecuteCommandAsync();

@@ -11,6 +11,7 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 using SystemAdmin.Repository.FormBusiness.Workflow;
+using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
@@ -19,12 +20,14 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         private readonly SqlSugarScope _db;
         private readonly Language _lang;
         private readonly FormManager _formManager;
+        private readonly UserAgentRepository _userAgentRepo;
 
-        public LeaveRequestRepository(SqlSugarScope db, Language lang, FormManager formManager)
+        public LeaveRequestRepository(SqlSugarScope db, Language lang, FormManager formManager, UserAgentRepository userAgentRepo)
         {
             _db = db;
             _lang = lang;
             _formManager = formManager;
+            _userAgentRepo = userAgentRepo;
         }
 
         /// <summary>
@@ -77,6 +80,10 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                                  .Select(instance => instance.ApplicantUserId)
                                  .First();
 
+            var unavailableIds = new List<long>();
+            if (getPage.StartTime.HasValue && getPage.EndTime > getPage.StartTime)
+                unavailableIds = await _userAgentRepo.GetOccupiedUserIds(
+                    getPage.StartTime.Value, getPage.EndTime!.Value, long.Parse(getPage.FormId));
             RefAsync<int> totalCount = 0;
             var query = _db.Queryable<UserInfoEntity>()
                            .With(SqlWith.NoLock)
@@ -84,7 +91,8 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                            .InnerJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
                            .InnerJoin<UserLaborEntity>((user, dept, position, labor) => user.LaborId == labor.LaborId)
                            .InnerJoin<NationalityInfoEntity>((user, dept, position, labor, nation) => user.NationalityId == nation.NationalityId)
-                           .Where((user, dept, position, labor, nation) => user.IsEmployed == 1 && user.IsFreeze == 0 && user.UserId != applyUserId);
+                           .Where((user, dept, position, labor, nation) => user.IsEmployed == 1 && user.IsFreeze == 0 && user.UserId != applyUserId)
+                           .WhereIF(unavailableIds.Count > 0, (user, dept, position, labor, nation) => !unavailableIds.Contains(user.UserId));
 
             // 用户工号
             if (!string.IsNullOrEmpty(getPage.UserNo))
@@ -125,6 +133,16 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
             }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
 
             return ResultPaged<AgentUserInfoDto>.Ok(page, totalCount, "");
+        }
+
+        /// <summary>
+        /// 检查申请人和代理人状态
+        /// </summary>
+        public async Task<bool> AreUsersAvailable(long applicantId, long agentId)
+        {
+            return await _db.Queryable<UserInfoEntity>()
+                .Where(user => (user.UserId == applicantId || user.UserId == agentId) &&
+                    user.IsEmployed == 1 && user.IsFreeze == 0).CountAsync() == 2;
         }
 
         /// <summary>

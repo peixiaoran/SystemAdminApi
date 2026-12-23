@@ -8,6 +8,9 @@ using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Queries;
 using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
+using SystemAdmin.Repository.FormBusiness.Forms;
+using SystemAdmin.Repository.FormBusiness.Workflow;
+using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
 {
@@ -56,7 +59,12 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <returns></returns>
         public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
         {
-            // 筛掉本次代理时间段内已有请假或代理安排的用户
+            if (getPage.StartTime == default || getPage.EndTime <= getPage.StartTime)
+                throw new BusinessException(_localization.ReturnMsg("FormBusiness.Forms.LeaveTimeInvalid"));
+            if (!string.IsNullOrEmpty(getPage.UserId) && !long.TryParse(getPage.UserId, out _))
+                throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
+
+            // 排除请假或已被代理的用户
             var occupiedUserIds = await _userAgentRepo.GetOccupiedUserIds(getPage.StartTime, getPage.EndTime, null);
 
             return await _userAgentRepo.GetUserInfoAgentView(getPage, occupiedUserIds);
@@ -69,106 +77,76 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <returns></returns>
         public async Task<Result<int>> InsertUserAgent(UserAgentUpsert upsert)
         {
-            // 检查被代理用户是否与代理用户一致
-            if (upsert.SubstituteUserId == upsert.AgentUserId)
-            {
-                // 被代理用户不能和代理用户相同
+            if (!long.TryParse(upsert.SubstituteUserId, out long substituteUserId) ||
+                !long.TryParse(upsert.AgentUserId, out long agentUserId) || substituteUserId == agentUserId)
                 return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AgentSameUser"));
-            }
+            if (upsert.EndTime <= upsert.StartTime)
+                return Result<int>.Failure(400, _localization.ReturnMsg("FormBusiness.Forms.LeaveTimeInvalid"));
 
-            var substituteUserId = long.Parse(upsert.SubstituteUserId);
-            var agentUserId = long.Parse(upsert.AgentUserId);
-
-            // 校验被代理人、代理人在本次代理期间是否已有请假单或代理关系
-            // 两人中任意一人，以申请人/被代理人或代理人任一角色出现，时间重叠即算冲突
-            var involvedUserIds = new List<long?> { substituteUserId, agentUserId };
-
-            // 审批中、已驳回的请假单（已批准的请假单已写入代理关系表，由下方一并覆盖）
-            var pendingConflicts = await _userAgentRepo.GetOverlappingPendingLeaves(involvedUserIds, null, upsert.StartTime, upsert.EndTime);
-
-            // 已生效的代理关系
-            var agentConflicts = await _userAgentRepo.GetOverlappingUserAgents(involvedUserIds, upsert.StartTime, upsert.EndTime);
-
-            var conflicts = pendingConflicts.Concat(agentConflicts).ToList();
-
-            // 被代理人时间冲突：已有重叠的请假/被代理，或正代理他人（代理职责在身）
-            var substituteConflict = conflicts.FirstOrDefault(conflict =>
-                conflict.SubstituteUserId == substituteUserId || conflict.AgentUserId == substituteUserId);
-
-            if (substituteConflict != null)
+            return await _db.ExecuteInTranAsync(async () =>
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg(
-                    $"{_this}SubstituteTimeConflict",
-                    args: new object[]
-                    {
-                            substituteConflict.StartTime.ToString("yyyy-MM-dd HH:mm"),
-                            substituteConflict.EndTime.ToString("yyyy-MM-dd HH:mm")
-                    }
-                ));
-            }
+                await ReviewTaskLock.AcquireAsync(_db, _localization);
+                if (!await LeaveLock.LockUsersAsync(_db, substituteUserId, agentUserId))
+                    return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
 
-            // 代理人时间冲突：本人也在请假/被代理，或已代理他人（一人同时只能代理一个人）
-            var agentConflict = conflicts.FirstOrDefault(conflict =>
-                conflict.SubstituteUserId == agentUserId || conflict.AgentUserId == agentUserId);
+                int available = await _db.Queryable<UserInfoEntity>()
+                    .Where(user => (user.UserId == substituteUserId || user.UserId == agentUserId) &&
+                        user.IsEmployed == 1 && user.IsFreeze == 0).CountAsync();
+                if (available != 2)
+                    return Result<int>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
 
-            if (agentConflict != null)
-            {
-                return Result<int>.Failure(400, _localization.ReturnMsg(
-                    $"{_this}AgentTimeConflict",
-                    args: new object[]
-                    {
-                            agentConflict.StartTime.ToString("yyyy-MM-dd HH:mm"),
-                            agentConflict.EndTime.ToString("yyyy-MM-dd HH:mm")
-                    }
-                ));
-            }
+                var userIds = new List<long?> { substituteUserId, agentUserId };
+                var pending = await _userAgentRepo.GetOverlappingPendingLeaves(userIds, null, upsert.StartTime, upsert.EndTime);
+                var agents = await _userAgentRepo.GetOverlappingUserAgents(userIds, upsert.StartTime, upsert.EndTime);
+                var conflicts = pending.Concat(agents).ToList();
 
-            var insertUserAgent = new UserAgentEntity
-            {
-                SubstituteUserId = substituteUserId,
-                AgentUserId = agentUserId,
-                StartTime = upsert.StartTime,
-                EndTime = upsert.EndTime,
-                CreatedBy = _loginuser.UserId,
-                CreatedDate = DateTime.Now,
-            };
+                // 被代理人不能同时被代理或代理他人。
+                var conflict = conflicts.FirstOrDefault(item =>
+                    item.SubstituteUserId == substituteUserId || item.AgentUserId == substituteUserId);
+                if (conflict != null)
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}SubstituteTimeConflict",
+                        args: new object[] { conflict.StartTime.ToString("yyyy-MM-dd HH:mm"), conflict.EndTime.ToString("yyyy-MM-dd HH:mm") }));
 
-            var txResult = await _db.ExecuteInTranAsync(async () =>
-            {
-                // 新增用户代理人配置
-                int insertUserAgentCount = await _userAgentRepo.InsertUserAgent(insertUserAgent);
-                // 更新用户代理状态
-                var updateUserAgentCount = await _userAgentRepo.UpdateUserAgent(agentUserId, 1);
-                return new { insertUserAgentCount, updateUserAgentCount };
+                // 代理人可代理多人，但不能同时请假或被代理。
+                conflict = conflicts.FirstOrDefault(item => item.SubstituteUserId == agentUserId);
+                if (conflict != null)
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AgentTimeConflict",
+                        args: new object[] { conflict.StartTime.ToString("yyyy-MM-dd HH:mm"), conflict.EndTime.ToString("yyyy-MM-dd HH:mm") }));
+
+                int count = await _userAgentRepo.InsertUserAgent(new UserAgentEntity
+                {
+                    SubstituteUserId = substituteUserId,
+                    AgentUserId = agentUserId,
+                    StartTime = upsert.StartTime,
+                    EndTime = upsert.EndTime,
+                    CreatedBy = _loginuser.UserId,
+                    CreatedDate = DateTime.Now
+                });
+                await _userAgentRepo.UpdateUserAgent(agentUserId, 1);
+                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"));
             });
-            var insertUserAgentCount = txResult.insertUserAgentCount;
-            var updateUserAgentCount = txResult.updateUserAgentCount;
-
-            return insertUserAgentCount >= 1 && updateUserAgentCount >= 1
-                    ? Result<int>.Ok(insertUserAgentCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
-        /// 删除用户代理关系
+        /// 删除指定代理关系
         /// </summary>
-        /// <param name="agentUserId"></param>
-        /// <returns></returns>
-        public async Task<Result<int>> DeleteUserAgent(string agentUserId)
+        public async Task<Result<int>> DeleteUserAgent(UserAgentUpsert relation)
         {
-            var txResult = await _db.ExecuteInTranAsync(async () =>
+            long agentUserId = long.Parse(relation.AgentUserId);
+            long substituteUserId = long.Parse(relation.SubstituteUserId);
+            return await _db.ExecuteInTranAsync(async () =>
             {
-                // 删除用户代理配置
-                var delSubAgentCount = await _userAgentRepo.DeleteUserAgent(long.Parse(agentUserId));
-                var updateUserAgentCount = await _userAgentRepo.UpdateUserAgent(long.Parse(agentUserId), 0);
-                return new { delSubAgentCount, updateUserAgentCount };
+                await ReviewTaskLock.AcquireAsync(_db, _localization);
+                if (!await LeaveLock.LockUsersAsync(_db, substituteUserId, agentUserId))
+                    return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                int count = await _userAgentRepo.DeleteUserAgent(relation);
+                bool hasRelations = await _db.Queryable<UserAgentEntity>()
+                    .Where(agent => agent.AgentUserId == agentUserId).AnyAsync();
+                await _userAgentRepo.UpdateUserAgent(agentUserId, hasRelations ? 1 : 0);
+                return count > 0
+                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
+                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
             });
-            var delSubAgentCount = txResult.delSubAgentCount;
-            var updateUserAgentCount = txResult.updateUserAgentCount;
-
-            return delSubAgentCount >= 1 && updateUserAgentCount >= 1
-                        ? Result<int>.Ok(delSubAgentCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>

@@ -318,7 +318,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
                             .InnerJoin<WorkflowStepEntity>((pending, step) => pending.StepId == step.StepId)
                             .InnerJoin<DictionaryInfoEntity>((pending, step, dic) => dic.DicType == "AppointmentType" && pending.AppointmentType == dic.DicCode)
                             .InnerJoin<UserInfoEntity>((pending, step, dic, user) => pending.ReviewUserId == user.UserId)
-                            .LeftJoin<UserAgentEntity>((pending, step, dic, user, useragent) => user.UserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                            .LeftJoin<UserAgentEntity>((pending, step, dic, user, useragent) => user.UserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                             .LeftJoin<UserInfoEntity>((pending, step, dic, user, useragent, agentuser) => useragent.AgentUserId == agentuser.UserId)
                             .Where((pending, step, dic, user, useragent, agentuser) => pending.FormId == formId)
                             .Select((pending, step, dic, user, useragent, agentuser) => new FormPendingUserDto

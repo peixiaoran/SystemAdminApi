@@ -55,9 +55,9 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.UserSettings
         [HttpPost]
         [Tags("系统基础管理-用户相关配置")]
         [EndpointSummary("[用户代理] 删除用户代理人")]
-        public async Task<Result<int>> DeleteUserAgent([FromForm] string agentUserId)
+        public async Task<Result<int>> DeleteUserAgent([FromBody] UserAgentUpsert relation)
         {
-            return await _userAgentService.DeleteUserAgent(agentUserId);
+            return await _userAgentService.DeleteUserAgent(relation);
         }
 
         [HttpPost]

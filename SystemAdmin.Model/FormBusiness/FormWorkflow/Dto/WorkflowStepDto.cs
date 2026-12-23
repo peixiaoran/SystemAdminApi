@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using SystemAdmin.Model.ModelHelper.ModelConverter;
 
 namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
@@ -79,7 +79,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         /// <summary>
         /// 审批步骤指定用户来源实体
         /// </summary>
-        public WorkflowStepUserDto workflowStepUser { get; set; } = new WorkflowStepUserDto();
+        public List<WorkflowStepUserDto> workflowStepUser { get; set; } = new List<WorkflowStepUserDto>();
 
         /// <summary>
         /// 审批步骤自定义来源实体

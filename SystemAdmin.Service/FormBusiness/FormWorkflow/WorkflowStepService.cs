@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
@@ -10,6 +10,8 @@ using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Queries;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Repository.FormBusiness.FormWorkflow;
+using SystemAdmin.Repository.FormBusiness.Workflow;
+using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 {
@@ -114,6 +116,34 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             return page;
         }
 
+        // 指定人员只校验在职、未冻结，不要求 IsReview；在事务开始前阻止非法配置。
+        private async Task<string?> ValidateAssignedUsers(WorkflowStepUpsert upsert)
+        {
+            if (upsert.IsStartStep == 1 || !upsert.Assignment.MatchEnum(Assignment.AssignedUser))
+                return null;
+
+            var ids = upsert.stepUserUpsert?.UserIds;
+            if (ids == null || ids.Count == 0 || ids.Any(id => !long.TryParse(id, out var value) || value <= 0))
+                return "AssignedUsersRequired";
+
+            var userIds = ids.Select(long.Parse).Distinct().ToList();
+            if (upsert.ReviewMode != ReviewMode.Review.ToEnumString()
+                && upsert.ReviewMode != ReviewMode.OrReview.ToEnumString()
+                && upsert.ReviewMode != ReviewMode.AndReview.ToEnumString())
+                return "AssignedReviewModeInvalid";
+            if (upsert.ReviewMode == ReviewMode.Review.ToEnumString() && userIds.Count != 1)
+                return "AssignedSingleUserOnly";
+
+            var validCount = await _db.Queryable<UserInfoEntity>()
+                .Where(user => userIds.Contains(user.UserId) && user.IsEmployed == 1 && user.IsFreeze == 0)
+                .CountAsync();
+            if (validCount != userIds.Count)
+                return "AssignedUsersUnavailable";
+
+            upsert.stepUserUpsert!.UserIds = userIds.Select(id => id.ToString()).ToList();
+            return null;
+        }
+
         /// <summary>
         /// 新增步骤
         /// </summary>
@@ -121,6 +151,10 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowStep(WorkflowStepUpsert upsert)
         {
+            var userValidation = await ValidateAssignedUsers(upsert);
+            if (userValidation != null)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{userValidation}"));
+
             long stepId = SnowFlakeSingle.Instance.NextId();
             int insertOrgCount = 0;
             int insertDeptUserCount = 0;
@@ -154,6 +188,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             var insertStepCount = await _db.ExecuteInTranAsync(async () =>
             {
+                await ReviewTaskLock.AcquireAsync(_db, _localization);
                 var stepCount = await _workflowStepRepo.InsertWorkflowStep(stepEntity);
                 if (upsert.IsStartStep == 1)
                 {
@@ -187,14 +222,13 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 }
                 else if (upsert.Assignment.MatchEnum(Assignment.AssignedUser))
                 {
-                    var userEntity = new WorkflowStepUserEntity()
+                    var userEntity = upsert.stepUserUpsert.UserIds.Select(userId => new WorkflowStepUserEntity
                     {
                         StepId = stepId,
-                        DepartmentId = long.Parse(upsert.stepUserUpsert.DepartmentId),
-                        UserId = long.Parse(upsert.stepUserUpsert.UserId),
+                        UserId = long.Parse(userId),
                         CreatedBy = _loginuser.UserId,
                         CreatedDate = DateTime.Now
-                    };
+                    }).ToList();
                     insertUserCount = await _workflowStepRepo.InsertWorkflowStepUser(userEntity);
                 }
                 else if (upsert.Assignment.MatchEnum(Assignment.Custom))
@@ -247,6 +281,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var (delStepCount, delOrgCount, delDeptUserCount, delUserCount, delCustomCount, delAddReviewCount, delFieldPermissionCount) =
                 await _db.ExecuteInTranAsync(async () =>
                 {
+                    await ReviewTaskLock.AcquireAsync(_db, _localization);
                     var stepCount = await _workflowStepRepo.DeleteWorkflowStep(long.Parse(stepId));
                     var orgCount = await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(stepId));
                     var deptUserCount = await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(stepId));
@@ -269,6 +304,10 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowStep(WorkflowStepUpsert upsert)
         {
+            var userValidation = await ValidateAssignedUsers(upsert);
+            if (userValidation != null)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{userValidation}"));
+
             int insertStepOrgCount = 0;
             int insertStepDeptUserCount = 0;
             int insertStepUserCount = 0;
@@ -301,6 +340,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             var updateStepCount = await _db.ExecuteInTranAsync(async () =>
             {
+                await ReviewTaskLock.AcquireAsync(_db, _localization);
                 var stepCount = await _workflowStepRepo.UpdateWorkflowStep(stepEntity);
                 await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(upsert.StepId));
                 await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(upsert.StepId));
@@ -340,14 +380,13 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 }
                 else if (upsert.Assignment.MatchEnum(Assignment.AssignedUser))
                 {
-                    var stepUserEntity = new WorkflowStepUserEntity()
+                    var stepUserEntity = upsert.stepUserUpsert.UserIds.Select(userId => new WorkflowStepUserEntity
                     {
                         StepId = long.Parse(upsert.StepId),
-                        DepartmentId = long.Parse(upsert.stepUserUpsert.DepartmentId),
-                        UserId = long.Parse(upsert.stepUserUpsert.UserId),
+                        UserId = long.Parse(userId),
                         CreatedBy = _loginuser.UserId,
                         CreatedDate = DateTime.Now
-                    };
+                    }).ToList();
                     insertStepUserCount = await _workflowStepRepo.InsertWorkflowStepUser(stepUserEntity);
                 }
                 else if (upsert.Assignment.MatchEnum(Assignment.Custom))

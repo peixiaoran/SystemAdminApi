@@ -44,9 +44,9 @@ namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewFlow.Dto
         public Dictionary<long, WorkflowStepDeptUserEntity> DeptUserConfigMap { get; set; } = new Dictionary<long, WorkflowStepDeptUserEntity>();
 
         /// <summary>
-        /// 指定人指派配置 (StepId -&gt; 配置)
+        /// 指定人指派配置 (StepId -&gt; 人员配置列表)
         /// </summary>
-        public Dictionary<long, WorkflowStepUserEntity> UserConfigMap { get; set; } = new Dictionary<long, WorkflowStepUserEntity>();
+        public Dictionary<long, List<WorkflowStepUserEntity>> UserConfigMap { get; set; } = new Dictionary<long, List<WorkflowStepUserEntity>>();
 
         /// <summary>
         /// 自定义指派配置 (StepId -&gt; 配置)

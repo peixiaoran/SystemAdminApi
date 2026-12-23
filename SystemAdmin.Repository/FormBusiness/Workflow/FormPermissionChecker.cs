@@ -18,12 +18,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         private readonly CurrentUser _loginuser;
         private readonly SqlSugarScope _db;
         private readonly Language _lang;
+        private readonly LocalizationService _localization;
 
-        public FormPermissionChecker(CurrentUser loginuser, SqlSugarScope db, Language lang)
+        public FormPermissionChecker(CurrentUser loginuser, SqlSugarScope db, Language lang, LocalizationService localization)
         {
             _loginuser = loginuser;
             _db = db;
             _lang = lang;
+            _localization = localization;
         }
 
         /// <summary>
@@ -42,7 +44,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             {
                 return await _db.Queryable<PendingReviewEntity>()
                                 .With(SqlWith.NoLock)
-                                .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                 .Where((pending, useragent) => pending.FormId == formId && (pending.ReviewUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
                                 .AnyAsync();
             }
@@ -50,7 +52,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             {
                 bool isApplicant = await _db.Queryable<FormInstanceEntity>()
                                             .With(SqlWith.NoLock)
-                                            .LeftJoin<UserAgentEntity>((instance, useragent) => instance.ApplicantUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                            .LeftJoin<UserAgentEntity>((instance, useragent) => instance.ApplicantUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                             .Where((instance, useragent) => instance.FormId == formId && (instance.ApplicantUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
                                             .AnyAsync();
 
@@ -60,7 +62,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 检查当前用户是否曾经参与过审批
                 bool hasReviewRecord = await _db.Queryable<FormReviewRecordEntity>()
                                                 .With(SqlWith.NoLock)
-                                                .LeftJoin<UserAgentEntity>((record, useragent) => record.OriginalUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                                .LeftJoin<UserAgentEntity>((record, useragent) => record.OriginalUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                                 .Where((record, useragent) => record.FormId == formId && (record.OperationUserId == _loginuser.UserId || record.OriginalUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
                                                 .AnyAsync();
 
@@ -70,7 +72,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 检查当前用户是否在待审批列表中
                 bool isReviewer = await _db.Queryable<PendingReviewEntity>()
                                            .With(SqlWith.NoLock)
-                                           .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                           .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                            .Where((pending, useragent) => pending.FormId == formId && (pending.ReviewUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
                                            .AnyAsync();
 
@@ -194,7 +196,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             return await _db.Queryable<PendingReviewEntity>()
                             .With(SqlWith.NoLock)
-                            .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                            .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                             .Where((pending, useragent) => pending.FormId == formId && (pending.ReviewUserId == _loginuser.UserId || useragent.AgentUserId == _loginuser.UserId))
                             .WhereIF(stepId.HasValue, (pending, useragent) => pending.StepId == stepId)
                             .AnyAsync();
@@ -304,6 +306,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         public async Task<FormLockState?> LockFormAsync(long formId)
         {
+            await ReviewTaskLock.AcquireAsync(_db, _localization);
             return await _db.Queryable<FormInstanceEntity>()
                             .With(SqlWith.UpdLock)
                             .Where(instance => instance.FormId == formId)
@@ -358,7 +361,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                     .Where(agent => agent.SubstituteUserId == applicantUserId &&
                                                     agent.AgentUserId == _loginuser.UserId &&
                                                     agent.StartTime <= DateTime.Now &&
-                                                    agent.EndTime >= DateTime.Now)
+                                                    agent.EndTime > DateTime.Now)
                                     .AnyAsync();
 
             return isAgent

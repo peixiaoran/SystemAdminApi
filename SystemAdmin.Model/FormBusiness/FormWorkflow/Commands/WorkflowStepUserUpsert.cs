@@ -1,4 +1,4 @@
-﻿namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Commands
+namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Commands
 {
     /// <summary>
     /// 步骤指定用户新增/修改类
@@ -6,13 +6,8 @@
     public class WorkflowStepUserUpsert
     {
         /// <summary>
-        /// 部门Id
+        /// 指定用户Id集合（单审一人，或审/会审可多人）
         /// </summary>
-        public string DepartmentId { get; set; } = string.Empty;
-
-        /// <summary>
-        /// 用户Id
-        /// </summary>
-        public string UserId { get; set; } = string.Empty;
+        public List<string> UserIds { get; set; } = new List<string>();
     }
 }

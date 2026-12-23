@@ -200,7 +200,7 @@
         {
             if (!IsFlagsEnum<TEnum>())
                 throw new InvalidOperationException(
-                    $"{typeof(TEnum).Name} 不是 [Flags] 枚举，请使用 MatchEnum 方法。");
+                    $"{typeof(TEnum).Name} 不是 [Flags] 枚举，请使用 MatchEnum 方法");
         }
 
         #endregion

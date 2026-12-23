@@ -192,4 +192,14 @@
   <data name="LeaveAnnualNotFound" xml:space="preserve">
     <value>{0} 在 {1} 年度的「{2}」已无剩余时数</value>
   </data>
+  <data name="EmailNoticeResultHandover" xml:space="preserve">
+    <value>审批任务交接</value>
+  </data>
+  <data name="EmailNoticeHandoverComment" xml:space="preserve">
+    <value>原审批人员或代理人员离职，该待审批任务已交由您接手，请及时处理</value>
+  </data>
+  <data name="EmailNoticeManualHandoverComment" xml:space="preserve"><value>该待审批任务已交由您接手，请及时处理。</value></data>
+  <data name="ReviewTaskHandoverBusy" xml:space="preserve">
+    <value>审批任务正在交接，请稍后重试</value>
+  </data>
 </root>

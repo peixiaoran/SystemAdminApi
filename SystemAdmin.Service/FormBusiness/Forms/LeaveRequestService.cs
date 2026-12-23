@@ -177,6 +177,13 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             var count = await _db.ExecuteInTranAsync(async () =>
             {
+                await ReviewTaskLock.AcquireAsync(_db, _localization);
+                if (long.TryParse(save.AgentUserId, out long agentId))
+                {
+                    long applicantId = await _leaveRequest.GetApplicantUserId(long.Parse(save.FormId));
+                    if (!await _leaveRequest.AreUsersAvailable(applicantId, agentId))
+                        throw new BusinessException(_localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
+                }
                 var entity = new LeaveRequestEntity()
                 {
                     FormId = long.Parse(save.FormId),

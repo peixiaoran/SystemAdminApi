@@ -65,20 +65,20 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.CompreQuery
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
-        [EndpointSummary("[全部表单查询] 打印PDF")]
+        [EndpointSummary("[全部表单查询] 导出表单")]
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {
-            var result = await _formPrintService.PrintFormPdf(formId, checkPermission: false);
+            var result = await _formPrintService.ExportForm(formId, checkPermission: false);
             if (result.Code != 200)
             {
                 return StatusCode(result.Code, result);
             }
-            return File(result.Data!.FileStream, "application/pdf", result.Data.FileName);
+            return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);
         }
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
-        [EndpointSummary("[全部表单查询] 批量打印PDF")]
+        [EndpointSummary("[全部表单查询] 批量导出表单")]
         public async Task<IActionResult> PrintFormPdfBatch([FromBody] List<string> formIds)
         {
             var result = await _formPrintService.PrintFormPdfBatch(formIds, checkPermission: false);

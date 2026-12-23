@@ -154,9 +154,24 @@
     <value>The agent and the target user cannot be the same person</value>
   </data>
   <data name="UserAgentSubstituteTimeConflict" xml:space="preserve">
-    <value>The target user already has a leave request or delegation arrangement between {0} and {1}, which conflicts with the selected delegation period. Please choose a different time range.</value>
+    <value>The target user already has a leave request or delegation arrangement between {0} and {1}, which conflicts with the selected delegation period. Please choose a different time range</value>
   </data>
   <data name="UserAgentAgentTimeConflict" xml:space="preserve">
-    <value>The agent user already has a leave request or delegation arrangement between {0} and {1}, which conflicts with the selected delegation period. Please choose a different time range.</value>
+    <value>The agent is on leave or has a proxy between {0} and {1}. Please choose a different period</value>
+  </data>
+  <data name="UserAgentUserUnavailable" xml:space="preserve">
+    <value>Both the represented user and the agent must be employed and unfrozen</value>
+  </data>
+  <data name="UserPartTimeUserUnavailable" xml:space="preserve">
+    <value>The target user does not exist or has left. Refresh and select another user</value>
+  </data>
+  <data name="UserPartTimeRecordChanged" xml:space="preserve">
+    <value>The original part-time assignment has changed, been handed over or been deleted. Refresh and retry</value>
+  </data>
+  <data name="UserPartTimeTimeRequired" xml:space="preserve">
+    <value>Provide valid start and end times for the part-time assignment</value>
+  </data>
+  <data name="UserPartTimeTimeOrderInvalid" xml:space="preserve">
+    <value>The part-time start time must be before the end time</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿using Mapster;
+using Mapster;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
@@ -251,7 +251,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
-        public async Task<int> InsertWorkflowStepUser(WorkflowStepUserEntity entity)
+        public async Task<int> InsertWorkflowStepUser(List<WorkflowStepUserEntity> entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
         }
@@ -485,13 +485,21 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// </summary>
         /// <param name="stepId"></param>
         /// <returns></returns>
-        public async Task<WorkflowStepUserDto> GetWorkflowStepUserEntity(long stepId)
+        public async Task<List<WorkflowStepUserDto>> GetWorkflowStepUserEntity(long stepId)
         {
-            var entity = await _db.Queryable<WorkflowStepUserEntity>()
-                                  .With(SqlWith.NoLock)
-                                  .Where(stepuser => stepuser.StepId == stepId)
-                                  .FirstAsync();
-            return entity.Adapt<WorkflowStepUserDto>();
+            return await _db.Queryable<WorkflowStepUserEntity>()
+                .With(SqlWith.NoLock)
+                .LeftJoin<UserInfoEntity>((stepuser, user) => stepuser.UserId == user.UserId)
+                .Where((stepuser, user) => stepuser.StepId == stepId)
+                .OrderBy((stepuser, user) => stepuser.UserId)
+                .Select((stepuser, user) => new WorkflowStepUserDto
+                {
+                    StepId = stepuser.StepId,
+                    UserId = stepuser.UserId,
+                    UserNo = user.UserNo,
+                    UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn
+                })
+                .ToListAsync();
         }
 
         /// <summary>

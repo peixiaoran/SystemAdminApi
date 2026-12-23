@@ -169,7 +169,7 @@ namespace SystemAdmin.CommonSetup.Security
             catch (CryptographicException ex)
             {
                 ecdsa.Dispose();
-                throw new CryptographicException($"导入 ECDSA {keyName} 失败，请检查 PEM 格式。", ex);
+                throw new CryptographicException($"导入 ECDSA {keyName} 失败，请检查 PEM 格式", ex);
             }
 
             return ecdsa;

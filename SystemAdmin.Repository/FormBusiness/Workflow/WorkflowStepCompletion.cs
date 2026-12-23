@@ -115,11 +115,15 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var formInstance = await _db.Queryable<FormInstanceEntity>()
                                         .FirstAsync(instance => instance.FormId == formId);
 
-            // 与该申请人的送审校验、销假加回串行
-            if (!await LeaveLock.LockUsersAsync(_db, formInstance.ApplicantUserId))
+            // 与送审及代理配置串行。
+            if (!await LeaveLock.LockUsersAsync(_db, formInstance.ApplicantUserId, leaveRequest.AgentUserId))
             {
                 return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
             }
+
+            var validation = await _leaveValidator.ValidateLeaveRequest(formId);
+            if (validation.Code != 200)
+                return validation;
 
             // 仅 Annual、Sick 占用余额
             var needBalance = leaveRequest.LeaveType == LeaveType.Annual.ToEnumString() || leaveRequest.LeaveType == LeaveType.Sick.ToEnumString();
@@ -430,7 +434,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                      .LeftJoin<UserAgentEntity>((info, config, agent) =>
                                          config.PersonChargeId == agent.SubstituteUserId &&
                                          agent.StartTime <= now &&
-                                         agent.EndTime >= now)
+                                         agent.EndTime > now)
                                      .Where((info, config, agent) =>
                                          info.FormId == formId &&
                                          (config.PersonChargeId == _loginuser.UserId || agent.AgentUserId == _loginuser.UserId))
@@ -577,7 +581,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                     .LeftJoin<UserAgentEntity>((detail, config, agent) =>
                                         config.PersonChargeId == agent.SubstituteUserId &&
                                         agent.StartTime <= now &&
-                                        agent.EndTime >= now)
+                                        agent.EndTime > now)
                                     .Where((detail, config, agent) =>
                                         detail.FormId == formId &&
                                         (config.PersonChargeId == _loginuser.UserId || agent.AgentUserId == _loginuser.UserId))
@@ -725,7 +729,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                                      agents.Any(agent => agent.SubstituteUserId == owner &&
                                                                          agent.AgentUserId == row.HandlerId &&
                                                                          agent.StartTime <= handledTime &&
-                                                                         agent.EndTime >= handledTime))
+                                                                         agent.EndTime > handledTime))
                                      .ToList();
 
                 var rowRating = owners.Count > 0
@@ -854,7 +858,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             return agents.Where(agent => agent.AgentUserId == row.HandlerId.Value &&
                                          pendingOwners.Contains(agent.SubstituteUserId) &&
                                          agent.StartTime <= handledTime &&
-                                         agent.EndTime >= handledTime)
+                                         agent.EndTime > handledTime)
                          .Select(agent => (long?)agent.SubstituteUserId)
                          .FirstOrDefault();
         }

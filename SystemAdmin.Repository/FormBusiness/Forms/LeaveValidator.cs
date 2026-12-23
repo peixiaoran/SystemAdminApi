@@ -54,7 +54,13 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
 
             var applicantUserId = await _leaveRequest.GetApplicantUserId(formId);
 
-            // 1. 申请人、代理人在本次请假期间是否已有请假单或代理关系（任一角色时间重叠即冲突）
+            if (currentLeave.AgentUserId == applicantUserId)
+                return Result<bool>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentSameUser"));
+            var available = await _leaveRequest.AreUsersAvailable(applicantUserId, currentLeave.AgentUserId.Value);
+            if (!available)
+                return Result<bool>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
+
+            // 校验请假及代理时间冲突。
             var involvedUserIds = new List<long?> { applicantUserId, currentLeave.AgentUserId };
 
             // 审批中、已驳回的请假单（已批准的已写入代理关系表）
@@ -81,9 +87,9 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                 ));
             }
 
-            // 代理人冲突：本人也在请假/被代理，或已代理他人
+            // 代理人可代理多人，但不能请假或被代理。
             var agentConflict = conflicts.FirstOrDefault(conflict =>
-                conflict.SubstituteUserId == currentLeave.AgentUserId || conflict.AgentUserId == currentLeave.AgentUserId);
+                conflict.SubstituteUserId == currentLeave.AgentUserId);
 
             if (agentConflict != null)
             {

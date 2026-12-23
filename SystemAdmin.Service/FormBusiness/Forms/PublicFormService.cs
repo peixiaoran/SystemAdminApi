@@ -533,9 +533,29 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         }
 
         /// <summary>
+        /// 发送交接后的待审批通知
+        /// </summary>
+        public async Task SendReviewHandoverNotificationsAsync(IEnumerable<(long FormId, long StepId)> tasks, long replacementUserId, bool departure = true)
+        {
+            foreach (var task in tasks.Distinct())
+            {
+                try
+                {
+                    var messages = await BuildPendingReviewerEmailsAsync(task.FormId, task.StepId, ReviewResult.Approve, onlyOwnerId: departure ? null : replacementUserId,
+                        handover: true, departure: departure, onlyRecipientId: departure ? replacementUserId : null);
+                    await _email.EnqueueAsync(messages);
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogError(exception, "发送审批交接通知失败. FormId={FormId}, ReplacementUserId={ReplacementUserId}", task.FormId, replacementUserId);
+                }
+            }
+        }
+
+        /// <summary>
         /// 生成待审批邮件
         /// </summary>
-        private async Task<List<EmailMessage>> BuildPendingReviewerEmailsAsync(long formId, long stepId, ReviewResult result)
+        private async Task<List<EmailMessage>> BuildPendingReviewerEmailsAsync(long formId, long stepId, ReviewResult result, long? onlyOwnerId = null, bool handover = false, bool departure = true, long? onlyRecipientId = null)
         {
             DateTime now = DateTime.Now;
 
@@ -547,7 +567,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                                                                           .Where(subRecord => subRecord.FormId == instance.FormId)
                                                                           .Max(subRecord => subRecord.ReviewDateTime))
                                       .InnerJoin<WorkflowStepEntity>((instance, formType, applicant, record, step) => instance.CurrentStepId == step.StepId)
-                                      .Where((instance, formType, applicant, record, step) => instance.FormId == formId)
+                                      .Where((instance, formType, applicant, record, step) => instance.FormId == formId && instance.CurrentStepId == stepId)
                                       .Select((instance, formType, applicant, record, step) => new FormNoticeReviewDto
                                       {
                                           FormId = instance.FormId,
@@ -562,21 +582,27 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                                           ReviewPath = formType.ReviewPath,
                                       }).FirstAsync();
 
+            if (formNotice == null) return new List<EmailMessage>();
+
             List<long> pendingUserIds = await _db.Queryable<PendingReviewEntity>()
                                                  .With(SqlWith.NoLock)
                                                  .Where(pending =>
                                                      pending.FormId == formId &&
                                                      pending.StepId == stepId)
+                                                 .WhereIF(onlyOwnerId.HasValue, pending => pending.ReviewUserId == onlyOwnerId)
                                                  .Select(pending => pending.ReviewUserId)
                                                  .ToListAsync();
 
+            if (pendingUserIds.Count == 0) return new List<EmailMessage>();
+
             var agentRows = await _db.Queryable<UserAgentEntity>()
                                      .With(SqlWith.NoLock)
-                                     .Where(agent =>
+                                     .InnerJoin<UserInfoEntity>((agent, user) => agent.AgentUserId == user.UserId)
+                                     .Where((agent, user) =>
                                          pendingUserIds.Contains(agent.SubstituteUserId) &&
                                          agent.StartTime <= now &&
-                                         agent.EndTime >= now)
-                                     .Select(agent => new
+                                         now < agent.EndTime && user.IsEmployed == 1 && user.IsFreeze == 0)
+                                     .Select((agent, user) => new
                                      {
                                          agent.SubstituteUserId,
                                          agent.AgentUserId,
@@ -597,9 +623,12 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                                        .Distinct()
                                        .ToList();
 
+            if (onlyRecipientId.HasValue)
+                notifyUserIds = notifyUserIds.Where(id => id == onlyRecipientId.Value).ToList();
+
             var userList = await _db.Queryable<UserInfoEntity>()
                                     .With(SqlWith.NoLock)
-                                    .Where(user => notifyUserIds.Contains(user.UserId) && user.IsRealtimeNotification == 1 && !string.IsNullOrEmpty(user.Email))
+                                    .Where(user => notifyUserIds.Contains(user.UserId) && user.IsEmployed == 1 && user.IsFreeze == 0 && user.IsRealtimeNotification == 1 && !string.IsNullOrEmpty(user.Email))
                                     .ToListAsync();
 
             if (userList.Count == 0)
@@ -646,7 +675,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 string greeting = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeGreetingTemplate", lang, name, title);
                 string headerTitle = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticePendingTitle", lang);
                 string subjectPrefix = headerTitle;
-                string resultText = result == ReviewResult.Approve
+                string resultText = handover
+                    ? _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeResultHandover", lang)
+                    : result == ReviewResult.Approve
                     ? _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeResultApprove", lang)
                     : _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeResultReject", lang);
 
@@ -674,7 +705,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                               .Replace("{{FormNo}}", WebUtility.HtmlEncode(formNotice.FormNo ?? string.Empty))
                               .Replace("{{FormTypeName}}", WebUtility.HtmlEncode(formTypeName ?? string.Empty))
                               .Replace("{{ApplicantUser}}", WebUtility.HtmlEncode(applicantUser ?? string.Empty))
-                              .Replace("{{Comment}}", WebUtility.HtmlEncode(formNotice.Comment ?? string.Empty))
+                              .Replace("{{Comment}}", WebUtility.HtmlEncode(handover
+                                  ? _localization.ReturnMsg($"{WorkflowLocalizationPrefix}." + (departure ? "EmailNoticeHandoverComment" : "EmailNoticeManualHandoverComment"), lang)
+                                  : formNotice.Comment ?? string.Empty))
                               .Replace("{{CurrentStepName}}", WebUtility.HtmlEncode(currentStepName ?? string.Empty))
                               .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
                               .Replace("{{ReviewUrl}}", reviewUrl);
@@ -727,7 +760,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             long agentUserId = await _db.Queryable<UserAgentEntity>()
                                         .With(SqlWith.NoLock)
-                                        .Where(agent => agent.SubstituteUserId == formNotice.UserId && agent.StartTime <= now && agent.EndTime >= now)
+                                        .Where(agent => agent.SubstituteUserId == formNotice.UserId && agent.StartTime <= now && agent.EndTime > now)
                                         .Select(agent => agent.AgentUserId)
                                         .FirstAsync();
 

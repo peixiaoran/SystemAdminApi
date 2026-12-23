@@ -26,13 +26,15 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         private readonly CurrentUser _loginuser;
         private readonly SqlSugarScope _db;
         private readonly Language _lang;
+        private readonly LocalizationService _localization;
         private readonly WorkflowRuleConditions _workflowRuleConditions;
 
-        public FormManager(CurrentUser loginuser, SqlSugarScope db, Language lang, WorkflowRuleConditions workflowRuleConditions)
+        public FormManager(CurrentUser loginuser, SqlSugarScope db, Language lang, WorkflowRuleConditions workflowRuleConditions, LocalizationService localization)
         {
             _loginuser = loginuser;
             _db = db;
             _lang = lang;
+            _localization = localization;
             _workflowRuleConditions = workflowRuleConditions;
         }
 
@@ -71,6 +73,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         public async Task<string> InitFormInstance(long formTypeId)
         {
+            await ReviewTaskLock.AcquireAsync(_db, _localization);
             var now = DateTime.Now;
             var ym = now.ToString("yyyyMM");
             var formId = SnowFlakeSingle.Instance.NextId();
@@ -737,13 +740,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         private async Task<List<long>> GetParticipatedStepIds(long formId, long loginUserId)
         {
             var pendingStepIds = await _db.Queryable<PendingReviewEntity>()
-                                          .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                          .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                           .Where((pending, useragent) => pending.FormId == formId && (pending.ReviewUserId == loginUserId || useragent.AgentUserId == loginUserId))
                                           .Select((pending, useragent) => pending.StepId)
                                           .ToListAsync();
 
             var recordStepIds = await _db.Queryable<FormReviewRecordEntity>()
-                                         .LeftJoin<UserAgentEntity>((record, useragent) => record.OriginalUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                         .LeftJoin<UserAgentEntity>((record, useragent) => record.OriginalUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                          .Where((record, useragent) => record.FormId == formId && (record.OriginalUserId == loginUserId || record.OperationUserId == loginUserId || useragent.AgentUserId == loginUserId))
                                          .Select((record, useragent) => record.StepId)
                                          .ToListAsync();
@@ -771,7 +774,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }
 
             var isOwnedByUser = await _db.Queryable<PendingReviewEntity>()
-                                         .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime >= DateTime.Now)
+                                         .LeftJoin<UserAgentEntity>((pending, useragent) => pending.ReviewUserId == useragent.SubstituteUserId && useragent.StartTime <= DateTime.Now && useragent.EndTime > DateTime.Now)
                                          .Where((pending, useragent) => pending.FormId == formId
                                                                       && pending.StepId == currentStepId
                                                                       && (pending.ReviewUserId == loginUserId || useragent.AgentUserId == loginUserId))

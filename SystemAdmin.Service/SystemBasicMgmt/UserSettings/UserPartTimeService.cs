@@ -3,12 +3,14 @@ using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
+using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Queries;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Queries;
 using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
+using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
 {
@@ -88,63 +90,50 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <returns></returns>
         public async Task<Result<int>> InsertUserPartTime(UserPartTimeInsert upsert)
         {
-            // 判断用户是否有重复（按照用户Id、兼任部门）
-            var isPartTime = await _userPartTimeRepo.GetUserPartTimeCount(long.Parse(upsert.UserId), long.Parse(upsert.PartTimeDeptId), long.Parse(upsert.PartTimePositionId));
-            if (isPartTime)
+            long userId = long.Parse(upsert.UserId);
+            long departmentId = long.Parse(upsert.PartTimeDeptId);
+            long positionId = long.Parse(upsert.PartTimePositionId);
+            return await _db.ExecuteInTranAsync(async () =>
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}IsExist"));
-            }
-            else
-            {
-                var entity = new UserPartTimeEntity()
+                ValidatePartTimePeriod(upsert.StartTime, upsert.EndTime);
+                var users = await LockPartTimeUsers(userId);
+                EnsureEmployed(users.GetValueOrDefault(userId));
+                if (await _userPartTimeRepo.GetUserPartTimeCount(userId, departmentId, positionId))
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}IsExist"));
+
+                int count = await _userPartTimeRepo.InsertUserPartTime(new UserPartTimeEntity
                 {
-                    UserId = long.Parse(upsert.UserId),
-                    PartTimeDeptId = long.Parse(upsert.PartTimeDeptId),
-                    PartTimePositionId = long.Parse(upsert.PartTimePositionId),
-                    StartTime = upsert.StartTime,
-                    EndTime = upsert.EndTime,
+                    UserId = userId,
+                    PartTimeDeptId = departmentId,
+                    PartTimePositionId = positionId,
+                    StartTime = upsert.StartTime!.Value,
+                    EndTime = upsert.EndTime!.Value,
                     CreatedBy = _loginuser.UserId,
                     CreatedDate = DateTime.Now
-                };
-
-                var txResult = await _db.ExecuteInTranAsync(async () =>
-                {
-                    var insertUserPartTimeCount = await _userPartTimeRepo.InsertUserPartTime(entity);
-                    await _userPartTimeRepo.UpdateUserPartTime(long.Parse(upsert.UserId), 1);
-                    return new { insertUserPartTimeCount };
                 });
-                var insertUserPartTimeCount = txResult.insertUserPartTimeCount;
-
-                return insertUserPartTimeCount >= 1
-                        ? Result<int>.Ok(insertUserPartTimeCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
-            }
+                if (count != 1)
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}InsertFailed"));
+                await RecalculatePartTimeFlags(userId);
+                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"));
+            });
         }
 
         /// <summary>
         /// 删除用户兼任
         /// </summary>
-        /// <param name="upsertdel"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteUserPartTime(UserPartTimeUpdateDel upsertdel)
         {
-            var txResult = await _db.ExecuteInTranAsync(async () =>
+            long userId = long.Parse(upsertdel.Old_UserId);
+            return await _db.ExecuteInTranAsync(async () =>
             {
-                // 删除用户兼任
-                var count = await _userPartTimeRepo.DeleteUserPartTime(upsertdel);
-                // 判断用户是否还有兼任，如果没有就修改兼任状态为0
-                var isPartTime = await _userPartTimeRepo.GetUserPartTimeIsExist(long.Parse(upsertdel.Old_UserId));
-                if (!isPartTime)
-                {
-                    await _userPartTimeRepo.UpdateUserPartTime(long.Parse(upsertdel.Old_UserId), 0);
-                }
-                return new { count };
+                await LockPartTimeUsers(userId);
+                await EnsureOriginalExists(upsertdel);
+                int count = await _userPartTimeRepo.DeleteUserPartTime(upsertdel);
+                if (count != 1)
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+                await RecalculatePartTimeFlags(userId);
+                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"));
             });
-            var count = txResult.count;
-
-            return count >= 1
-                    ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -165,43 +154,95 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <returns></returns>
         public async Task<Result<int>> UpdateUserPartTime(UserPartTimeUpdateDel upsertdel)
         {
-            // 判断用户是否有重复（按照用户Id、新兼任部门、新兼任职级）
-            var isPartTime = await _userPartTimeRepo.GetUserPartTimeCount(long.Parse(upsertdel.UserId), long.Parse(upsertdel.PartTimeDeptId), long.Parse(upsertdel.PartTimePositionId));
-            if (isPartTime)
+            long oldUserId = long.Parse(upsertdel.Old_UserId);
+            long userId = long.Parse(upsertdel.UserId);
+            long departmentId = long.Parse(upsertdel.PartTimeDeptId);
+            long positionId = long.Parse(upsertdel.PartTimePositionId);
+            return await _db.ExecuteInTranAsync(async () =>
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}IsExist"));
-            }
-            else
-            {
-                var entity = new UserPartTimeEntity()
+                ValidatePartTimePeriod(upsertdel.StartTime, upsertdel.EndTime);
+                var users = await LockPartTimeUsers(oldUserId, userId);
+                await EnsureOriginalExists(upsertdel);
+                EnsureEmployed(users.GetValueOrDefault(userId));
+                bool keyChanged = oldUserId != userId ||
+                    long.Parse(upsertdel.Old_PartTimeDeptId) != departmentId ||
+                    long.Parse(upsertdel.Old_PartTimePositionId) != positionId;
+                if (keyChanged && await _userPartTimeRepo.GetUserPartTimeCount(userId, departmentId, positionId))
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}IsExist"));
+
+                var entity = new UserPartTimeEntity
                 {
-                    UserId = long.Parse(upsertdel.UserId),
-                    PartTimeDeptId = long.Parse(upsertdel.PartTimeDeptId),
-                    PartTimePositionId = long.Parse(upsertdel.PartTimePositionId),
-                    StartTime = upsertdel.StartTime,
-                    EndTime = upsertdel.EndTime,
+                    UserId = userId,
+                    PartTimeDeptId = departmentId,
+                    PartTimePositionId = positionId,
+                    StartTime = upsertdel.StartTime!.Value,
+                    EndTime = upsertdel.EndTime!.Value,
                     ModifiedBy = _loginuser.UserId,
                     ModifiedDate = DateTime.Now
                 };
+                int count = await _userPartTimeRepo.UpdateUserPartTime(upsertdel, entity);
+                if (count != 1)
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+                await RecalculatePartTimeFlags(oldUserId, userId);
+                return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"));
+            });
+        }
 
-                var txResult = await _db.ExecuteInTranAsync(async () =>
-                {
-                    var updateUserPartCount = await _userPartTimeRepo.UpdateUserPartTime(upsertdel, entity);
-                    // 判断老用户是否还有兼任，如果没有就修改兼任状态为0
-                    var oldUserPartIsExist = await _userPartTimeRepo.GetUserPartTimeIsExist(long.Parse(upsertdel.Old_UserId));
-                    if (!oldUserPartIsExist)
-                    {
-                        await _userPartTimeRepo.UpdateUserPartTime(long.Parse(upsertdel.Old_UserId), 0);
-                    }
-                    // 修改新用户的兼任状态为1
-                    await _userPartTimeRepo.UpdateUserPartTime(long.Parse(upsertdel.UserId), 1);
-                    return new { updateUserPartCount };
-                });
-                var updateUserPartCount = txResult.updateUserPartCount;
+        /// <summary>
+        /// 校验兼职起止时间
+        /// </summary>
+        private void ValidatePartTimePeriod(DateTime? start, DateTime? end)
+        {
+            if (!start.HasValue || !end.HasValue || start.Value == default || end.Value == default)
+                throw new BusinessException(_localization.ReturnMsg($"{_this}TimeRequired"));
+            if (end.Value <= start.Value)
+                throw new BusinessException(_localization.ReturnMsg($"{_this}TimeOrderInvalid"));
+        }
 
-                return updateUserPartCount >= 1
-                        ? Result<int>.Ok(updateUserPartCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+        /// <summary>
+        /// 先获取交接锁，再按用户顺序加锁
+        /// </summary>
+        private async Task<Dictionary<long, UserInfoEntity>> LockPartTimeUsers(params long[] userIds)
+        {
+            await ReviewTaskLock.AcquireAsync(_db, _localization);
+            var users = new Dictionary<long, UserInfoEntity>();
+            foreach (long userId in userIds.Distinct().OrderBy(id => id))
+            {
+                var user = await _userPartTimeRepo.GetUserForUpdate(userId);
+                if (user != null) users.Add(userId, user);
+            }
+            return users;
+        }
+
+        /// <summary>
+        /// 校验目标用户在职
+        /// </summary>
+        private void EnsureEmployed(UserInfoEntity? user)
+        {
+            if (user == null || user.IsEmployed != 1)
+                throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
+        }
+
+        /// <summary>
+        /// 校验原兼职记录
+        /// </summary>
+        private async Task EnsureOriginalExists(UserPartTimeUpdateDel original)
+        {
+            if (!await _userPartTimeRepo.OriginalExistsForUpdate(original))
+                throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+        }
+
+        /// <summary>
+        /// 按实际记录重算兼职标记
+        /// </summary>
+        private async Task RecalculatePartTimeFlags(params long[] userIds)
+        {
+            foreach (long userId in userIds.Distinct().OrderBy(id => id))
+            {
+                bool exists = await _userPartTimeRepo.GetUserPartTimeIsExist(userId);
+                int count = await _userPartTimeRepo.UpdateUserPartTime(userId, exists ? 1 : 0);
+                if (count != 1)
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
             }
         }
     }

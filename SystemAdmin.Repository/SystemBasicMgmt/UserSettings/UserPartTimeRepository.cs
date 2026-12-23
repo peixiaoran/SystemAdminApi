@@ -229,6 +229,28 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         }
 
         /// <summary>
+        /// 锁定用户，须在事务内调用
+        /// </summary>
+        public Task<UserInfoEntity?> GetUserForUpdate(long userId)
+        {
+            return _db.Queryable<UserInfoEntity>().With(SqlWith.UpdLock + ", HOLDLOCK")
+                .Where(user => user.UserId == userId).FirstAsync();
+        }
+
+        /// <summary>
+        /// 锁定并检查原兼职记录
+        /// </summary>
+        public Task<bool> OriginalExistsForUpdate(UserPartTimeUpdateDel original)
+        {
+            long userId = long.Parse(original.Old_UserId);
+            long departmentId = long.Parse(original.Old_PartTimeDeptId);
+            long positionId = long.Parse(original.Old_PartTimePositionId);
+            return _db.Queryable<UserPartTimeEntity>().With(SqlWith.UpdLock + ", HOLDLOCK")
+                .Where(item => item.UserId == userId && item.PartTimeDeptId == departmentId &&
+                    item.PartTimePositionId == positionId).AnyAsync();
+        }
+
+        /// <summary>
         /// 新增用户兼任
         /// </summary>
         /// <param name="userPartTimeEntity"></param>
@@ -258,7 +280,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         public async Task<bool> GetUserPartTimeIsExist(long userId)
         {
             return await _db.Queryable<UserPartTimeEntity>()
-                            .With(SqlWith.NoLock)
                             .Where(userparttime => userparttime.UserId == userId)
                             .AnyAsync();
         }
@@ -287,7 +308,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         public async Task<bool> GetUserPartTimeCount(long userId, long partTimeDeptId, long partTimePositionId)
         {
             return await _db.Queryable<UserPartTimeEntity>()
-                            .With(SqlWith.NoLock)
                             .Where(userparttime => userparttime.UserId == userId && userparttime.PartTimeDeptId == partTimeDeptId && userparttime.PartTimePositionId == partTimePositionId)
                             .AnyAsync();
         }

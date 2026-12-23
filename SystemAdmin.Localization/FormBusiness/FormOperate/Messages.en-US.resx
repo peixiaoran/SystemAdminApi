@@ -118,10 +118,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="FormPendingNotCanWithdraw" xml:space="preserve">
-    <value>Only forms that are under approval, or rejected to a step other than the applicant, can be withdrawn. Please check the form's current status.</value>
+    <value>Only forms that are under approval, or rejected to a step other than the applicant, can be withdrawn. Please check the form's current status</value>
   </data>
   <data name="FormPendingNotCanVoided" xml:space="preserve">
-    <value>Only forms that are pending submission, or rejected back to the applicant, can be voided. Please check the form's current status.</value>
+    <value>Only forms that are pending submission, or rejected back to the applicant, can be voided. Please check the form's current status</value>
   </data>
   <data name="FormPendingWithdrawNotOwner" xml:space="preserve">
     <value>You can only withdraw forms you submitted or that you act as an agent for</value>
@@ -151,7 +151,7 @@
     <value>Form voided successfully</value>
   </data>
   <data name="FormPendingWithdrawFailed" xml:space="preserve">
-    <value>This form has already been handled. Please refresh and try again.</value>
+    <value>This form has already been handled. Please refresh and try again</value>
   </data>
   <data name="FormPendingWithdrawSuccess" xml:space="preserve">
     <value>Form withdrawal successful</value>
@@ -199,10 +199,10 @@
     <value>Voided Time</value>
   </data>
   <data name="FormPendingWithdrawRejectedToStart" xml:space="preserve">
-    <value>This form has been rejected back to the applicant and does not need to be withdrawn. You can edit and resubmit it, or void it.</value>
+    <value>This form has been rejected back to the applicant and does not need to be withdrawn. You can edit and resubmit it, or void it</value>
   </data>
   <data name="FormPendingNotCanWithdrawAndVoid" xml:space="preserve">
-    <value>Only forms that are under approval, or rejected to a step other than the applicant, can be withdrawn and voided. Please check the form's current status.</value>
+    <value>Only forms that are under approval, or rejected to a step other than the applicant, can be withdrawn and voided. Please check the form's current status</value>
   </data>
   <data name="FormPendingWithdrawAndVoidNotOwner" xml:space="preserve">
     <value>You can only withdraw and void forms you submitted</value>
@@ -211,7 +211,7 @@
     <value>The form does not exist or has been deleted</value>
   </data>
   <data name="FormPendingWithdrawAndVoidFailed" xml:space="preserve">
-    <value>This form has already been handled. Please refresh and try again.</value>
+    <value>This form has already been handled. Please refresh and try again</value>
   </data>
   <data name="FormPendingWithdrawAndVoidSuccess" xml:space="preserve">
     <value>Form withdrawn and voided successfully</value>

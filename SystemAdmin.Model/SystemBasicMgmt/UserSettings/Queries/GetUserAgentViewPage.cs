@@ -13,6 +13,11 @@ namespace SystemAdmin.Model.SystemBasicMgmt.UserSettings.Queries
         public string SubstituteUserId { get; set; } = string.Empty;
 
         /// <summary>
+        /// 指定候选用户
+        /// </summary>
+        public string UserId { get; set; } = string.Empty;
+
+        /// <summary>
         /// 用户工号
         /// </summary>
         public string UserNo { get; set; } = string.Empty;

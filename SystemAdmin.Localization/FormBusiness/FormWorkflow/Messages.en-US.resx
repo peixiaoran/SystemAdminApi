@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -154,7 +154,7 @@
     <value>Rule updated successfully</value>
   </data>
   <data name="WorkflowRuleRepat" xml:space="preserve">
-    <value>An approval rule with the same conditions already exists. Please avoid adding a duplicate.</value>
+    <value>An approval rule with the same conditions already exists. Please avoid adding a duplicate</value>
   </data>
   <data name="WorkflowRuleStepInsertSuccess" xml:space="preserve">
     <value>Rule step added successfully</value>
@@ -175,16 +175,16 @@
     <value>Failed to update the rule step</value>
   </data>
   <data name="WorkflowRuleStepRepat" xml:space="preserve">
-    <value>This rule already has an identical step and next-step combination. Please avoid configuring a duplicate.</value>
+    <value>This rule already has an identical step and next-step combination. Please avoid configuring a duplicate</value>
   </data>
   <data name="WorkflowRuleExist" xml:space="preserve">
-    <value>This rule already has steps configured. Please delete the existing step configuration first.</value>
+    <value>This rule already has steps configured. Please delete the existing step configuration first</value>
   </data>
   <data name="WorkflowStepExist" xml:space="preserve">
-    <value>This step is already referenced by a rule. Please delete the related rule step configuration first.</value>
+    <value>This step is already referenced by a rule. Please delete the related rule step configuration first</value>
   </data>
   <data name="WorkflowStepAddReviewSortOrderExist" xml:space="preserve">
-    <value>This additional review order is already used by another additional review step under the same form type. Please choose a different order.</value>
+    <value>This additional review order is already used by another additional review step under the same form type. Please choose a different order</value>
   </data>
   <data name="StepFieldPerUpdateFailed" xml:space="preserve">
     <value>Failed to update step field permissions</value>
@@ -192,4 +192,20 @@
   <data name="StepFieldPerUpdateSuccess" xml:space="preserve">
     <value>Step field permissions updated successfully</value>
   </data>
+  <data name="WorkflowStepAssignedUsersRequired" xml:space="preserve">
+    <value>Please select valid assigned approvers</value>
+  </data>
+  <data name="WorkflowStepAssignedReviewModeInvalid" xml:space="preserve">
+    <value>Please select a valid review mode</value>
+  </data>
+  <data name="WorkflowStepAssignedSingleUserOnly" xml:space="preserve">
+    <value>Single review requires exactly one assigned approver</value>
+  </data>
+  <data name="WorkflowStepAssignedUsersUnavailable" xml:space="preserve">
+    <value>Some assigned approvers are unavailable. Please select employed, unfrozen users</value>
+  </data>
+  <data name="HandoverInvalidUsers" xml:space="preserve"><value>Select two valid, different users and preview the affected items first</value></data>
+  <data name="HandoverUnavailable" xml:space="preserve"><value>The source user does not exist, or the replacement has left or is frozen. Please select again</value></data>
+  <data name="HandoverChanged" xml:space="preserve"><value>The affected scope has changed. Refresh the preview and confirm again</value></data>
+  <data name="HandoverSuccess" xml:space="preserve"><value>Handover completed</value></data>
 </root>

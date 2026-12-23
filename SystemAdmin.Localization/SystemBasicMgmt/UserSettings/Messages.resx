@@ -157,6 +157,21 @@
     <value>被代理用户在 {0} 至 {1} 期间已有请假或代理安排，与本次代理时间冲突，请重新选择代理时间</value>
   </data>
   <data name="UserAgentAgentTimeConflict" xml:space="preserve">
-    <value>代理用户在 {0} 至 {1} 期间已有请假或代理安排，与本次代理时间冲突，请重新选择代理时间</value>
+    <value>代理用户在 {0} 至 {1} 期间已有请假或被代理安排，请重新选择代理时间</value>
+  </data>
+  <data name="UserAgentUserUnavailable" xml:space="preserve">
+    <value>被代理人和代理人必须在职且未冻结</value>
+  </data>
+  <data name="UserPartTimeUserUnavailable" xml:space="preserve">
+    <value>兼职目标用户不存在或已离职，请刷新后重新选择</value>
+  </data>
+  <data name="UserPartTimeRecordChanged" xml:space="preserve">
+    <value>原兼职记录已变更、交接或删除，请刷新后重试</value>
+  </data>
+  <data name="UserPartTimeTimeRequired" xml:space="preserve">
+    <value>请提供有效的兼职开始时间和结束时间</value>
+  </data>
+  <data name="UserPartTimeTimeOrderInvalid" xml:space="preserve">
+    <value>兼职开始时间必须早于结束时间</value>
   </data>
 </root>

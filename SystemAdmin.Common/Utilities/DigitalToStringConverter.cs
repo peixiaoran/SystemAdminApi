@@ -44,7 +44,7 @@ namespace SystemAdmin.Model.ModelHelper.ModelConverter
 
                     if (string.IsNullOrWhiteSpace(stringValue))
                     {
-                        throw new JsonException("long 类型不能为 null 或空字符串。");
+                        throw new JsonException("long 类型不能为 null 或空字符串");
                     }
 
                     return long.Parse(stringValue);
@@ -55,7 +55,7 @@ namespace SystemAdmin.Model.ModelHelper.ModelConverter
                     return reader.GetInt64();
                 }
 
-                throw new JsonException("long 类型必须是字符串或数字。");
+                throw new JsonException("long 类型必须是字符串或数字");
             }
 
             public override void Write(
@@ -96,7 +96,7 @@ namespace SystemAdmin.Model.ModelHelper.ModelConverter
                     return reader.GetInt64();
                 }
 
-                throw new JsonException("long? 类型必须是字符串、数字或 null。");
+                throw new JsonException("long? 类型必须是字符串、数字或 null");
             }
 
             public override void Write(
@@ -124,7 +124,7 @@ namespace SystemAdmin.Model.ModelHelper.ModelConverter
         public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String)
-                throw new JsonException("Expected string token type.");
+                throw new JsonException("Expected string token type");
 
             return reader.GetInt32();
         }

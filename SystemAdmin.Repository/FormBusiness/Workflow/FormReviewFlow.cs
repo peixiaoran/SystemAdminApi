@@ -3,10 +3,13 @@ using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
+using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.Workflow.FormReviewFlow.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
+using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
+using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.Workflow
 {
@@ -53,7 +56,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             DateTime? roundStart = ReviewRound.Start(reviewRecords.Select(record => (record.ReviewResult, record.ReviewDateTime)));
             var effectiveRecords = reviewRecords.Where(record => ReviewRound.IsEffective(record.ReviewDateTime, roundStart)).ToList();
 
+            var handedOverPending = await ApplyHandoverSnapshots(formDetail, context, stepReviewList, effectiveRecords, roundStart);
             FillUserReviewResult(formDetail.CurrentStepId, context.RuleStepSortMap, stepReviewList, effectiveRecords);
+            // 接手人以前签过本步骤，也不能盖过本次交接生成的待签。
+            foreach (var step in stepReviewList)
+                foreach (var user in step.StepReviewUser.Where(user => handedOverPending.Contains((step.StepId, user.ReviewUserId))))
+                    user.Result = ReviewStatus.UnderReview.ToEnumString();
 
             return new FormReview
             {
@@ -107,6 +115,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             // 只解析当前步骤之前的步骤
             var context = await BuildFlowContext(formDetail, currentSortOrder);
             var flowSteps = await BuildStepReviewList(formDetail, context, currentSortOrder);
+
+            var records = await _db.Queryable<FormReviewRecordEntity>().Where(record => record.FormId == formId).ToListAsync();
+            var roundStart = ReviewRound.Start(records.Select(record => (record.ReviewResult, record.ReviewDateTime)));
+            await ApplyHandoverSnapshots(formDetail, context, flowSteps.Select(step => step.Review).ToList(),
+                records.Where(record => ReviewRound.IsEffective(record.ReviewDateTime, roundStart)).ToList(), roundStart);
 
             // 起始步骤：申请人不是自己；其余：在当前步骤之前，且不含自己（或签除外）
             bool IncludeSelf(StepFlowItem step) => step.Review.StepReviewUser.Any(user =>
@@ -275,7 +288,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 ApplyParentDept = applyParentDept,
                 OrgConfigMap = orgConfigs.ToDictionary(config => config.StepId),
                 DeptUserConfigMap = deptUserConfigs.ToDictionary(config => config.StepId),
-                UserConfigMap = userConfigs.ToDictionary(config => config.StepId),
+                UserConfigMap = userConfigs.GroupBy(config => config.StepId)
+                    .ToDictionary(group => group.Key, group => group.OrderBy(config => config.UserId).ToList()),
                 CustomConfigMap = customConfigs.ToDictionary(config => config.StepId),
                 DeptMap = depts.ToDictionary(dept => dept.DepartmentId),
                 UserMap = users.ToDictionary(user => user.UserId),
@@ -424,18 +438,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (stepInfo.Assignment == Assignment.AssignedUser.ToEnumString())
             {
-                if (!context.UserConfigMap.TryGetValue(stepInfo.StepId, out var userInfo)
-                    || !context.UserMap.TryGetValue(userInfo.UserId, out var targetUser)
-                    || !context.DeptMap.TryGetValue(targetUser.DepartmentId, out var targetDept))
-                {
-                    return request;
-                }
-
+                request.IsAssignedUser = true;
+                request.IsReview = true; // 每名指定人员只取一个优先身份
+                request.RequireReviewAuth = false;
+                request.AllowDowngrade = false; // 下面按缺失人员分别降级
                 request.Filter = ReviewUserFilter.User;
-                request.UserIds.Add(targetUser.UserId);
-                request.DepartmentId = targetDept.DepartmentId;
-                request.PositionSort = context.PositionSort(targetUser.PositionId);
-                request.DeptLevelSort = context.DeptLevelSort(targetDept.DepartmentLevelId);
+                if (context.UserConfigMap.TryGetValue(stepInfo.StepId, out var configs))
+                    request.UserIds.AddRange(configs.Select(config => config.UserId).Distinct());
                 return request;
             }
 
@@ -510,6 +519,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             await FillOrgRequests(context, requests);
             await FillDeptRequests(requests);
             await FillUserRequests(requests);
+            await FillAssignedUserDowngrades(context, requests);
             await FillDowngradeRequests(context, requests);
 
             // 自定义点名多人的单审步骤：只留身份优先级最高的一人（同优先级保留配置顺序）
@@ -615,7 +625,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return;
             }
 
-            // 加审不校验审批权限，条件不同需分批
+            // 点名指派的权限条件不同，需分批查询
             foreach (var group in userRequests.GroupBy(request => (request.IsReview, request.RequireReviewAuth)))
             {
                 var userIds = group.SelectMany(request => request.UserIds).Distinct().ToList();
@@ -630,9 +640,39 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     // 加审多人按配置顺序回填
                     foreach (long userId in request.UserIds)
                     {
+                        if (request.IsAssignedUser && (!batch.TryGetValue(comboKeys[userId], out var matches) || matches.Count == 0))
+                            request.MissingUserIds.Add(userId);
                         AppendReviewUsers(request, batch, comboKeys[userId]);
                     }
                 }
+            }
+        }
+
+        /// <summary>指定人员逐人降级，不因同一步其他人匹配成功而漏掉失效人员。</summary>
+        private async Task FillAssignedUserDowngrades(FlowContext context, List<StepUserRequest> requests)
+        {
+            var chainCache = new Dictionary<long, string>();
+            var resultCache = new Dictionary<(long DeptId, int PositionSort, int DeptLevelSort), List<UserReview>>();
+            foreach (var request in requests.Where(request => request.IsAssignedUser))
+            {
+                foreach (long userId in request.MissingUserIds)
+                {
+                    if (!context.UserMap.TryGetValue(userId, out var user)
+                        || !context.DeptMap.TryGetValue(user.DepartmentId, out var dept))
+                        continue;
+                    var key = (user.DepartmentId, context.PositionSort(user.PositionId), context.DeptLevelSort(dept.DepartmentLevelId));
+                    if (!resultCache.TryGetValue(key, out var users))
+                    {
+                        var chain = await GetParentDeptIds(user.DepartmentId, chainCache);
+                        users = await FindDowngradeReviewUsers(chain, key.Item2, key.Item3, isReview: true);
+                        resultCache[key] = users;
+                    }
+                    AppendReviewUsers(request, users);
+                }
+                var distinct = request.Item.Review.StepReviewUser
+                    .DistinctBy(user => (user.ReviewUserId, user.AgentUserId, user.AppointmentType)).ToList();
+                request.Item.Review.StepReviewUser.Clear();
+                request.Item.Review.StepReviewUser.AddRange(distinct);
             }
         }
 
@@ -744,7 +784,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             /// <summary>是否单审（只取身份优先级最高的一笔）</summary>
             public bool IsReview { get; set; }
 
-            /// <summary>是否校验审批权限（加审免校验）</summary>
+            public bool IsAssignedUser { get; set; }
+
+            public List<long> MissingUserIds { get; set; } = new List<long>();
+
+            /// <summary>是否校验审批权限（指定人、自定义点名及加审免校验）</summary>
             public bool RequireReviewAuth { get; set; } = true;
 
             /// <summary>查不到人时是否标记步骤跳过</summary>
@@ -759,7 +803,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             /// <summary>降级沿申请人部门链查找（组织架构指派）</summary>
             public bool DowngradeFromApplicant { get; set; }
 
-            /// <summary>点名的审批人（指定人 / 加审）</summary>
+            /// <summary>点名的审批人（指定人 / 自定义点名 / 加审）</summary>
             public List<long> UserIds { get; set; } = new List<long>();
 
             /// <summary>目标部门（指定部门职级过滤 / 降级起点）</summary>
@@ -820,7 +864,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             LEFT JOIN Basic.UserAgent agent
                 ON [user].UserId = agent.SubstituteUserId
                AND agent.StartTime <= @Now
-               AND agent.EndTime >= @Now
+               AND agent.EndTime > @Now
             LEFT JOIN Basic.UserInfo agentusers
                 ON agent.AgentUserId = agentusers.UserId
             WHERE
@@ -906,6 +950,58 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         #endregion
 
         #region 查询审批结果
+
+        /// <summary>
+        /// 回填交接后的实际审批人员
+        /// </summary>
+        private async Task<HashSet<(long StepId, long UserId)>> ApplyHandoverSnapshots(ApplyFormDetail form,
+            FlowContext context, List<StepReview> steps, List<FormReviewRecordEntity> records, DateTime? roundStart)
+        {
+            var handovers = await _db.Queryable<FormReviewHandoverEntity>()
+                .Where(log => log.FormId == form.FormId)
+                .ToListAsync();
+            var pendingTasks = await _db.Queryable<PendingReviewEntity>()
+                .Where(task => task.FormId == form.FormId)
+                .ToListAsync();
+
+            // 获取待审批人的有效代理。
+            var pendingUserIds = pendingTasks.Select(task => task.ReviewUserId).Distinct().ToList();
+            var now = DateTime.Now;
+            var agents = await _db.Queryable<UserAgentEntity>()
+                .Where(agent => pendingUserIds.Contains(agent.SubstituteUserId) &&
+                    agent.StartTime <= now && agent.EndTime > now)
+                .ToListAsync();
+
+            var userIds = pendingUserIds
+                .Concat(records.Select(record => record.OriginalUserId))
+                .Concat(records.Select(record => record.OperationUserId))
+                .Concat(agents.Select(agent => agent.AgentUserId))
+                .Distinct()
+                .ToList();
+            var users = await _db.Queryable<UserInfoEntity>()
+                .Where(user => userIds.Contains(user.UserId))
+                .ToListAsync();
+            var userMap = users.ToDictionary(user => user.UserId);
+
+            var dictionaries = await _db.Queryable<DictionaryInfoEntity>()
+                .Where(dic => dic.DicType == "AppointmentType")
+                .ToListAsync();
+            bool isChinese = _lang.Locale == "zh-CN";
+            var appointmentNames = dictionaries
+                .GroupBy(dic => dic.DicCode)
+                .ToDictionary(group => group.Key,
+                    group => isChinese ? group.First().DicNameCn : group.First().DicNameEn);
+
+            // 起始步骤仍展示申请人。
+            var reviewSteps = steps
+                .Where(step => context.StepInfoMap.TryGetValue(step.StepId, out var info) && info.IsStartStep == 0)
+                .ToList();
+
+            return ReviewHandoverSnapshot.Apply(
+                form.CurrentStepId, context.RuleStepSortMap, reviewSteps,
+                handovers, pendingTasks, records, userMap, agents,
+                appointmentNames, isChinese, roundStart);
+        }
 
         /// <summary>
         /// 按审批记录填充各步骤人员的审批状态（纯内存计算）

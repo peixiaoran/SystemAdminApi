@@ -1,4 +1,4 @@
-﻿using SqlSugar;
+using SqlSugar;
 
 namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Entity
 {
@@ -15,13 +15,9 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Entity
         public long StepId { get; set; }
 
         /// <summary>
-        /// 部门Id
-        /// </summary>
-        public long DepartmentId { get; set; }
-
-        /// <summary>
         /// 用户Id
         /// </summary>
+        [SugarColumn(IsPrimaryKey = true)]
         public long UserId { get; set; }
 
         /// <summary>

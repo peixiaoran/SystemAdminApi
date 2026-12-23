@@ -91,6 +91,11 @@
         public int IsEmployed { get; set; }
 
         /// <summary>
+        /// 离职时待审批任务、代理及兼职关系的交接人员
+        /// </summary>
+        public string? ReviewReplacementUserId { get; set; }
+
+        /// <summary>
         /// 是否审批
         /// </summary>
         public int IsReview { get; set; }

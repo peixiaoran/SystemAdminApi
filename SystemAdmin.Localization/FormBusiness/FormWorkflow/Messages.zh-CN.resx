@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -192,4 +192,20 @@
   <data name="StepFieldPerUpdateSuccess" xml:space="preserve">
     <value>步骤栏位权限更新成功</value>
   </data>
+  <data name="WorkflowStepAssignedUsersRequired" xml:space="preserve">
+    <value>请选择有效的指定审批人</value>
+  </data>
+  <data name="WorkflowStepAssignedReviewModeInvalid" xml:space="preserve">
+    <value>请选择有效的审批方式</value>
+  </data>
+  <data name="WorkflowStepAssignedSingleUserOnly" xml:space="preserve">
+    <value>单审只能指定一名审批人</value>
+  </data>
+  <data name="WorkflowStepAssignedUsersUnavailable" xml:space="preserve">
+    <value>指定审批人包含已离职、已冻结或不存在的用户，请重新选择</value>
+  </data>
+  <data name="HandoverInvalidUsers" xml:space="preserve"><value>请选择有效且不同的原审批人员和接手审批人员，并先查询影响范围</value></data>
+  <data name="HandoverUnavailable" xml:space="preserve"><value>原人员不存在，或接手人已离职、被冻结，请重新选择</value></data>
+  <data name="HandoverChanged" xml:space="preserve"><value>影响范围已发生变化，请重新查询后确认交接</value></data>
+  <data name="HandoverSuccess" xml:space="preserve"><value>交接成功</value></data>
 </root>

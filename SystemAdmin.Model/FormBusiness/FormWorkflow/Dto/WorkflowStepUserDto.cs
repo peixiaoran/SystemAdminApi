@@ -15,15 +15,13 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         public long StepId { get; set; }
 
         /// <summary>
-        /// 部门Id
-        /// </summary>
-        [JsonConverter(typeof(LongToStringConverter))]
-        public long DepartmentId { get; set; }
-
-        /// <summary>
         /// 用户Id
         /// </summary>
         [JsonConverter(typeof(LongToStringConverter))]
         public long UserId { get; set; }
+
+        public string UserNo { get; set; } = string.Empty;
+
+        public string UserName { get; set; } = string.Empty;
     }
 }
