@@ -106,7 +106,7 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         }
 
         /// <summary>
-        /// 查询离职人员的待审批任务和关系交接总数
+        /// 查询离职人员的有效代理和兼任关系总数
         /// </summary>
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
@@ -119,7 +119,7 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         /// </summary>
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
-        [EndpointSummary("[用户信息] 查询审批交接接手人")]
+        [EndpointSummary("[用户信息] 查询离职交接接手人")]
         public Task<ResultPaged<UserInfoPageDto>> GetReviewHandoverUserPage([FromBody] GetReviewHandoverUserPage getPage)
             => _userInfoService.GetReviewHandoverUserPage(getPage);
 

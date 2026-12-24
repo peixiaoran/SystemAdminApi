@@ -322,15 +322,15 @@
     <value>Frozen</value>
   </data>
   <data name="UserInfoReviewReplacementRequired" xml:space="preserve">
-    <value>This user has pending approvals, proxy duties on pending leave requests, proxy relationships or part-time assignments. Select a recipient before saving the departure</value>
+    <value>Select a recipient for the selected proxy or part-time handover before saving the departure</value>
   </data>
   <data name="UserInfoReviewReplacementUnavailable" xml:space="preserve">
-    <value>The handover recipient must be employed, unfrozen, different from the departing user, and have no currently effective proxy other than the departing user acting on their behalf. Please select again</value>
+    <value>The recipient must be employed, unfrozen and different from the departing user. For proxy handover, they must have no current proxy other than the departing user. Please select again</value>
   </data>
   <data name="UserInfoReviewHandoverUserInvalid" xml:space="preserve">
     <value>Please select a valid departing user</value>
   </data>
   <data name="UserInfoReviewRelationConflict" xml:space="preserve">
-    <value>The recipient is also a leave applicant, or the inherited schedule conflicts with leave, multiple proxies or a proxy chain. Adjust the arrangements and retry</value>
+    <value>The inherited proxy period conflicts with an existing leave or proxy arrangement. Adjust it and retry</value>
   </data>
 </root>

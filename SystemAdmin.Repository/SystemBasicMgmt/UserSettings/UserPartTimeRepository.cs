@@ -233,7 +233,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// </summary>
         public Task<UserInfoEntity?> GetUserForUpdate(long userId)
         {
-            return _db.Queryable<UserInfoEntity>().With(SqlWith.UpdLock + ", HOLDLOCK")
+            return _db.Queryable<UserInfoEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
                 .Where(user => user.UserId == userId).FirstAsync();
         }
 
@@ -245,7 +245,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             long userId = long.Parse(original.Old_UserId);
             long departmentId = long.Parse(original.Old_PartTimeDeptId);
             long positionId = long.Parse(original.Old_PartTimePositionId);
-            return _db.Queryable<UserPartTimeEntity>().With(SqlWith.UpdLock + ", HOLDLOCK")
+            return _db.Queryable<UserPartTimeEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
                 .Where(item => item.UserId == userId && item.PartTimeDeptId == departmentId &&
                     item.PartTimePositionId == positionId).AnyAsync();
         }

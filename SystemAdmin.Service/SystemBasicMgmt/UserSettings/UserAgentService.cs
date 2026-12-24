@@ -59,15 +59,10 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <returns></returns>
         public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
         {
-            if (getPage.StartTime == default || getPage.EndTime <= getPage.StartTime)
-                throw new BusinessException(_localization.ReturnMsg("FormBusiness.Forms.LeaveTimeInvalid"));
             if (!string.IsNullOrEmpty(getPage.UserId) && !long.TryParse(getPage.UserId, out _))
                 throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
 
-            // 排除请假或已被代理的用户
-            var occupiedUserIds = await _userAgentRepo.GetOccupiedUserIds(getPage.StartTime, getPage.EndTime, null);
-
-            return await _userAgentRepo.GetUserInfoAgentView(getPage, occupiedUserIds);
+            return await _userAgentRepo.GetUserInfoAgentView(getPage);
         }
 
         /// <summary>

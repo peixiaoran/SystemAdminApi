@@ -6,10 +6,8 @@ using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Dto;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Queries;
-using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
-using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
 {
@@ -27,17 +25,12 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// </summary>
         private readonly Language _lang;
         /// <summary>
-        /// 待审批任务交接仓储
-        /// </summary>
-        private readonly FormReviewHandoverRepository _pending;
-        /// <summary>
         /// 初始化交接仓储
         /// </summary>
-        public WorkflowHandoverRepository(SqlSugarScope db, Language lang, FormReviewHandoverRepository pending)
+        public WorkflowHandoverRepository(SqlSugarScope db, Language lang)
         {
             _db = db;
             _lang = lang;
-            _pending = pending;
         }
 
         /// <summary>
@@ -87,20 +80,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// </summary>
         internal ISugarQueryable<WorkflowHandoverItemDto> PreviewQuery(WorkflowHandoverQuery query, long source)
         {
-            if (query.Kind == "Pending")
-            {
-                return _pending.CurrentTasksQuery(source).MergeTable()
-                    .InnerJoin<FormInstanceEntity>((task, form) => task.FormId == form.FormId)
-                    .InnerJoin<WorkflowStepEntity>((task, form, step) => task.StepId == step.StepId)
-                    .InnerJoin<FormTypeEntity>((task, form, step, type) => step.FormTypeId == type.FormTypeId)
-                    .Select((task, form, step, type) => new WorkflowHandoverItemDto
-                    {
-                        FormId = task.FormId, StepId = step.StepId, FormNo = form.FormNo,
-                        FormTypeName = _lang.IsChinese ? type.FormTypeNameCn : type.FormTypeNameEn,
-                        StepName = _lang.IsChinese ? step.StepNameCn : step.StepNameEn, ReviewMode = step.ReviewMode
-                    }).Distinct().MergeTable().OrderBy(row => row.FormId).OrderBy(row => row.StepId);
-            }
-
             return AssignedQuery(source).MergeTable()
                 .InnerJoin<WorkflowStepEntity>((config, step) => config.StepId == step.StepId)
                 .InnerJoin<FormTypeEntity>((config, step, type) => step.FormTypeId == type.FormTypeId)

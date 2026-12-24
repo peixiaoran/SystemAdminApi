@@ -117,9 +117,8 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// 查询可选代理人
         /// </summary>
         /// <param name="getPage"></param>
-        /// <param name="occupiedUserIds"></param>
         /// <returns></returns>
-        public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage, List<long> occupiedUserIds)
+        public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
         {
             RefAsync<int> totalCount = 0;
             var query = _db.Queryable<UserInfoEntity>()
@@ -129,7 +128,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                            .InnerJoin<UserLaborEntity>((user, dept, position, labor) => user.LaborId == labor.LaborId)
                            .InnerJoin<NationalityInfoEntity>((user, dept, position, labor, nation) => user.NationalityId == nation.NationalityId)
                            .Where((user, dept, position, labor, nation) => user.UserId != long.Parse(getPage.SubstituteUserId) && user.IsFreeze == 0 && user.IsEmployed == 1)
-                           .WhereIF(occupiedUserIds.Count > 0, (user, dept, position, labor, nation) => !occupiedUserIds.Contains(user.UserId))
                            .WhereIF(!string.IsNullOrEmpty(getPage.UserId), (user, dept, position, labor, nation) => user.UserId == long.Parse(getPage.UserId));
 
             // 用户工号

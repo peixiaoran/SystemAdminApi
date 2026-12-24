@@ -16,7 +16,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Commands
         public string TargetUserId { get; set; } = string.Empty;
 
         /// <summary>
-        /// 交接类型（Pending 当前待审、Assigned 指定人员）
+        /// 交接类型（Assigned 指定人员）
         /// </summary>
         public string Kind { get; set; } = string.Empty;
 

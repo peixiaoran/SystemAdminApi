@@ -371,7 +371,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                 .LeftJoin<DepartmentInfoEntity>((user, dept) => user.DepartmentId == dept.DepartmentId)
                 .LeftJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
                 .Where(user => user.UserId != excludeUserId && user.IsEmployed == 1 && user.IsFreeze == 0)
-                .Where(user => !SqlFunc.Subqueryable<UserAgentEntity>()
+                .WhereIF(getPage.HandoverAgent, user => !SqlFunc.Subqueryable<UserAgentEntity>()
                     .Where(agent => agent.SubstituteUserId == user.UserId && agent.AgentUserId != excludeUserId &&
                         agent.StartTime <= now && now < agent.EndTime).Any())
                 .WhereIF(!string.IsNullOrWhiteSpace(getPage.UserNo), user => user.UserNo.Contains(getPage.UserNo))
