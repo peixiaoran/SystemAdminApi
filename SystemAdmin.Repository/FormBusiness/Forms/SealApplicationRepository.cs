@@ -48,6 +48,13 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                                  }).Where(seal => seal.FormId == entity.FormId)
                                  .ExecuteCommandAsync();
 
+            var currency = string.IsNullOrWhiteSpace(entity.Currency)
+                ? null
+                : await _db.Queryable<CurrencyInfoEntity>()
+                           .With(SqlWith.NoLock)
+                           .Where(item => item.CurrencyCode == entity.Currency)
+                           .FirstAsync();
+
             await _formManager.SaveFormSearch(entity.FormId,
                                               [entity.SealDocName,
                                                entity.Counterparty,
@@ -57,8 +64,11 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                                                entity.PurchaseOrderNo,
                                                entity.VoidOrderNo,
                                                entity.ContractSubject,
-                                               entity.Guarantee],
-                                              [("SealCompany", entity.SealCompany), ("Currency", entity.Currency)]);
+                                               entity.Guarantee,
+                                               entity.Currency,
+                                               currency?.CurrencyNameCn,
+                                               currency?.CurrencyNameEn],
+                                              [("SealCompany", entity.SealCompany)]);
 
             return count;
         }
@@ -70,11 +80,19 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         {
             var dicList = await _db.Queryable<DictionaryInfoEntity>()
                                    .With(SqlWith.NoLock)
-                                   .Where(dic => dic.DicType == "SealCompany" || dic.DicType == "Currency")
+                                   .Where(dic => dic.DicType == "SealCompany")
                                    .OrderBy(dic => dic.SortOrder)
                                    .ToListAsync();
 
             var isChinese = _lang.Locale == "zh-CN";
+            var currencyList = await _db.Queryable<CurrencyInfoEntity>()
+                                        .With(SqlWith.NoLock)
+                                        .OrderBy(currency => currency.SortOrder)
+                                        .Select(currency => new SealOptionDto
+                                        {
+                                            Code = currency.CurrencyCode,
+                                            Name = isChinese ? currency.CurrencyNameCn : currency.CurrencyNameEn,
+                                        }).ToListAsync();
 
             return new SealDropDto
             {
@@ -84,12 +102,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                                          Code = dic.DicCode,
                                          Name = isChinese ? dic.DicNameCn : dic.DicNameEn,
                                      }).ToList(),
-                CurrencyList = dicList.Where(dic => dic.DicType == "Currency")
-                                      .Select(dic => new SealOptionDto
-                                      {
-                                          Code = dic.DicCode,
-                                          Name = isChinese ? dic.DicNameCn : dic.DicNameEn,
-                                      }).ToList(),
+                CurrencyList = currencyList,
             };
         }
 
@@ -195,10 +208,10 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
 
             if (!string.IsNullOrEmpty(dto.Currency))
             {
-                dto.CurrencyName = await _db.Queryable<DictionaryInfoEntity>()
+                dto.CurrencyName = await _db.Queryable<CurrencyInfoEntity>()
                                             .With(SqlWith.NoLock)
-                                            .Where(dic => dic.DicType == "Currency" && dic.DicCode == dto.Currency)
-                                            .Select(dic => isChinese ? dic.DicNameCn : dic.DicNameEn)
+                                            .Where(currency => currency.CurrencyCode == dto.Currency)
+                                            .Select(currency => isChinese ? currency.CurrencyNameCn : currency.CurrencyNameEn)
                                             .FirstAsync();
             }
 

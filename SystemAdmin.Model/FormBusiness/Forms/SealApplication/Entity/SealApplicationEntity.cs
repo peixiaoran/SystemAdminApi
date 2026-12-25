@@ -204,7 +204,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.SealApplication.Entity
         public string? ContractPriceType { get; set; }
 
         /// <summary>
-        /// 币别（数据字典 Currency 的 DicCode）
+        /// 币别（CurrencyInfo 的 CurrencyCode）
         /// </summary>
         public string? Currency { get; set; }
 

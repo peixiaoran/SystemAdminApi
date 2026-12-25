@@ -341,8 +341,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 ContractQuantity = isContract ? save.ContractQuantity : null,
                 ContractPriceType = isContract ? save.ContractPriceType : null,
                 Currency = isContract ? save.Currency : null,
-                AmountExclTax = isContract ? save.AmountExclTax ?? 0m : null,
-                AmountInclTax = isContract ? save.AmountInclTax ?? 0m : null,
+                AmountExclTax = isContract ? save.AmountExclTax : null,
+                AmountInclTax = isContract ? save.AmountInclTax : null,
                 Guarantee = isContract ? save.Guarantee : null,
                 AcceptanceDefined = isContract ? save.AcceptanceDefined : null,
             };

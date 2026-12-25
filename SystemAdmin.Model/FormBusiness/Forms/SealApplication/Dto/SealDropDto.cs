@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.SealApplication.Dto
         public List<SealOptionDto> CompanyList { get; set; } = new List<SealOptionDto>();
 
         /// <summary>
-        /// 币别下拉（数据字典 Currency）
+        /// 币别下拉（CurrencyInfo）
         /// </summary>
         public List<SealOptionDto> CurrencyList { get; set; } = new List<SealOptionDto>();
     }
