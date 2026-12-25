@@ -41,6 +41,16 @@ namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewFlow.Dto
         public string AppointmentTypeName { get; set; } = string.Empty;
 
         /// <summary>
+        /// 本人身份（不含代理，实或兼）
+        /// </summary>
+        public string BaseAppointmentType { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 本人身份名称（不含代理）
+        /// </summary>
+        public string BaseAppointmentTypeName { get; set; } = string.Empty;
+
+        /// <summary>
         /// 目前状态（未审批、审批中、审批完成）
         /// </summary>
         public string Result { get; set; } = string.Empty;

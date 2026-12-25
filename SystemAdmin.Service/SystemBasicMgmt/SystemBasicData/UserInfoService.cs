@@ -15,10 +15,7 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Queries;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
-using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
-using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
-using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
@@ -30,11 +27,10 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         private readonly MinioService _minioService;
         private readonly UserInfoRepository _userInfoRepo;
         private readonly LocalizationService _localization;
-        private readonly UserAgentRepository _userAgentRepo;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.UserInfo";
         private readonly string _thisExcel = "SystemBasicMgmt.SystemBasicData.UserExcel_";
 
-        public UserInfoService(CurrentUser loginuser, ILogger<UserInfoService> logger, SqlSugarScope db, MinioService minioService, UserInfoRepository userInfoRepo, LocalizationService localization, UserAgentRepository userAgentRepo)
+        public UserInfoService(CurrentUser loginuser, ILogger<UserInfoService> logger, SqlSugarScope db, MinioService minioService, UserInfoRepository userInfoRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _logger = logger;
@@ -42,7 +38,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             _minioService = minioService;
             _userInfoRepo = userInfoRepo;
             _localization = localization;
-            _userAgentRepo = userAgentRepo;
         }
 
         /// <summary>
@@ -319,44 +314,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 ModifiedDate = DateTime.Now
             };
 
-            long replacementId = 0;
             return await _db.ExecuteInTranAsync(async () =>
             {
-                var partTimes = new List<UserPartTimeEntity>();
-                var agents = new List<UserAgentEntity>();
-                var handoverTime = DateTime.Now;
-                UserInfoEntity? replacement = null;
-                if (upsert.IsEmployed == 0)
-                {
-                    // 离职和关系交接在同一事务内完成。
-                    await ReviewTaskLock.AcquireAsync(_db, _localization, exclusive: true);
-                    handoverTime = DateTime.Now;
-                    partTimes = await _db.Queryable<UserPartTimeEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
-                        .Where(partTime => partTime.UserId == entity.UserId).ToListAsync();
-                    agents = await _db.Queryable<UserAgentEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
-                        .Where(agent => agent.AgentUserId == entity.UserId || agent.SubstituteUserId == entity.UserId).ToListAsync();
-                    bool hasPartTime = partTimes.Any(partTime => partTime.StartTime < partTime.EndTime && partTime.EndTime > handoverTime);
-                    bool hasAgent = agents.Any(agent => agent.AgentUserId == entity.UserId &&
-                        agent.SubstituteUserId != entity.UserId && agent.StartTime < agent.EndTime && agent.EndTime > handoverTime);
-                    if ((upsert.HandoverPartTime && hasPartTime) || (upsert.HandoverAgent && hasAgent))
-                    {
-                        if (!long.TryParse(upsert.ReviewReplacementUserId, out replacementId) || replacementId <= 0)
-                            return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}ReviewReplacementRequired"));
-                        if (replacementId == entity.UserId)
-                            return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ReviewReplacementUnavailable"));
-                        replacement = await _db.Queryable<UserInfoEntity>().With(SqlWith.UpdLock)
-                            .Where(user => user.UserId == replacementId).FirstAsync();
-                        if (replacement == null || replacement.IsEmployed != 1 || replacement.IsFreeze != 0)
-                            return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ReviewReplacementUnavailable"));
-                        var now = handoverTime;
-                        bool isRepresented = await _db.Queryable<UserAgentEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
-                            .Where(agent => agent.SubstituteUserId == replacementId && agent.AgentUserId != entity.UserId &&
-                                agent.StartTime <= now && now < agent.EndTime).AnyAsync();
-                        if (upsert.HandoverAgent && isRepresented)
-                            return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ReviewReplacementUnavailable"));
-                    }
-                }
-
                 int updateUserCount = await _userInfoRepo.UpdateUserInfo(entity);
                 if (updateUserCount < 1)
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
@@ -370,155 +329,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     ModifiedDate = DateTime.Now
                 };
                 await _userInfoRepo.UpdateUserRoleInfo(updateUserRole);
-                if (upsert.IsEmployed == 0)
-                    await HandoverUserRelations(entity.UserId, replacement, partTimes,
-                        agents, handoverTime, upsert.HandoverAgent, upsert.HandoverPartTime);
                 return Result<int>.Ok(updateUserCount, _localization.ReturnMsg($"{_this}UpdateSuccess"));
             });
-        }
-
-        /// <summary>
-        /// 查询离职人员的有效代理和兼任关系总数
-        /// </summary>
-        public async Task<Result<int>> GetReviewHandoverCount(string userId)
-        {
-            if (!long.TryParse(userId, out long id) || id <= 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ReviewHandoverUserInvalid"));
-            var now = DateTime.Now;
-            int partTimeCount = await _db.Queryable<UserPartTimeEntity>()
-                .Where(partTime => partTime.UserId == id && partTime.StartTime < partTime.EndTime && partTime.EndTime > now).CountAsync();
-            int agentCount = await _db.Queryable<UserAgentEntity>()
-                .Where(agent => agent.AgentUserId == id && agent.SubstituteUserId != id &&
-                    agent.StartTime < agent.EndTime && agent.EndTime > now).CountAsync();
-            return Result<int>.Ok(partTimeCount + agentCount, "");
-        }
-
-        /// <summary>
-        /// 继承有效期内的兼职和代理职责，并清理离职人员原有关系
-        /// </summary>
-        private async Task HandoverUserRelations(long userId, UserInfoEntity? replacement,
-            List<UserPartTimeEntity> partTimes, List<UserAgentEntity> agents,
-            DateTime now, bool handoverAgent, bool handoverPartTime)
-        {
-            long replacementId = replacement?.UserId ?? 0;
-
-            if (replacement != null && handoverPartTime)
-            {
-                foreach (var partTime in partTimes.Where(item => item.StartTime < item.EndTime && item.EndTime > now))
-                {
-                    if (replacement.DepartmentId == partTime.PartTimeDeptId && replacement.PositionId == partTime.PartTimePositionId)
-                        continue;
-                    bool exists = await _db.Queryable<UserPartTimeEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
-                        .Where(item => item.UserId == replacementId && item.PartTimeDeptId == partTime.PartTimeDeptId &&
-                            item.PartTimePositionId == partTime.PartTimePositionId).AnyAsync();
-                    if (exists) continue;
-                    partTime.UserId = replacementId;
-                    partTime.ModifiedBy = _loginuser.UserId;
-                    partTime.ModifiedDate = now;
-                    await _db.Insertable(partTime).ExecuteCommandAsync();
-                }
-            }
-            await _db.Deleteable<UserPartTimeEntity>().Where(item => item.UserId == userId).ExecuteCommandAsync();
-
-            await _db.Deleteable<UserAgentEntity>()
-                .Where(agent => agent.AgentUserId == userId || agent.SubstituteUserId == userId).ExecuteCommandAsync();
-
-            var inherited = new List<UserAgentEntity>();
-            if (replacement != null && handoverAgent)
-            {
-                // 以接手人原有记录为准，不改变其时间段。
-                var remaining = await _db.Queryable<UserAgentEntity>()
-                    .With("WITH(UPDLOCK, HOLDLOCK)").ToListAsync();
-                var existingOwners = remaining.Where(agent => agent.AgentUserId == replacementId)
-                    .Select(agent => agent.SubstituteUserId).ToHashSet();
-                var inheritedCandidates = agents.Where(agent => agent.AgentUserId == userId &&
-                        agent.SubstituteUserId != replacementId && agent.SubstituteUserId != userId && agent.EndTime > now && agent.StartTime < agent.EndTime &&
-                        !existingOwners.Contains(agent.SubstituteUserId))
-                    .Select(agent => new UserAgentEntity
-                    {
-                        SubstituteUserId = agent.SubstituteUserId,
-                        AgentUserId = replacementId,
-                        StartTime = agent.StartTime < now ? now : agent.StartTime,
-                        EndTime = agent.EndTime,
-                        CreatedBy = agent.CreatedBy,
-                        CreatedDate = agent.CreatedDate,
-                        ModifiedBy = _loginuser.UserId,
-                        ModifiedDate = now
-                    }).ToList();
-
-                // 仅合并本次迁入的重叠时间段。
-                foreach (var group in inheritedCandidates.GroupBy(agent => agent.SubstituteUserId))
-                {
-                    UserAgentEntity? current = null;
-                    foreach (var agent in group.OrderBy(item => item.StartTime).ThenBy(item => item.EndTime))
-                    {
-                        if (current != null && agent.StartTime < current.EndTime)
-                        {
-                            if (agent.EndTime > current.EndTime)
-                                current.EndTime = agent.EndTime;
-                            continue;
-                        }
-                        current = agent;
-                        inherited.Add(current);
-                    }
-                }
-
-                foreach (var agent in inherited)
-                    await ValidateHandoverProxyPeriod(agent.SubstituteUserId, replacementId,
-                        agent.StartTime, agent.EndTime, remaining);
-
-                if (inherited.Count > 0)
-                    await _db.Insertable(inherited).ExecuteCommandAsync();
-            }
-
-            // 原代理人的状态也可能因清理关系而改变。
-            foreach (long agentId in agents.Select(agent => agent.AgentUserId).Distinct()
-                .Where(id => id != userId && id != replacementId))
-            {
-                bool exists = await _db.Queryable<UserAgentEntity>().Where(agent => agent.AgentUserId == agentId).AnyAsync();
-                await _db.Updateable<UserInfoEntity>().SetColumns(user => user.IsAgent == (exists ? 1 : 0))
-                    .Where(user => user.UserId == agentId).ExecuteCommandAsync();
-            }
-
-            await _db.Updateable<UserInfoEntity>()
-                .SetColumns(user => new UserInfoEntity { IsPartTime = 0, IsAgent = 0 })
-                .Where(user => user.UserId == userId).ExecuteCommandAsync();
-            if (replacement != null)
-            {
-                bool isPartTime = await _db.Queryable<UserPartTimeEntity>().Where(item => item.UserId == replacementId).AnyAsync();
-                bool isAgent = await _db.Queryable<UserAgentEntity>().Where(item => item.AgentUserId == replacementId).AnyAsync();
-                await _db.Updateable<UserInfoEntity>()
-                    .SetColumns(user => new UserInfoEntity { IsPartTime = isPartTime ? 1 : 0, IsAgent = isAgent ? 1 : 0 })
-                    .Where(user => user.UserId == replacementId)
-                    .ExecuteCommandAsync();
-            }
-        }
-
-        /// <summary>
-        /// 校验接手后的代理时间
-        /// </summary>
-        private async Task ValidateHandoverProxyPeriod(long ownerId, long agentId, DateTime start, DateTime end,
-            List<UserAgentEntity> relations)
-        {
-            bool conflict = relations.Any(item => item.StartTime < end && start < item.EndTime &&
-                (item.SubstituteUserId == ownerId || item.AgentUserId == ownerId ||
-                    item.SubstituteUserId == agentId));
-            var pending = await _userAgentRepo.GetOverlappingPendingLeaves(
-                new List<long?> { ownerId, agentId }, null, start, end);
-            conflict |= pending.Any(item => item.SubstituteUserId == ownerId ||
-                item.AgentUserId == ownerId || item.SubstituteUserId == agentId);
-            if (conflict)
-                throw new BusinessException(_localization.ReturnMsg($"{_this}ReviewRelationConflict"));
-        }
-
-        /// <summary>
-        /// 分页查询离职交接人员
-        /// </summary>
-        public Task<ResultPaged<UserInfoPageDto>> GetReviewHandoverUserPage(GetReviewHandoverUserPage getPage)
-        {
-            if (!long.TryParse(getPage.UserId, out long id) || id <= 0)
-                throw new BusinessException(_localization.ReturnMsg($"{_this}ReviewHandoverUserInvalid"));
-            return _userInfoRepo.GetReviewHandoverUserPage(getPage, id);
         }
 
         /// <summary>

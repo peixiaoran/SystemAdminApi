@@ -32,11 +32,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             string reviewing = FormStatus.UnderReview.ToEnumString();
             string rejected = FormStatus.Rejected.ToEnumString();
             return _db.Queryable<PendingReviewEntity>()
-                .InnerJoin<FormInstanceEntity>((pending, form) => pending.FormId == form.FormId && pending.StepId == form.CurrentStepId)
-                .InnerJoin<WorkflowStepEntity>((pending, form, step) => pending.StepId == step.StepId)
-                .Where((pending, form, step) => pending.ReviewUserId == userId && step.IsStartStep == 0 &&
-                    (form.FormStatus == reviewing || form.FormStatus == rejected))
-                .Select((pending, form, step) => pending);
+                      .InnerJoin<FormInstanceEntity>((pending, form) => pending.FormId == form.FormId && pending.StepId == form.CurrentStepId)
+                      .InnerJoin<WorkflowStepEntity>((pending, form, step) => pending.StepId == step.StepId)
+                      .Where((pending, form, step) => pending.ReviewUserId == userId && step.IsStartStep == 0 &&
+                          (form.FormStatus == reviewing || form.FormStatus == rejected))
+                      .Select((pending, form, step) => pending);
         }
 
         /// <summary>
@@ -45,34 +45,45 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         public async Task Handover(List<PendingReviewEntity> tasks, long toUserId, long operatorUserId)
         {
             var now = DateTime.Now;
-            foreach (var group in tasks.GroupBy(task => (task.FormId, task.StepId, task.ReviewUserId)))
+            foreach (var task in tasks.DistinctBy(task => (task.FormId, task.StepId, task.ReviewUserId)))
             {
-                var task = group.First();
-                // 已在待签列表的接手人保留原有身份；否则人工交接按本人身份处理。
+                // 接手人已在待签时保留原身份，否则继承原审批身份。
                 bool alreadyPending = await _db.Queryable<PendingReviewEntity>()
-                    .Where(pending => pending.FormId == task.FormId && pending.StepId == task.StepId && pending.ReviewUserId == toUserId)
-                    .AnyAsync();
+                                               .Where(pending => pending.FormId == task.FormId &&
+                                                   pending.StepId == task.StepId &&
+                                                   pending.ReviewUserId == toUserId)
+                                               .AnyAsync();
                 await _db.Deleteable<PendingReviewEntity>()
-                    .Where(pending => pending.FormId == task.FormId && pending.StepId == task.StepId && pending.ReviewUserId == task.ReviewUserId)
-                    .ExecuteCommandAsync();
+                         .Where(pending => pending.FormId == task.FormId &&
+                             pending.StepId == task.StepId &&
+                             pending.ReviewUserId == task.ReviewUserId)
+                         .ExecuteCommandAsync();
                 if (!alreadyPending)
                 {
-                    // 即便接手人本步骤以前签过，也生成待签，须对接手任务再次确认。
+                    // 接手人此前签过也需再次确认。
                     await _db.Insertable(new PendingReviewEntity
                     {
-                        FormId = task.FormId, StepId = task.StepId, ReviewUserId = toUserId,
-                        AppointmentType = AppointmentType.Actual.ToEnumString()
+                        FormId = task.FormId,
+                        StepId = task.StepId,
+                        ReviewUserId = toUserId,
+                        AppointmentType = task.AppointmentType
                     }).ExecuteCommandAsync();
                 }
+
                 await _db.Insertable(new FormReviewHandoverEntity
                 {
-                    HandoverId = SnowFlakeSingle.Instance.NextId(), FormId = task.FormId, StepId = task.StepId!.Value,
-                    FromUserId = task.ReviewUserId, ToUserId = toUserId, FromAppointmentType = task.AppointmentType,
-                    OperationUserId = operatorUserId, HandoverDate = now
+                    HandoverId = SnowFlakeSingle.Instance.NextId(),
+                    FormId = task.FormId,
+                    StepId = task.StepId!.Value,
+                    FromUserId = task.ReviewUserId,
+                    ToUserId = toUserId,
+                    FromAppointmentType = task.AppointmentType,
+                    OperationUserId = operatorUserId,
+                    HandoverDate = now
                 }).ExecuteCommandAsync();
                 await _db.Deleteable<FormNotifyTokenEntity>()
-                    .Where(token => token.FormId == task.FormId && token.ReviewUserId == task.ReviewUserId)
-                    .ExecuteCommandAsync();
+                         .Where(token => token.FormId == task.FormId && token.ReviewUserId == task.ReviewUserId)
+                         .ExecuteCommandAsync();
             }
         }
     }

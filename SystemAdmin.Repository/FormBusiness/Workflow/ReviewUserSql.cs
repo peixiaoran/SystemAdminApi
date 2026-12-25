@@ -245,6 +245,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 AgentUserName,
                 AppointmentType,
                 AppointmentTypeName,
+                BaseAppointmentType,
+                BaseAppointmentTypeName,
                 DeptLevelSort,
                 PositionSort,
                 HireDate"
@@ -313,6 +315,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                               AND dic.DicCode = {actualParam}
                         )
                     END AS AppointmentTypeName");
+                columns.Add($"{actualParam} AS BaseAppointmentType");
+                columns.Add($@"(
+                        SELECT {dicNameCol}
+                        FROM Basic.DictionaryInfo dic
+                        WHERE dic.DicType = 'AppointmentType'
+                          AND dic.DicCode = {actualParam}
+                    ) AS BaseAppointmentTypeName");
                 columns.Add("deptlevel.SortOrder AS DeptLevelSort");
                 columns.Add("position.SortOrder AS PositionSort");
             }
@@ -372,11 +381,18 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                   AND [user].IsReview = 1"
                 : string.Empty;
 
+            // 兼职仅在生效时间内算有效身份
+            string partTimeWhere = partTime
+                ? @"
+                  AND partime.StartTime <= @Now
+                  AND partime.EndTime > @Now"
+                : string.Empty;
+
             return $@"                SELECT
                     {string.Join(@",
                     ", columns)}
                 FROM {from}{joins}
-                WHERE {where}{reviewWhere}
+                WHERE {where}{reviewWhere}{partTimeWhere}
                   AND [user].IsEmployed = 1
                   AND [user].IsFreeze = 0";
         }

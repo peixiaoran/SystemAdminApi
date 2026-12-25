@@ -59,10 +59,24 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <returns></returns>
         public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
         {
+            if (!long.TryParse(getPage.SubstituteUserId, out long substituteUserId))
+                throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
             if (!string.IsNullOrEmpty(getPage.UserId) && !long.TryParse(getPage.UserId, out _))
                 throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
 
-            return await _userAgentRepo.GetUserInfoAgentView(getPage);
+            var occupiedUserIds = new List<long>();
+            if (getPage.StartTime != default && getPage.EndTime > getPage.StartTime)
+            {
+                // 被代理人自身在时间段内已有代理安排时，不能再指定代理人
+                var selfAgents = await _userAgentRepo.GetOverlappingUserAgents(new List<long?> { substituteUserId }, getPage.StartTime, getPage.EndTime);
+                if (selfAgents.Count > 0)
+                    return ResultPaged<UserAgentViewDto>.Ok(Array.Empty<UserAgentViewDto>(), 0, "");
+
+                // 排除时间段内已作为被代理人的候选人，避免代理链和循环代理；代理人可同时代理多人
+                var agentConflicts = await _userAgentRepo.GetOverlappingUserAgents(null, getPage.StartTime, getPage.EndTime);
+                occupiedUserIds = agentConflicts.Select(conflict => conflict.SubstituteUserId).Distinct().ToList();
+            }
+            return await _userAgentRepo.GetUserInfoAgentView(getPage, occupiedUserIds);
         }
 
         /// <summary>
@@ -76,7 +90,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                 !long.TryParse(upsert.AgentUserId, out long agentUserId) || substituteUserId == agentUserId)
                 return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AgentSameUser"));
             if (upsert.EndTime <= upsert.StartTime)
-                return Result<int>.Failure(400, _localization.ReturnMsg("FormBusiness.Forms.LeaveTimeInvalid"));
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}TimeInvalid"));
 
             return await _db.ExecuteInTranAsync(async () =>
             {
@@ -85,15 +99,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                     return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
 
                 int available = await _db.Queryable<UserInfoEntity>()
-                    .Where(user => (user.UserId == substituteUserId || user.UserId == agentUserId) &&
-                        user.IsEmployed == 1 && user.IsFreeze == 0).CountAsync();
+                                         .Where(user => (user.UserId == substituteUserId || user.UserId == agentUserId) &&
+                                             user.IsEmployed == 1 && user.IsFreeze == 0)
+                                         .CountAsync();
                 if (available != 2)
                     return Result<int>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
 
                 var userIds = new List<long?> { substituteUserId, agentUserId };
-                var pending = await _userAgentRepo.GetOverlappingPendingLeaves(userIds, null, upsert.StartTime, upsert.EndTime);
-                var agents = await _userAgentRepo.GetOverlappingUserAgents(userIds, upsert.StartTime, upsert.EndTime);
-                var conflicts = pending.Concat(agents).ToList();
+                var conflicts = await _userAgentRepo.GetOverlappingUserAgents(userIds, upsert.StartTime, upsert.EndTime);
 
                 // 被代理人不能同时被代理或代理他人。
                 var conflict = conflicts.FirstOrDefault(item =>
@@ -102,7 +115,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}SubstituteTimeConflict",
                         args: new object[] { conflict.StartTime.ToString("yyyy-MM-dd HH:mm"), conflict.EndTime.ToString("yyyy-MM-dd HH:mm") }));
 
-                // 代理人可代理多人，但不能同时请假或被代理。
+                // 代理人可代理多人，但不能同时被代理。
                 conflict = conflicts.FirstOrDefault(item => item.SubstituteUserId == agentUserId);
                 if (conflict != null)
                     return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AgentTimeConflict",
@@ -136,7 +149,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                     return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
                 int count = await _userAgentRepo.DeleteUserAgent(relation);
                 bool hasRelations = await _db.Queryable<UserAgentEntity>()
-                    .Where(agent => agent.AgentUserId == agentUserId).AnyAsync();
+                                             .Where(agent => agent.AgentUserId == agentUserId)
+                                             .AnyAsync();
                 await _userAgentRepo.UpdateUserAgent(agentUserId, hasRelations ? 1 : 0);
                 return count > 0
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))

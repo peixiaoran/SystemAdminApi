@@ -182,7 +182,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             // 用户工号
             if (!string.IsNullOrEmpty(getPage.UserNo))
             {
-                query = query.Where((user, dept, position, nation, labor) => user.UserNo == getPage.UserNo);
+                query = query.Where((user, dept, position, nation, labor) => user.UserNo.Contains(getPage.UserNo));
             }
             // 用户姓名
             if (!string.IsNullOrEmpty(getPage.UserName))
@@ -233,8 +233,10 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// </summary>
         public Task<UserInfoEntity?> GetUserForUpdate(long userId)
         {
-            return _db.Queryable<UserInfoEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
-                .Where(user => user.UserId == userId).FirstAsync();
+            return _db.Queryable<UserInfoEntity>()
+                      .With("WITH(UPDLOCK, HOLDLOCK)")
+                      .Where(user => user.UserId == userId)
+                      .FirstAsync();
         }
 
         /// <summary>
@@ -245,9 +247,11 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             long userId = long.Parse(original.Old_UserId);
             long departmentId = long.Parse(original.Old_PartTimeDeptId);
             long positionId = long.Parse(original.Old_PartTimePositionId);
-            return _db.Queryable<UserPartTimeEntity>().With("WITH(UPDLOCK, HOLDLOCK)")
-                .Where(item => item.UserId == userId && item.PartTimeDeptId == departmentId &&
-                    item.PartTimePositionId == positionId).AnyAsync();
+            return _db.Queryable<UserPartTimeEntity>()
+                      .With("WITH(UPDLOCK, HOLDLOCK)")
+                      .Where(item => item.UserId == userId && item.PartTimeDeptId == departmentId &&
+                          item.PartTimePositionId == positionId)
+                      .AnyAsync();
         }
 
         /// <summary>

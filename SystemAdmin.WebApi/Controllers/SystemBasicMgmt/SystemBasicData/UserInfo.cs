@@ -16,12 +16,14 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
     public class UserInfo : ControllerBase
     {
         private readonly UserInfoService _userInfoService;
+        private readonly WorkHandoverService _workHandoverService;
         private readonly LocalizationService _localization;
         private readonly string _thisExcel = "SystemBasicMgmt.SystemBasicData.UserExcel_";
-        public UserInfo(UserInfoService userInfoService, LocalizationService localization)
+        public UserInfo(UserInfoService userInfoService, WorkHandoverService workHandoverService, LocalizationService localization)
         {
             _localization = localization;
             _userInfoService = userInfoService;
+            _workHandoverService = workHandoverService;
         }
 
 
@@ -106,22 +108,31 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         }
 
         /// <summary>
-        /// 查询离职人员的有效代理和兼任关系总数
+        /// 查询工作交接关系
         /// </summary>
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
-        [EndpointSummary("[用户信息] 查询离职用户待交接总数")]
-        public Task<Result<int>> GetReviewHandoverCount([FromForm] string userId)
-            => _userInfoService.GetReviewHandoverCount(userId);
+        [EndpointSummary("[用户信息] 查询工作交接关系")]
+        public Task<Result<List<WorkHandoverItemDto>>> GetWorkHandoverRelations([FromForm] string userId)
+            => _workHandoverService.GetRelations(userId);
 
         /// <summary>
-        /// 分页查询离职交接人员
+        /// 分页查询工作交接人员
         /// </summary>
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
-        [EndpointSummary("[用户信息] 查询离职交接接手人")]
-        public Task<ResultPaged<UserInfoPageDto>> GetReviewHandoverUserPage([FromBody] GetReviewHandoverUserPage getPage)
-            => _userInfoService.GetReviewHandoverUserPage(getPage);
+        [EndpointSummary("[用户信息] 查询工作交接人员")]
+        public Task<ResultPaged<UserInfoPageDto>> GetWorkHandoverUserPage([FromBody] GetWorkHandoverUserPage query)
+            => _workHandoverService.GetUserPage(query);
+
+        /// <summary>
+        /// 执行工作交接
+        /// </summary>
+        [HttpPost]
+        [Tags("系统基础管理-基本信息模块")]
+        [EndpointSummary("[用户信息] 执行工作交接")]
+        public Task<Result<int>> ExecuteWorkHandover([FromBody] WorkHandoverUpsert upsert)
+            => _workHandoverService.Execute(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]

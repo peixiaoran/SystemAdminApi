@@ -11,11 +11,6 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
         /// 原审批人员Id
         /// </summary>
         public string SourceUserId { get; set; } = string.Empty;
-
-        /// <summary>
-        /// 交接类型（Assigned 指定人员）
-        /// </summary>
-        public string Kind { get; set; } = string.Empty;
     }
 
     /// <summary>

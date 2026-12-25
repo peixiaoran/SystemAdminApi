@@ -352,40 +352,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         }
 
         /// <summary>
-        /// 分页查询离职交接人员
-        /// </summary>
-        public async Task<ResultPaged<UserInfoPageDto>> GetReviewHandoverUserPage(GetReviewHandoverUserPage getPage, long excludeUserId)
-        {
-            RefAsync<int> total = 0;
-            var page = await ReviewHandoverUserQuery(getPage, excludeUserId).ToPageListAsync(getPage.PageIndex, getPage.PageSize, total);
-            return ResultPaged<UserInfoPageDto>.Ok(page, total, "");
-        }
-
-        /// <summary>
-        /// 构建离职交接人员查询
-        /// </summary>
-        internal ISugarQueryable<UserInfoPageDto> ReviewHandoverUserQuery(GetReviewHandoverUserPage getPage, long excludeUserId)
-        {
-            var now = DateTime.Now;
-            var query = _db.Queryable<UserInfoEntity>()
-                .LeftJoin<DepartmentInfoEntity>((user, dept) => user.DepartmentId == dept.DepartmentId)
-                .LeftJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
-                .Where(user => user.UserId != excludeUserId && user.IsEmployed == 1 && user.IsFreeze == 0)
-                .WhereIF(getPage.HandoverAgent, user => !SqlFunc.Subqueryable<UserAgentEntity>()
-                    .Where(agent => agent.SubstituteUserId == user.UserId && agent.AgentUserId != excludeUserId &&
-                        agent.StartTime <= now && now < agent.EndTime).Any())
-                .WhereIF(!string.IsNullOrWhiteSpace(getPage.UserNo), user => user.UserNo.Contains(getPage.UserNo))
-                .WhereIF(!string.IsNullOrWhiteSpace(getPage.UserName), user => user.UserNameCn.Contains(getPage.UserName) || user.UserNameEn.Contains(getPage.UserName))
-                .OrderBy(user => user.UserNo).OrderBy(user => user.UserId);
-            return query.Select((user, dept, position) => new UserInfoPageDto
-            {
-                UserId = user.UserId, UserNo = user.UserNo, UserNameCn = user.UserNameCn, UserNameEn = user.UserNameEn,
-                DepartmentName = _lang.Locale == "zh-CN" ? dept.DepartmentNameCn : dept.DepartmentNameEn,
-                PositionName = _lang.Locale == "zh-CN" ? position.PositionNameCn : position.PositionNameEn
-            });
-        }
-
-        /// <summary>
         /// 查询用户密码
         /// </summary>
         /// <param name="userId"></param>

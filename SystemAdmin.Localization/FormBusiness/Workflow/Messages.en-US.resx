@@ -202,4 +202,88 @@
   <data name="ReviewTaskHandoverBusy" xml:space="preserve">
     <value>Approval tasks are being handed over, please retry later</value>
   </data>
+  <data name="EmailHandoverTitle" xml:space="preserve">
+    <value>Approval Handover Notification</value>
+  </data>
+  <data name="EmailHandoverBadgeSource" xml:space="preserve">
+    <value>Handed Over</value>
+  </data>
+  <data name="EmailHandoverBadgeTarget" xml:space="preserve">
+    <value>For Your Action</value>
+  </data>
+  <data name="EmailHandoverIntroSource" xml:space="preserve">
+    <value>The following approval items have been handed over to {0}. Details are as follows:</value>
+  </data>
+  <data name="EmailHandoverIntroTarget" xml:space="preserve">
+    <value>{0} has handed over the following approval items to you. Please handle them promptly. Details are as follows:</value>
+  </data>
+  <data name="EmailHandoverSummaryTitle" xml:space="preserve">
+    <value>Handover Details</value>
+  </data>
+  <data name="EmailHandoverLabelKind" xml:space="preserve">
+    <value>Handover Type</value>
+  </data>
+  <data name="EmailHandoverKindPending" xml:space="preserve">
+    <value>Pending Review</value>
+  </data>
+  <data name="EmailHandoverLabelSource" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="EmailHandoverLabelTarget" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="EmailHandoverLabelOperator" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="EmailHandoverLabelTime" xml:space="preserve">
+    <value>Handover Time</value>
+  </data>
+  <data name="EmailHandoverLabelCount" xml:space="preserve">
+    <value>Affected Items</value>
+  </data>
+  <data name="EmailHandoverFormsTitle" xml:space="preserve">
+    <value>Handed-over Forms</value>
+  </data>
+  <data name="EmailHandoverLabelFormNo" xml:space="preserve">
+    <value>Form No</value>
+  </data>
+  <data name="EmailHandoverLabelFormType" xml:space="preserve">
+    <value>Form Type</value>
+  </data>
+  <data name="EmailHandoverLabelApplicant" xml:space="preserve">
+    <value>Applicant</value>
+  </data>
+  <data name="EmailHandoverLabelStep" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="EmailHandoverAgentTitle" xml:space="preserve">
+    <value>Proxy Relations</value>
+  </data>
+  <data name="EmailHandoverPartTimeTitle" xml:space="preserve">
+    <value>Part-time Relations</value>
+  </data>
+  <data name="EmailHandoverLabelRelation" xml:space="preserve">
+    <value>Relation</value>
+  </data>
+  <data name="EmailHandoverLabelUser" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="EmailHandoverLabelPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="EmailHandoverLabelDepartment" xml:space="preserve">
+    <value>Department</value>
+  </data>
+  <data name="EmailHandoverLabelPosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="EmailHandoverAgentPassive" xml:space="preserve">
+    <value>Represented by {0}</value>
+  </data>
+  <data name="EmailHandoverAgentProactive" xml:space="preserve">
+    <value>Acting for {0}</value>
+  </data>
+  <data name="EmailHandoverEmpty" xml:space="preserve">
+    <value>None</value>
+  </data>
 </root>

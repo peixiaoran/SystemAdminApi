@@ -1,4 +1,4 @@
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
@@ -80,19 +80,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         public async Task<Result<bool>> LeaveRequestApply(long formId)
         {
-            var leave = await _db.Queryable<LeaveRequestEntity>()
-                                 .With(SqlWith.NoLock)
-                                 .Where(item => item.FormId == formId)
-                                 .FirstAsync();
-
             var applicantUserId = await _db.Queryable<FormInstanceEntity>()
                                            .With(SqlWith.NoLock)
                                            .Where(instance => instance.FormId == formId)
                                            .Select(instance => instance.ApplicantUserId)
                                            .FirstAsync();
 
-            // 申请人、代理人一并加锁
-            if (!await LeaveLock.LockUsersAsync(_db, applicantUserId, leave?.AgentUserId))
+            if (!await LeaveLock.LockUsersAsync(_db, applicantUserId))
             {
                 return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
             }
@@ -115,8 +109,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var formInstance = await _db.Queryable<FormInstanceEntity>()
                                         .FirstAsync(instance => instance.FormId == formId);
 
-            // 与送审及代理配置串行。
-            if (!await LeaveLock.LockUsersAsync(_db, formInstance.ApplicantUserId, leaveRequest.AgentUserId))
+            // 与送审串行
+            if (!await LeaveLock.LockUsersAsync(_db, formInstance.ApplicantUserId))
             {
                 return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
             }
@@ -319,18 +313,18 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     CreatedDate = DateTime.Now
                 },
                 () => _db.Updateable<PersonInChargeResultEntity>()
-                        .SetColumns(result => new PersonInChargeResultEntity
-                        {
-                            ApplicantUserId = formInstance.ApplicantUserId,
-                            EstimatedDays = null,
-                            ProcessStartTime = null,
-                            ProcessEndTime = null,
-                            HandlerId = null,
-                            Rating = null,
-                            ModifiedBy = _loginuser.UserId,
-                            ModifiedDate = DateTime.Now
-                        }).Where(result => result.FormId == formId)
-                        .ExecuteCommandAsync());
+                         .SetColumns(result => new PersonInChargeResultEntity
+                         {
+                             ApplicantUserId = formInstance.ApplicantUserId,
+                             EstimatedDays = null,
+                             ProcessStartTime = null,
+                             ProcessEndTime = null,
+                             HandlerId = null,
+                             Rating = null,
+                             ModifiedBy = _loginuser.UserId,
+                             ModifiedDate = DateTime.Now
+                         }).Where(result => result.FormId == formId)
+                         .ExecuteCommandAsync());
 
             return Result<bool>.Ok(affected >= 1);
         }
@@ -355,17 +349,17 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     CreatedDate = DateTime.Now
                 },
                 () => _db.Updateable<PersonInChargeResultEntity>()
-                        .SetColumns(result => new PersonInChargeResultEntity
-                        {
-                            EstimatedDays = estimatedDays,
-                            ProcessStartTime = null,
-                            ProcessEndTime = null,
-                            HandlerId = null,
-                            Rating = null,
-                            ModifiedBy = _loginuser.UserId,
-                            ModifiedDate = DateTime.Now
-                        }).Where(result => result.FormId == formId)
-                        .ExecuteCommandAsync());
+                         .SetColumns(result => new PersonInChargeResultEntity
+                         {
+                             EstimatedDays = estimatedDays,
+                             ProcessStartTime = null,
+                             ProcessEndTime = null,
+                             HandlerId = null,
+                             Rating = null,
+                             ModifiedBy = _loginuser.UserId,
+                             ModifiedDate = DateTime.Now
+                         }).Where(result => result.FormId == formId)
+                         .ExecuteCommandAsync());
 
             return Result<bool>.Ok(affected >= 1);
         }
@@ -387,16 +381,16 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     CreatedDate = now
                 },
                 () => _db.Updateable<PersonInChargeResultEntity>()
-                        .SetColumns(result => new PersonInChargeResultEntity
-                        {
-                            ProcessStartTime = now,
-                            ProcessEndTime = null,
-                            HandlerId = null,
-                            Rating = null,
-                            ModifiedBy = _loginuser.UserId,
-                            ModifiedDate = now
-                        }).Where(result => result.FormId == formId)
-                        .ExecuteCommandAsync());
+                         .SetColumns(result => new PersonInChargeResultEntity
+                         {
+                             ProcessStartTime = now,
+                             ProcessEndTime = null,
+                             HandlerId = null,
+                             Rating = null,
+                             ModifiedBy = _loginuser.UserId,
+                             ModifiedDate = now
+                         }).Where(result => result.FormId == formId)
+                         .ExecuteCommandAsync());
 
             return Result<bool>.Ok(affected >= 1);
         }
@@ -436,15 +430,15 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     CreatedDate = now
                 },
                 () => _db.Updateable<PersonInChargeResultEntity>()
-                        .SetColumns(result => new PersonInChargeResultEntity
-                        {
-                            ProcessEndTime = now,
-                            HandlerId = _loginuser.UserId,
-                            Rating = null,
-                            ModifiedBy = _loginuser.UserId,
-                            ModifiedDate = now
-                        }).Where(result => result.FormId == formId)
-                        .ExecuteCommandAsync());
+                         .SetColumns(result => new PersonInChargeResultEntity
+                         {
+                             ProcessEndTime = now,
+                             HandlerId = _loginuser.UserId,
+                             Rating = null,
+                             ModifiedBy = _loginuser.UserId,
+                             ModifiedDate = now
+                         }).Where(result => result.FormId == formId)
+                         .ExecuteCommandAsync());
 
             return Result<bool>.Ok(affected >= 1);
         }
@@ -469,13 +463,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     CreatedDate = DateTime.Now
                 },
                 () => _db.Updateable<PersonInChargeResultEntity>()
-                        .SetColumns(result => new PersonInChargeResultEntity
-                        {
-                            Rating = rating,
-                            ModifiedBy = _loginuser.UserId,
-                            ModifiedDate = DateTime.Now
-                        }).Where(result => result.FormId == formId)
-                        .ExecuteCommandAsync());
+                         .SetColumns(result => new PersonInChargeResultEntity
+                         {
+                             Rating = rating,
+                             ModifiedBy = _loginuser.UserId,
+                             ModifiedDate = DateTime.Now
+                         }).Where(result => result.FormId == formId)
+                         .ExecuteCommandAsync());
 
             return Result<bool>.Ok(affected >= 1);
         }

@@ -122,6 +122,15 @@ namespace SystemAdmin.Localization.SystemBasicMgmt.UserSettings {
                 return ResourceManager.GetString("UserAgentSameUser", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 代理开始时间必须早于结束时间 的本地化字符串。
+        /// </summary>
+        internal static string UserAgentTimeInvalid {
+            get {
+                return ResourceManager.GetString("UserAgentTimeInvalid", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   查找类似 用户兼任删除失败 的本地化字符串。

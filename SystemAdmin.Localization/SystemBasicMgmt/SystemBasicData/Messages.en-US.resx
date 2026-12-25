@@ -333,4 +333,25 @@
   <data name="UserInfoReviewRelationConflict" xml:space="preserve">
     <value>The inherited proxy period conflicts with an existing leave or proxy arrangement. Adjust it and retry</value>
   </data>
+  <data name="UserInfoWorkHandoverSuccess" xml:space="preserve">
+    <value>Work handover completed successfully</value>
+  </data>
+  <data name="UserInfoWorkHandoverFailed" xml:space="preserve">
+    <value>Work handover failed</value>
+  </data>
+  <data name="UserInfoWorkHandoverUserInvalid" xml:space="preserve">
+    <value>Please select valid source and recipient users</value>
+  </data>
+  <data name="UserInfoWorkHandoverUserUnavailable" xml:space="preserve">
+    <value>The recipient must be employed, unfrozen and different from the source user</value>
+  </data>
+  <data name="UserInfoWorkHandoverNothingSelected" xml:space="preserve">
+    <value>Please select the agent or part-time relationships to hand over</value>
+  </data>
+  <data name="UserInfoWorkHandoverRelationChanged" xml:space="preserve">
+    <value>Some agent or part-time relationships have changed. Refresh and try again</value>
+  </data>
+  <data name="UserInfoWorkHandoverConflict" xml:space="preserve">
+    <value>The handover conflicts with existing agent arrangements. Adjust or deselect the conflicting items and try again</value>
+  </data>
 </root>

@@ -208,4 +208,6 @@
   <data name="HandoverUnavailable" xml:space="preserve"><value>The source user does not exist, or the replacement has left or is frozen. Please select again</value></data>
   <data name="HandoverChanged" xml:space="preserve"><value>The affected scope has changed. Refresh the preview and confirm again</value></data>
   <data name="HandoverSuccess" xml:space="preserve"><value>Handover completed</value></data>
+  <data name="HandoverInvalidRecord" xml:space="preserve"><value>Please select a valid handover record</value></data>
+  <data name="HandoverSelectItems" xml:space="preserve"><value>Please select at least one item to hand over</value></data>
 </root>

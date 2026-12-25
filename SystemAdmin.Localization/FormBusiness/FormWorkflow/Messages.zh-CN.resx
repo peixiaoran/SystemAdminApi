@@ -208,4 +208,6 @@
   <data name="HandoverUnavailable" xml:space="preserve"><value>原人员不存在，或接手人已离职、被冻结，请重新选择</value></data>
   <data name="HandoverChanged" xml:space="preserve"><value>影响范围已发生变化，请重新查询后确认交接</value></data>
   <data name="HandoverSuccess" xml:space="preserve"><value>交接成功</value></data>
+  <data name="HandoverInvalidRecord" xml:space="preserve"><value>请选择有效的交接记录</value></data>
+  <data name="HandoverSelectItems" xml:space="preserve"><value>请选择要交接的项目</value></data>
 </root>

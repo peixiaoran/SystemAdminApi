@@ -133,8 +133,8 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         public async Task<bool> AreUsersAvailable(long applicantId, long agentId)
         {
             return await _db.Queryable<UserInfoEntity>()
-                .Where(user => (user.UserId == applicantId || user.UserId == agentId) &&
-                    user.IsEmployed == 1 && user.IsFreeze == 0).CountAsync() == 2;
+                            .Where(user => (user.UserId == applicantId || user.UserId == agentId) &&
+                                user.IsEmployed == 1 && user.IsFreeze == 0).CountAsync() == 2;
         }
 
         /// <summary>
@@ -181,6 +181,30 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                                                          && leave.LeaveType != null)
                                 .Select((leave, instance) => leave)
                                 .ToListAsync();
+            return list;
+        }
+
+        /// <summary>
+        /// 查询与指定时间段重叠、且涉及指定用户（申请人或代理人任一角色）的审批中、已驳回请假单
+        /// userIds 传 null 表示不限用户
+        /// </summary>
+        public async Task<List<LeaveTimeConflictDto>> GetOverlappingPendingLeaves(List<long?>? userIds, long? excludeFormId, DateTime startTime, DateTime endTime)
+        {
+            var list = await _db.Queryable<LeaveRequestEntity>()
+                                .With(SqlWith.NoLock)
+                                .InnerJoin<FormInstanceEntity>((leave, instance) => leave.FormId == instance.FormId)
+                                .Where((leave, instance) => (instance.FormStatus == FormStatus.UnderReview.ToEnumString() || instance.FormStatus == FormStatus.Rejected.ToEnumString())
+                                                         && leave.StartDateTime < endTime
+                                                         && startTime < leave.EndDateTime)
+                                .WhereIF(userIds != null, (leave, instance) => userIds!.Contains(instance.ApplicantUserId) || userIds!.Contains(leave.AgentUserId))
+                                .WhereIF(excludeFormId.HasValue, (leave, instance) => instance.FormId != excludeFormId)
+                                .Select((leave, instance) => new LeaveTimeConflictDto
+                                {
+                                    ApplicantUserId = instance.ApplicantUserId,
+                                    AgentUserId = leave.AgentUserId,
+                                    StartTime = leave.StartDateTime!.Value,
+                                    EndTime = leave.EndDateTime!.Value
+                                }).ToListAsync();
             return list;
         }
 

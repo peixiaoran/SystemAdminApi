@@ -466,7 +466,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 request.SkipWhenEmpty = true;
 
-                // 解析器点名人员：每人取身份优先级最高一笔，单审再取其中一人；不降级、不校验审批权限
+                // 解析器点名人员：每人取最高优先级身份，单审取一人；不降级、不校验权限
                 if (custom.UserIds.Count > 0)
                 {
                     request.PickOneAcrossUsers = request.IsReview;
@@ -743,6 +743,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 AgentUserName = user.AgentUserName,
                 AppointmentType = user.AppointmentType,
                 AppointmentTypeName = user.AppointmentTypeName,
+                BaseAppointmentType = user.BaseAppointmentType,
+                BaseAppointmentTypeName = user.BaseAppointmentTypeName,
                 Result = user.Result,
             }));
         }
@@ -858,7 +860,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                         WHERE dic.DicType = 'AppointmentType'
                           AND dic.DicCode = @Actual
                     )
-                END AS AppointmentTypeName
+                END AS AppointmentTypeName,
+                @Actual AS BaseAppointmentType,
+                (
+                    SELECT {dicNameCol}
+                    FROM Basic.DictionaryInfo dic
+                    WHERE dic.DicType = 'AppointmentType'
+                      AND dic.DicCode = @Actual
+                ) AS BaseAppointmentTypeName
             FROM
                 Basic.UserInfo [user]
             LEFT JOIN Basic.UserAgent agent
@@ -958,19 +967,19 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             FlowContext context, List<StepReview> steps, List<FormReviewRecordEntity> records, DateTime? roundStart)
         {
             var handovers = await _db.Queryable<FormReviewHandoverEntity>()
-                .Where(log => log.FormId == form.FormId)
-                .ToListAsync();
+                                     .Where(log => log.FormId == form.FormId)
+                                     .ToListAsync();
             var pendingTasks = await _db.Queryable<PendingReviewEntity>()
-                .Where(task => task.FormId == form.FormId)
-                .ToListAsync();
+                                        .Where(task => task.FormId == form.FormId)
+                                        .ToListAsync();
 
             // 获取待审批人的有效代理。
             var pendingUserIds = pendingTasks.Select(task => task.ReviewUserId).Distinct().ToList();
             var now = DateTime.Now;
             var agents = await _db.Queryable<UserAgentEntity>()
-                .Where(agent => pendingUserIds.Contains(agent.SubstituteUserId) &&
-                    agent.StartTime <= now && agent.EndTime > now)
-                .ToListAsync();
+                                  .Where(agent => pendingUserIds.Contains(agent.SubstituteUserId) &&
+                                      agent.StartTime <= now && agent.EndTime > now)
+                                  .ToListAsync();
 
             var userIds = pendingUserIds
                 .Concat(records.Select(record => record.OriginalUserId))
@@ -979,13 +988,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 .Distinct()
                 .ToList();
             var users = await _db.Queryable<UserInfoEntity>()
-                .Where(user => userIds.Contains(user.UserId))
-                .ToListAsync();
+                                 .Where(user => userIds.Contains(user.UserId))
+                                 .ToListAsync();
             var userMap = users.ToDictionary(user => user.UserId);
 
             var dictionaries = await _db.Queryable<DictionaryInfoEntity>()
-                .Where(dic => dic.DicType == "AppointmentType")
-                .ToListAsync();
+                                        .Where(dic => dic.DicType == "AppointmentType")
+                                        .ToListAsync();
             bool isChinese = _lang.Locale == "zh-CN";
             var appointmentNames = dictionaries
                 .GroupBy(dic => dic.DicCode)

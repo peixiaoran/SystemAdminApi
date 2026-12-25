@@ -671,32 +671,25 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 查询步骤栏位权限列表
         /// </summary>
-        /// <param name="type">Verification=全部固定可见且禁用；Review=按当前步骤取权限；其余（View，含 PDF 打印）=按已参与步骤综合取最大权限</param>
+        /// <param name="type">Verification=全部可见且禁用；Review=按当前步骤；其余（含 PDF）=按已参与步骤取最大权限</param>
         public async Task<List<StepFieldPermissionDto>> GetStepFieldPermissionList(long formId, long loginUserId, string type = "View")
         {
-            if (type == "Verification")
-            {
-                var verificationFields = await _db.Queryable<FormInstanceEntity>()
-                                      .InnerJoin<FormTypeFieldEntity>((formInstance, formTypeField) => formInstance.FormTypeId == formTypeField.FormTypeId)
-                                      .Where((formInstance, formTypeField) => formInstance.FormId == formId)
-                                      .OrderBy((formInstance, formTypeField) => formTypeField.SortOrder)
-                                      .Select((formInstance, formTypeField) => formTypeField)
-                                      .ToListAsync();
-
-                return verificationFields.Select(field => new StepFieldPermissionDto
-                {
-                    FieldKey = field.FieldKey,
-                    IsVisible = 1,
-                    IsDisabled = 1
-                }).ToList();
-            }
-
             var fields = await _db.Queryable<FormInstanceEntity>()
                                   .InnerJoin<FormTypeFieldEntity>((formInstance, formTypeField) => formInstance.FormTypeId == formTypeField.FormTypeId)
                                   .Where((formInstance, formTypeField) => formInstance.FormId == formId)
                                   .OrderBy((formInstance, formTypeField) => formTypeField.SortOrder)
                                   .Select((formInstance, formTypeField) => formTypeField)
                                   .ToListAsync();
+
+            if (type == "Verification")
+            {
+                return fields.Select(field => new StepFieldPermissionDto
+                {
+                    FieldKey = field.FieldKey,
+                    IsVisible = 1,
+                    IsDisabled = 1
+                }).ToList();
+            }
 
             var isReview = type == "Review";
 
@@ -708,7 +701,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                        .Where(permission => stepIds.Contains(permission.StepId))
                                        .ToListAsync();
 
-            // IsVisible 取 Max（有一个步骤可见即可见），IsDisabled：Review 取 Min（权限最大化），View 维持 Max
+            // 可见取最大值；可编辑：Review 取最小值，其余取最大值
             var mergedPermissionByFieldId = permissions
                                             .GroupBy(permission => permission.FieldId)
                                             .ToDictionary(
@@ -721,7 +714,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                                         : group.Max(permission => permission.IsDisabled)
                                                 });
 
-            // 无权限配置的栏位默认 0/0（不显示、不可编辑）
+            // 未配置权限的栏位默认隐藏、只读
             return fields.Select(field =>
             {
                 mergedPermissionByFieldId.TryGetValue(field.FieldId, out var permission);

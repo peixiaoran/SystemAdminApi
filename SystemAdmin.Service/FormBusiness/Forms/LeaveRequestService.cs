@@ -182,7 +182,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 {
                     long applicantId = await _leaveRequest.GetApplicantUserId(long.Parse(save.FormId));
                     if (!await _leaveRequest.AreUsersAvailable(applicantId, agentId))
-                        throw new BusinessException(_localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
+                        throw new BusinessException(_localization.ReturnMsg($"{_form}AgentUserUnavailable"));
                 }
                 var entity = new LeaveRequestEntity()
                 {

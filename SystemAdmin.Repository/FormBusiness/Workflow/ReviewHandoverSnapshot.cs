@@ -85,15 +85,21 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }
             return pendingOwners;
 
-            UserReview Create(long userId, long? agentId, string type) => new()
+            UserReview Create(long userId, long? agentId, string type)
             {
-                ReviewUserId = userId,
-                ReviewUserName = Name(userId),
-                AgentUserId = agentId,
-                AgentUserName = agentId.HasValue ? Name(agentId.Value) : null,
-                AppointmentType = type,
-                AppointmentTypeName = appointmentNames.GetValueOrDefault(type, type)
-            };
+                string baseType = type.ToActualAppointment();
+                return new UserReview
+                {
+                    ReviewUserId = userId,
+                    ReviewUserName = Name(userId),
+                    AgentUserId = agentId,
+                    AgentUserName = agentId.HasValue ? Name(agentId.Value) : null,
+                    AppointmentType = type,
+                    AppointmentTypeName = appointmentNames.GetValueOrDefault(type, type),
+                    BaseAppointmentType = baseType,
+                    BaseAppointmentTypeName = appointmentNames.GetValueOrDefault(baseType, baseType)
+                };
+            }
             string Name(long userId) => users.TryGetValue(userId, out var user)
                 ? (chinese ? user.UserNameCn : user.UserNameEn) : userId.ToString();
         }

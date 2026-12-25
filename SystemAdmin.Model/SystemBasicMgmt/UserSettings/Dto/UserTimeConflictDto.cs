@@ -1,17 +1,17 @@
 namespace SystemAdmin.Model.SystemBasicMgmt.UserSettings.Dto
 {
     /// <summary>
-    /// 时间冲突Dto（请假单为申请人+代理人，代理关系为被代理人+代理人）
+    /// 时间冲突Dto（被代理人+代理人）
     /// </summary>
     public class UserTimeConflictDto
     {
         /// <summary>
-        /// 被代理用户Id（请假单为申请人）
+        /// 被代理用户Id
         /// </summary>
         public long SubstituteUserId { get; set; }
 
         /// <summary>
-        /// 代理用户Id（请假单可能尚未选择代理人）
+        /// 代理用户Id
         /// </summary>
         public long? AgentUserId { get; set; }
 

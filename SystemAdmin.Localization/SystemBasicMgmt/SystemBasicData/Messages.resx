@@ -355,4 +355,25 @@
   <data name="UserInfoReviewRelationConflict" xml:space="preserve">
     <value>接手后的代理时间与现有请假或代理安排冲突，请调整后重试</value>
   </data>
+  <data name="UserInfoWorkHandoverSuccess" xml:space="preserve">
+    <value>工作交接成功</value>
+  </data>
+  <data name="UserInfoWorkHandoverFailed" xml:space="preserve">
+    <value>工作交接失败</value>
+  </data>
+  <data name="UserInfoWorkHandoverUserInvalid" xml:space="preserve">
+    <value>请选择有效的交接双方人员</value>
+  </data>
+  <data name="UserInfoWorkHandoverUserUnavailable" xml:space="preserve">
+    <value>交接人员必须在职、未冻结且不能是本人</value>
+  </data>
+  <data name="UserInfoWorkHandoverNothingSelected" xml:space="preserve">
+    <value>请选择需要交接的代理或兼任关系</value>
+  </data>
+  <data name="UserInfoWorkHandoverRelationChanged" xml:space="preserve">
+    <value>部分代理或兼任关系已变更，请刷新后重试</value>
+  </data>
+  <data name="UserInfoWorkHandoverConflict" xml:space="preserve">
+    <value>交接后存在时间冲突的代理关系，请调整或取消相关项后重试</value>
+  </data>
 </root>

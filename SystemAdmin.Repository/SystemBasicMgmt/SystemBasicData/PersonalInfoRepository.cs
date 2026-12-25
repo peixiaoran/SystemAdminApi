@@ -118,32 +118,32 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                             .InnerJoin<PositionInfoEntity>((user, userrole, role, dept, deptlevel, position) => user.PositionId == position.PositionId).InnerJoin<UserLaborEntity>((user, userrole, role, dept, deptlevel, position, labor) => user.LaborId == labor.LaborId)
                             .InnerJoin<NationalityInfoEntity>((user, userrole, role, dept, deptlevel, position, labor, nation) => user.NationalityId == nation.NationalityId)
                             .Where((user, userrole, role, dept, deptlevel, position, labor, nation) => user.UserId == loginUserId)
-                             .Select((user, userrole, role, dept, deptlevel, position, labor, nation) => new PersonalInfoDto
-                             {
-                                 UserId = user.UserId,
-                                 UserNo = user.UserNo,
-                                 UserNameCn = user.UserNameCn,
-                                 UserNameEn = user.UserNameEn,
-                                 Email = user.Email,
-                                 PhoneNumber = user.PhoneNumber,
-                                 LoginNo = user.LoginNo,
-                                 DepartmentId = user.DepartmentId,
-                                 DepartmentLevelId = deptlevel.DepartmentLevelId,
-                                 RoleId = role.RoleId,
-                                 PositionId = position.PositionId,
-                                 Gender = user.Gender,
-                                 LaborId = labor.LaborId,
-                                 HireDate = Convert.ToDateTime(user.HireDate).ToString("yyyy-MM-dd"),
-                                 AvatarAddress = user.AvatarAddress,
-                                 IsEmployed = user.IsEmployed,
-                                 IsReview = user.IsReview,
-                                 IsRealtimeNotification = user.IsRealtimeNotification,
-                                 IsScheduledNotification = user.IsScheduledNotification,
-                                 NoticeLanguage = user.NoticeLanguage,
-                                 IsAgent = user.IsAgent,
-                                 IsPartTime = user.IsPartTime,
-                                 IsFreeze = user.IsFreeze,
-                             }).FirstAsync();
+                            .Select((user, userrole, role, dept, deptlevel, position, labor, nation) => new PersonalInfoDto
+                            {
+                                UserId = user.UserId,
+                                UserNo = user.UserNo,
+                                UserNameCn = user.UserNameCn,
+                                UserNameEn = user.UserNameEn,
+                                Email = user.Email,
+                                PhoneNumber = user.PhoneNumber,
+                                LoginNo = user.LoginNo,
+                                DepartmentId = user.DepartmentId,
+                                DepartmentLevelId = deptlevel.DepartmentLevelId,
+                                RoleId = role.RoleId,
+                                PositionId = position.PositionId,
+                                Gender = user.Gender,
+                                LaborId = labor.LaborId,
+                                HireDate = Convert.ToDateTime(user.HireDate).ToString("yyyy-MM-dd"),
+                                AvatarAddress = user.AvatarAddress,
+                                IsEmployed = user.IsEmployed,
+                                IsReview = user.IsReview,
+                                IsRealtimeNotification = user.IsRealtimeNotification,
+                                IsScheduledNotification = user.IsScheduledNotification,
+                                NoticeLanguage = user.NoticeLanguage,
+                                IsAgent = user.IsAgent,
+                                IsPartTime = user.IsPartTime,
+                                IsFreeze = user.IsFreeze,
+                            }).FirstAsync();
         }
 
         /// <summary>

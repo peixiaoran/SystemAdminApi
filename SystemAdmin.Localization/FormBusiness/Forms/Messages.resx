@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -163,7 +163,7 @@
     <value>您在 {0} 至 {1} 期间已有请假或代理安排，与本次申请的时间冲突，请重新选择</value>
   </data>
   <data name="AgentUserTimeConflict" xml:space="preserve">
-    <value>代理人「{0}」于 {1} 至 {2} 期间已有请假或被代理安排，请改选其他代理人</value>
+    <value>代理人「{0}」于 {1} 至 {2} 期间已有请假安排，请改选其他代理人</value>
   </data>
   <data name="CancellHoursExceed" xml:space="preserve">
     <value>本次销假 {0} 小时，超过该请假单剩余可销假时数 {1} 小时</value>
@@ -371,5 +371,11 @@
   </data>
   <data name="TokenExpired" xml:space="preserve">
     <value>链接已过期，请重新获取邮件链接</value>
+  </data>
+  <data name="AgentUserSameUser" xml:space="preserve">
+    <value>申请人与代理人不能为同一人</value>
+  </data>
+  <data name="AgentUserUnavailable" xml:space="preserve">
+    <value>申请人与代理人都必须在职且未冻结</value>
   </data>
 </root>

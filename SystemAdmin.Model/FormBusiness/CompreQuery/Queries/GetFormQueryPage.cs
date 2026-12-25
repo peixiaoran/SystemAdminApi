@@ -33,5 +33,10 @@ namespace SystemAdmin.Model.FormBusiness.CompreQuery.Queries
         /// 申请结束日期
         /// </summary>
         public DateOnly? EndDate { get; set; }
+
+        /// <summary>
+        /// 关键字
+        /// </summary>
+        public string Keyword { get; set; } = string.Empty;
     }
 }

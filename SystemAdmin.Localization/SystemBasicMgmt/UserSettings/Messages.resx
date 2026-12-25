@@ -153,11 +153,14 @@
   <data name="UserAgentSameUser" xml:space="preserve">
     <value>被代理用户与代理用户不能为同一人</value>
   </data>
+  <data name="UserAgentTimeInvalid" xml:space="preserve">
+    <value>代理开始时间必须早于结束时间</value>
+  </data>
   <data name="UserAgentSubstituteTimeConflict" xml:space="preserve">
-    <value>被代理用户在 {0} 至 {1} 期间已有请假或代理安排，与本次代理时间冲突，请重新选择代理时间</value>
+    <value>被代理用户在 {0} 至 {1} 期间已有代理安排，与本次代理时间冲突，请重新选择代理时间</value>
   </data>
   <data name="UserAgentAgentTimeConflict" xml:space="preserve">
-    <value>代理用户在 {0} 至 {1} 期间已有请假或被代理安排，请重新选择代理时间</value>
+    <value>代理用户在 {0} 至 {1} 期间已被他人代理，请重新选择代理时间</value>
   </data>
   <data name="UserAgentUserUnavailable" xml:space="preserve">
     <value>被代理人和代理人必须在职且未冻结</value>

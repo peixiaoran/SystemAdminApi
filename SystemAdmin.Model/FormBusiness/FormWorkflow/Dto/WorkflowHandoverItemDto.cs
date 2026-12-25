@@ -39,5 +39,15 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         /// 审批方式（Review 单审、OrReview 或审、AndReview 会审）
         /// </summary>
         public string ReviewMode { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 申请人姓名（指定人员交接时为空）
+        /// </summary>
+        public string ApplyUserName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 申请部门名称（指定人员交接时为空）
+        /// </summary>
+        public string ApplyUserDeptName { get; set; } = string.Empty;
     }
 }

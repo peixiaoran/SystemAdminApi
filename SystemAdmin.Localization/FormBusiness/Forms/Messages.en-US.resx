@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -163,7 +163,7 @@
     <value>You already have a leave request or agent assignment from {0} to {1}, which conflicts with this request. Please choose a different time</value>
   </data>
   <data name="AgentUserTimeConflict" xml:space="preserve">
-    <value>The selected agent "{0}" is on leave or has a proxy from {1} to {2}. Please select another agent</value>
+    <value>The selected agent "{0}" is on leave from {1} to {2}. Please select another agent</value>
   </data>
   <data name="CancellHoursExceed" xml:space="preserve">
     <value>This cancellation of {0} hour(s) exceeds the {1} hour(s) still available to cancel on this leave request</value>
@@ -449,5 +449,11 @@
   </data>
   <data name="TokenExpired" xml:space="preserve">
     <value>The link has expired. Please request a new email link</value>
+  </data>
+  <data name="AgentUserSameUser" xml:space="preserve">
+    <value>The applicant and the agent cannot be the same person</value>
+  </data>
+  <data name="AgentUserUnavailable" xml:space="preserve">
+    <value>Both the applicant and the agent must be employed and unfrozen</value>
   </data>
 </root>

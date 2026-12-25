@@ -91,21 +91,6 @@
         public int IsEmployed { get; set; }
 
         /// <summary>
-        /// 离职时代理和兼任关系的交接人员
-        /// </summary>
-        public string? ReviewReplacementUserId { get; set; }
-
-        /// <summary>
-        /// 是否交接代理关系
-        /// </summary>
-        public bool HandoverAgent { get; set; }
-
-        /// <summary>
-        /// 是否交接兼任关系
-        /// </summary>
-        public bool HandoverPartTime { get; set; }
-
-        /// <summary>
         /// 是否审批
         /// </summary>
         public int IsReview { get; set; }

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SqlSugar;
 using System.Net;
+using System.Text;
 using SystemAdmin.Common.EmailTemplates;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
@@ -15,6 +16,7 @@ using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Queries;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Upsert;
+using SystemAdmin.Model.FormBusiness.FormWorkflow.Dto;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Dto;
 using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Entity;
@@ -533,29 +535,394 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 发送交接后的待审批通知
+        /// 发送审批人员交接通知（交接双方各一封，含交接表单、代理和兼任关系）
         /// </summary>
-        public async Task SendReviewHandoverNotificationsAsync(IEnumerable<(long FormId, long StepId)> tasks, long replacementUserId, bool departure = true)
+        public async Task SendWorkflowHandoverNotificationsAsync(WorkflowHandoverNoticeDto notice)
         {
-            foreach (var task in tasks.Distinct())
+            try
             {
-                try
+                var now = DateTime.Now;
+                var userIds = new[] { notice.SourceUserId, notice.TargetUserId, notice.OperationUserId }.Distinct().ToList();
+                var users = await _db.Queryable<UserInfoEntity>()
+                                     .With(SqlWith.NoLock)
+                                     .Where(user => userIds.Contains(user.UserId))
+                                     .ToListAsync();
+                var userMap = users.ToDictionary(user => user.UserId);
+                userMap.TryGetValue(notice.SourceUserId, out var sourceUser);
+                userMap.TryGetValue(notice.TargetUserId, out var targetUser);
+                userMap.TryGetValue(notice.OperationUserId, out var operationUser);
+
+                var forms = await LoadHandoverNoticeFormsAsync(notice);
+                var (agents, partTimes) = await LoadHandoverNoticeRelationsAsync(notice.SourceUserId, now);
+                string template = EmailTemplateLoader.GetHandoverNotice();
+                var messages = new List<EmailMessage>();
+
+                foreach (long recipientId in new[] { notice.SourceUserId, notice.TargetUserId }.Distinct())
                 {
-                    var messages = await BuildPendingReviewerEmailsAsync(task.FormId, task.StepId, ReviewResult.Approve, onlyOwnerId: departure ? null : replacementUserId,
-                        handover: true, departure: departure, onlyRecipientId: departure ? replacementUserId : null);
+                    if (!userMap.TryGetValue(recipientId, out var recipient) ||
+                        recipient.IsEmployed != 1 || recipient.IsFreeze != 0 ||
+                        recipient.IsRealtimeNotification != 1 || string.IsNullOrWhiteSpace(recipient.Email))
+                    {
+                        continue;
+                    }
+
+                    bool isTarget = recipientId == notice.TargetUserId;
+                    string lang = string.IsNullOrWhiteSpace(recipient.NoticeLanguage) ? "zh-CN" : recipient.NoticeLanguage;
+                    bool chinese = lang == "zh-CN";
+
+                    string rawName = (chinese ? recipient.UserNameCn : recipient.UserNameEn) ?? string.Empty;
+                    string name = WebUtility.HtmlEncode(rawName);
+
+                    string titleKey = recipient.Gender switch
+                    {
+                        1 => $"{WorkflowLocalizationPrefix}.EmailNoticeGreetingTitleMale",
+                        2 => $"{WorkflowLocalizationPrefix}.EmailNoticeGreetingTitleFemale",
+                        _ => $"{WorkflowLocalizationPrefix}.EmailNoticeGreetingTitleDefault",
+                    };
+
+                    string greetingTitle = _localization.ReturnMsg(titleKey, lang);
+                    string greeting = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeGreetingTemplate", lang, name, greetingTitle);
+                    string headerTitle = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailHandoverTitle", lang);
+                    string badgeText = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.{(isTarget ? "EmailHandoverBadgeTarget" : "EmailHandoverBadgeSource")}", lang);
+                    UserInfoEntity? otherUser = isTarget ? sourceUser : targetUser;
+                    string intro = _localization.ReturnMsg(
+                        $"{WorkflowLocalizationPrefix}.{(isTarget ? "EmailHandoverIntroTarget" : "EmailHandoverIntroSource")}",
+                        lang,
+                        DisplayHandoverUser(otherUser, chinese));
+
+                    string body = template
+                                  .Replace("{{Title}}", WebUtility.HtmlEncode(headerTitle))
+                                  .Replace("{{BadgeText}}", WebUtility.HtmlEncode(badgeText))
+                                  .Replace("{{Greeting}}", greeting)
+                                  .Replace("{{Intro}}", WebUtility.HtmlEncode(intro))
+                                  .Replace("{{SummaryTitle}}", EncodeMessage("EmailHandoverSummaryTitle", lang))
+                                  .Replace("{{SummaryRows}}", BuildHandoverSummaryRows(notice, sourceUser, targetUser, operationUser, chinese, lang))
+                                  .Replace("{{FormsTitle}}", EncodeMessage("EmailHandoverFormsTitle", lang))
+                                  .Replace("{{FormsTable}}", BuildHandoverFormsTable(forms, chinese, lang))
+                                  .Replace("{{AgentTitle}}", EncodeMessage("EmailHandoverAgentTitle", lang))
+                                  .Replace("{{AgentTable}}", BuildHandoverAgentTable(agents, chinese, lang))
+                                  .Replace("{{PartTimeTitle}}", EncodeMessage("EmailHandoverPartTimeTitle", lang))
+                                  .Replace("{{PartTimeTable}}", BuildHandoverPartTimeTable(partTimes, chinese, lang))
+                                  .Replace("{{BtnSignIn}}", EncodeMessage("EmailNoticeBtnSignIn", lang))
+                                  .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
+                                  .Replace("{{FooterText}}", EncodeMessage("EmailNoticeFooter", lang));
+
+                    messages.Add(new EmailMessage
+                    {
+                        To = new List<string> { recipient.Email },
+                        Subject = $"{headerTitle} {DisplayHandoverUser(sourceUser, chinese)} → {DisplayHandoverUser(targetUser, chinese)}",
+                        Body = body,
+                    });
+                }
+
+                if (messages.Count > 0)
+                {
                     await _email.EnqueueAsync(messages);
                 }
-                catch (Exception exception)
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "发送审批交接通知失败. SourceUserId={SourceUserId}, TargetUserId={TargetUserId}",
+                    notice.SourceUserId, notice.TargetUserId);
+            }
+        }
+
+        /// <summary>
+        /// 查询交接通知中的表单信息
+        /// </summary>
+        private async Task<List<HandoverNoticeForm>> LoadHandoverNoticeFormsAsync(WorkflowHandoverNoticeDto notice)
+        {
+            var forms = new List<HandoverNoticeForm>();
+            var keys = notice.Tasks.DistinctBy(key => (key.FormId, key.StepId))
+                                .OrderBy(key => key.FormId)
+                                .ThenBy(key => key.StepId)
+                                .ToList();
+            if (keys.Count == 0) return forms;
+
+            var formIds = keys.Select(key => key.FormId).Distinct().ToList();
+            var stepIds = keys.Select(key => key.StepId).Distinct().ToList();
+            var formRows = await _db.Queryable<FormInstanceEntity>()
+                                    .With(SqlWith.NoLock)
+                                    .InnerJoin<FormTypeEntity>((instance, type) => instance.FormTypeId == type.FormTypeId)
+                                    .LeftJoin<UserInfoEntity>((instance, type, applicant) => instance.ApplicantUserId == applicant.UserId)
+                                    .Where((instance, type, applicant) => formIds.Contains(instance.FormId))
+                                    .Select((instance, type, applicant) => new
+                                    {
+                                        instance.FormId,
+                                        instance.FormNo,
+                                        type.FormTypeNameCn,
+                                        type.FormTypeNameEn,
+                                        ApplicantNameCn = applicant.UserNameCn,
+                                        ApplicantNameEn = applicant.UserNameEn
+                                    }).ToListAsync();
+            var stepRows = await _db.Queryable<WorkflowStepEntity>()
+                                    .With(SqlWith.NoLock)
+                                    .Where(step => stepIds.Contains(step.StepId))
+                                    .Select(step => new { step.StepId, step.StepNameCn, step.StepNameEn })
+                                    .ToListAsync();
+            var formMap = formRows.ToDictionary(row => row.FormId);
+            var stepMap = stepRows.ToDictionary(row => row.StepId);
+
+            foreach (var key in keys)
+            {
+                formMap.TryGetValue(key.FormId, out var form);
+                stepMap.TryGetValue(key.StepId, out var step);
+                forms.Add(new HandoverNoticeForm
                 {
-                    _logger.LogError(exception, "发送审批交接通知失败. FormId={FormId}, ReplacementUserId={ReplacementUserId}", task.FormId, replacementUserId);
+                    FormNo = form?.FormNo ?? string.Empty,
+                    FormTypeNameCn = form?.FormTypeNameCn ?? string.Empty,
+                    FormTypeNameEn = form?.FormTypeNameEn ?? string.Empty,
+                    ApplicantNameCn = form?.ApplicantNameCn ?? string.Empty,
+                    ApplicantNameEn = form?.ApplicantNameEn ?? string.Empty,
+                    StepNameCn = step?.StepNameCn ?? string.Empty,
+                    StepNameEn = step?.StepNameEn ?? string.Empty
+                });
+            }
+
+            return forms;
+        }
+
+        /// <summary>
+        /// 查询交出人当前有效的代理和兼任关系
+        /// </summary>
+        private async Task<(List<HandoverNoticeAgent> Agents, List<HandoverNoticePartTime> PartTimes)>
+            LoadHandoverNoticeRelationsAsync(long sourceUserId, DateTime now)
+        {
+            var agentRows = await _db.Queryable<UserAgentEntity>()
+                                     .With(SqlWith.NoLock)
+                                     .Where(agent => (agent.SubstituteUserId == sourceUserId || agent.AgentUserId == sourceUserId) &&
+                                         agent.StartTime < agent.EndTime && agent.EndTime > now)
+                                     .OrderBy(agent => agent.StartTime)
+                                     .ToListAsync();
+            var otherIds = agentRows
+                .Select(agent => agent.SubstituteUserId == sourceUserId ? agent.AgentUserId : agent.SubstituteUserId)
+                .Where(id => id != sourceUserId)
+                .Distinct()
+                .ToList();
+            var otherUsers = otherIds.Count == 0
+                ? new List<UserInfoEntity>()
+                : await _db.Queryable<UserInfoEntity>()
+                           .With(SqlWith.NoLock)
+                           .Where(user => otherIds.Contains(user.UserId))
+                           .ToListAsync();
+            var otherMap = otherUsers.ToDictionary(user => user.UserId);
+
+            var agents = new List<HandoverNoticeAgent>();
+            foreach (var agent in agentRows)
+            {
+                bool passive = agent.SubstituteUserId == sourceUserId;
+                long otherId = passive ? agent.AgentUserId : agent.SubstituteUserId;
+                if (otherId == sourceUserId) continue;
+                otherMap.TryGetValue(otherId, out var other);
+                agents.Add(new HandoverNoticeAgent
+                {
+                    Passive = passive,
+                    UserNo = other?.UserNo ?? string.Empty,
+                    UserNameCn = other?.UserNameCn ?? string.Empty,
+                    UserNameEn = other?.UserNameEn ?? string.Empty,
+                    StartTime = agent.StartTime,
+                    EndTime = agent.EndTime
+                });
+            }
+
+            var partTimes = await _db.Queryable<UserPartTimeEntity>()
+                                     .With(SqlWith.NoLock)
+                                     .InnerJoin<DepartmentInfoEntity>((partTime, dept) => partTime.PartTimeDeptId == dept.DepartmentId)
+                                     .InnerJoin<PositionInfoEntity>((partTime, dept, position) => partTime.PartTimePositionId == position.PositionId)
+                                     .Where((partTime, dept, position) => partTime.UserId == sourceUserId &&
+                                         partTime.StartTime < partTime.EndTime && partTime.EndTime > now)
+                                     .OrderBy((partTime, dept, position) => partTime.StartTime)
+                                     .Select((partTime, dept, position) => new HandoverNoticePartTime
+                                     {
+                                         DepartmentNameCn = dept.DepartmentNameCn,
+                                         DepartmentNameEn = dept.DepartmentNameEn,
+                                         PositionNameCn = position.PositionNameCn,
+                                         PositionNameEn = position.PositionNameEn,
+                                         StartTime = partTime.StartTime,
+                                         EndTime = partTime.EndTime
+                                     }).ToListAsync();
+
+            return (agents, partTimes);
+        }
+
+        /// <summary>
+        /// 用户展示名：工号 姓名
+        /// </summary>
+        private static string DisplayHandoverUser(UserInfoEntity? user, bool chinese)
+        {
+            if (user == null) return string.Empty;
+            string name = (chinese ? user.UserNameCn : user.UserNameEn) ?? string.Empty;
+            return $"{user.UserNo} {name}".Trim();
+        }
+
+        /// <summary>
+        /// 生成交接信息表格行
+        /// </summary>
+        private string BuildHandoverSummaryRows(WorkflowHandoverNoticeDto notice, UserInfoEntity? source, UserInfoEntity? target,
+            UserInfoEntity? operation, bool chinese, string lang)
+        {
+            string kindName = EncodeMessage("EmailHandoverKindPending", lang);
+            string timeText = WebUtility.HtmlEncode(notice.HandoverDate.ToString("yyyy-MM-dd HH:mm"));
+            string sourceText = WebUtility.HtmlEncode(DisplayHandoverUser(source, chinese));
+            string targetText = WebUtility.HtmlEncode(DisplayHandoverUser(target, chinese));
+            string operationText = WebUtility.HtmlEncode(DisplayHandoverUser(operation, chinese));
+
+            string cell(string labelKey, string value) =>
+                $"<td width=\"50%\" style=\"width:50%;padding:9px 14px;vertical-align:top;\"><div style=\"font-size:12px;color:#909399;line-height:1.5;\">{EncodeMessage(labelKey, lang)}</div><div style=\"padding-top:2px;font-size:14px;color:#303133;font-weight:500;line-height:1.5;word-break:break-word;\">{value}</div></td>";
+            const string divider = "<tr><td colspan=\"2\" style=\"height:1px;background-color:#eef2f7;font-size:0;line-height:0;\">&nbsp;</td></tr>";
+
+            return $"<tr>{cell("EmailHandoverLabelKind", kindName)}{cell("EmailHandoverLabelTime", timeText)}</tr>{divider}" +
+                   $"<tr>{cell("EmailHandoverLabelSource", sourceText)}{cell("EmailHandoverLabelTarget", targetText)}</tr>{divider}" +
+                   $"<tr>{cell("EmailHandoverLabelOperator", operationText)}{cell("EmailHandoverLabelCount", notice.AffectedCount.ToString())}</tr>";
+        }
+
+        /// <summary>
+        /// 生成交接表单表格
+        /// </summary>
+        private string BuildHandoverFormsTable(List<HandoverNoticeForm> forms, bool chinese, string lang)
+        {
+            const string tableStyle = "width:100%;border-collapse:collapse;background-color:#ffffff;border:1px solid #eef2f7;";
+            const string thStyle = "padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:#909399;background-color:#f8fafc;border-bottom:1px solid #eef2f7;";
+            const string tdStyle = "padding:8px 10px;font-size:13px;color:#303133;border-bottom:1px solid #eef2f7;word-break:break-word;";
+
+            var sb = new StringBuilder();
+            sb.Append($"<table role=\"presentation\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"{tableStyle}\"><tr>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelFormNo", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelFormType", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelApplicant", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelStep", lang)}</th>");
+            sb.Append("</tr>");
+
+            if (forms.Count == 0)
+            {
+                sb.Append($"<tr><td colspan=\"4\" style=\"{tdStyle}color:#909399;\">{EncodeMessage("EmailHandoverEmpty", lang)}</td></tr>");
+            }
+            else
+            {
+                foreach (var form in forms)
+                {
+                    sb.Append("<tr>");
+                    sb.Append($"<td style=\"{tdStyle}\">{WebUtility.HtmlEncode(form.FormNo)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{WebUtility.HtmlEncode(chinese ? form.FormTypeNameCn : form.FormTypeNameEn)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{WebUtility.HtmlEncode(chinese ? form.ApplicantNameCn : form.ApplicantNameEn)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{WebUtility.HtmlEncode(chinese ? form.StepNameCn : form.StepNameEn)}</td>");
+                    sb.Append("</tr>");
                 }
             }
+            sb.Append("</table>");
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// 生成代理关系表格
+        /// </summary>
+        private string BuildHandoverAgentTable(List<HandoverNoticeAgent> agents, bool chinese, string lang)
+        {
+            const string tableStyle = "width:100%;border-collapse:collapse;background-color:#ffffff;border:1px solid #eef2f7;";
+            const string thStyle = "padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:#909399;background-color:#f8fafc;border-bottom:1px solid #eef2f7;";
+            const string tdStyle = "padding:8px 10px;font-size:13px;color:#303133;border-bottom:1px solid #eef2f7;word-break:break-word;";
+
+            var sb = new StringBuilder();
+            sb.Append($"<table role=\"presentation\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"{tableStyle}\"><tr>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelRelation", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelUser", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelPeriod", lang)}</th>");
+            sb.Append("</tr>");
+
+            if (agents.Count == 0)
+            {
+                sb.Append($"<tr><td colspan=\"3\" style=\"{tdStyle}color:#909399;\">{EncodeMessage("EmailHandoverEmpty", lang)}</td></tr>");
+            }
+            else
+            {
+                foreach (var agent in agents)
+                {
+                    string otherName = chinese ? agent.UserNameCn : agent.UserNameEn;
+                    string other = $"{agent.UserNo} {otherName}".Trim();
+                    string relationKey = agent.Passive ? "EmailHandoverAgentPassive" : "EmailHandoverAgentProactive";
+                    string relation = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.{relationKey}", lang, other);
+                    sb.Append($"<tr><td style=\"{tdStyle}\">{WebUtility.HtmlEncode(relation)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{WebUtility.HtmlEncode(other)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{FormatHandoverPeriod(agent.StartTime, agent.EndTime)}</td></tr>");
+                }
+            }
+            sb.Append("</table>");
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// 生成兼任关系表格
+        /// </summary>
+        private string BuildHandoverPartTimeTable(List<HandoverNoticePartTime> partTimes, bool chinese, string lang)
+        {
+            const string tableStyle = "width:100%;border-collapse:collapse;background-color:#ffffff;border:1px solid #eef2f7;";
+            const string thStyle = "padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:#909399;background-color:#f8fafc;border-bottom:1px solid #eef2f7;";
+            const string tdStyle = "padding:8px 10px;font-size:13px;color:#303133;border-bottom:1px solid #eef2f7;word-break:break-word;";
+
+            var sb = new StringBuilder();
+            sb.Append($"<table role=\"presentation\" width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"{tableStyle}\"><tr>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelDepartment", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelPosition", lang)}</th>");
+            sb.Append($"<th style=\"{thStyle}\">{EncodeMessage("EmailHandoverLabelPeriod", lang)}</th>");
+            sb.Append("</tr>");
+
+            if (partTimes.Count == 0)
+            {
+                sb.Append($"<tr><td colspan=\"3\" style=\"{tdStyle}color:#909399;\">{EncodeMessage("EmailHandoverEmpty", lang)}</td></tr>");
+            }
+            else
+            {
+                foreach (var partTime in partTimes)
+                {
+                    string department = chinese ? partTime.DepartmentNameCn : partTime.DepartmentNameEn;
+                    string position = chinese ? partTime.PositionNameCn : partTime.PositionNameEn;
+                    sb.Append($"<tr><td style=\"{tdStyle}\">{WebUtility.HtmlEncode(department)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{WebUtility.HtmlEncode(position)}</td>");
+                    sb.Append($"<td style=\"{tdStyle}\">{FormatHandoverPeriod(partTime.StartTime, partTime.EndTime)}</td></tr>");
+                }
+            }
+            sb.Append("</table>");
+            return sb.ToString();
+        }
+
+        private static string FormatHandoverPeriod(DateTime start, DateTime end) =>
+            $"{start:yyyy-MM-dd} ~ {end:yyyy-MM-dd}";
+
+        private sealed class HandoverNoticeForm
+        {
+            public string FormNo { get; set; } = string.Empty;
+            public string FormTypeNameCn { get; set; } = string.Empty;
+            public string FormTypeNameEn { get; set; } = string.Empty;
+            public string ApplicantNameCn { get; set; } = string.Empty;
+            public string ApplicantNameEn { get; set; } = string.Empty;
+            public string StepNameCn { get; set; } = string.Empty;
+            public string StepNameEn { get; set; } = string.Empty;
+        }
+
+        private sealed class HandoverNoticeAgent
+        {
+            public bool Passive { get; set; }
+            public string UserNo { get; set; } = string.Empty;
+            public string UserNameCn { get; set; } = string.Empty;
+            public string UserNameEn { get; set; } = string.Empty;
+            public DateTime StartTime { get; set; }
+            public DateTime EndTime { get; set; }
+        }
+
+        private sealed class HandoverNoticePartTime
+        {
+            public string DepartmentNameCn { get; set; } = string.Empty;
+            public string DepartmentNameEn { get; set; } = string.Empty;
+            public string PositionNameCn { get; set; } = string.Empty;
+            public string PositionNameEn { get; set; } = string.Empty;
+            public DateTime StartTime { get; set; }
+            public DateTime EndTime { get; set; }
         }
 
         /// <summary>
         /// 生成待审批邮件
         /// </summary>
-        private async Task<List<EmailMessage>> BuildPendingReviewerEmailsAsync(long formId, long stepId, ReviewResult result, long? onlyOwnerId = null, bool handover = false, bool departure = true, long? onlyRecipientId = null)
+        private async Task<List<EmailMessage>> BuildPendingReviewerEmailsAsync(long formId, long stepId, ReviewResult result)
         {
             DateTime now = DateTime.Now;
 
@@ -589,7 +956,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                                                  .Where(pending =>
                                                      pending.FormId == formId &&
                                                      pending.StepId == stepId)
-                                                 .WhereIF(onlyOwnerId.HasValue, pending => pending.ReviewUserId == onlyOwnerId)
                                                  .Select(pending => pending.ReviewUserId)
                                                  .ToListAsync();
 
@@ -622,9 +988,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                                                : userId)
                                        .Distinct()
                                        .ToList();
-
-            if (onlyRecipientId.HasValue)
-                notifyUserIds = notifyUserIds.Where(id => id == onlyRecipientId.Value).ToList();
 
             var userList = await _db.Queryable<UserInfoEntity>()
                                     .With(SqlWith.NoLock)
@@ -675,9 +1038,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 string greeting = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeGreetingTemplate", lang, name, title);
                 string headerTitle = _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticePendingTitle", lang);
                 string subjectPrefix = headerTitle;
-                string resultText = handover
-                    ? _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeResultHandover", lang)
-                    : result == ReviewResult.Approve
+                string resultText = result == ReviewResult.Approve
                     ? _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeResultApprove", lang)
                     : _localization.ReturnMsg($"{WorkflowLocalizationPrefix}.EmailNoticeResultReject", lang);
 
@@ -705,9 +1066,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                               .Replace("{{FormNo}}", WebUtility.HtmlEncode(formNotice.FormNo ?? string.Empty))
                               .Replace("{{FormTypeName}}", WebUtility.HtmlEncode(formTypeName ?? string.Empty))
                               .Replace("{{ApplicantUser}}", WebUtility.HtmlEncode(applicantUser ?? string.Empty))
-                              .Replace("{{Comment}}", WebUtility.HtmlEncode(handover
-                                  ? _localization.ReturnMsg($"{WorkflowLocalizationPrefix}." + (departure ? "EmailNoticeHandoverComment" : "EmailNoticeManualHandoverComment"), lang)
-                                  : formNotice.Comment ?? string.Empty))
+                              .Replace("{{Comment}}", WebUtility.HtmlEncode(formNotice.Comment ?? string.Empty))
                               .Replace("{{CurrentStepName}}", WebUtility.HtmlEncode(currentStepName ?? string.Empty))
                               .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
                               .Replace("{{ReviewUrl}}", reviewUrl);

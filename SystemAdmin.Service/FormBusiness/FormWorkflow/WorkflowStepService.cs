@@ -116,7 +116,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             return page;
         }
 
-        // 指定人员只校验在职、未冻结，不要求 IsReview；在事务开始前阻止非法配置。
+        // 指定人员仅校验在职、未冻结，不要求 IsReview
         private async Task<string?> ValidateAssignedUsers(WorkflowStepUpsert upsert)
         {
             if (upsert.IsStartStep == 1 || !upsert.Assignment.MatchEnum(Assignment.AssignedUser))
@@ -135,8 +135,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 return "AssignedSingleUserOnly";
 
             var validCount = await _db.Queryable<UserInfoEntity>()
-                .Where(user => userIds.Contains(user.UserId) && user.IsEmployed == 1 && user.IsFreeze == 0)
-                .CountAsync();
+                                      .Where(user => userIds.Contains(user.UserId) && user.IsEmployed == 1 && user.IsFreeze == 0)
+                                      .CountAsync();
             if (validCount != userIds.Count)
                 return "AssignedUsersUnavailable";
 
@@ -162,7 +162,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             int insertCustomCount = 0;
             int insertAddReviewCount = 0;
 
-            // 加审顺序在同一表单类型内不可重复，否则两个加审步骤会指向同一个加审人
+            // 加审顺序在表单类型内不可重复
             if (upsert.IsStartStep != 1
                 && upsert.Assignment.MatchEnum(Assignment.AddReview)
                 && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder))
@@ -314,7 +314,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             int insertStepCustomCount = 0;
             int insertStepAddReviewCount = 0;
 
-            // 加审顺序在同一表单类型内不可重复（排除自身），否则两个加审步骤会指向同一个加审人
+            // 加审顺序在表单类型内不可重复（排除自身）
             if (upsert.IsStartStep != 1
                 && upsert.Assignment.MatchEnum(Assignment.AddReview)
                 && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder, long.Parse(upsert.StepId)))

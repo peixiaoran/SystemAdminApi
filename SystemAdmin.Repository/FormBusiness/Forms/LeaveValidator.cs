@@ -1,10 +1,9 @@
-using SystemAdmin.Common.Enums.FormBusiness;
+﻿using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveCancell.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Entity;
 using SystemAdmin.Model.HR.BasicInfo.Entity;
-using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
@@ -15,16 +14,14 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
     {
         private readonly LeaveRequestRepository _leaveRequest;
         private readonly LeaveCancellRepository _leaveCancell;
-        private readonly UserAgentRepository _userAgentRepo;
         private readonly LocalizationService _localization;
         private readonly Language _lang;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public LeaveValidator(LeaveRequestRepository leaveRequest, LeaveCancellRepository leaveCancell, UserAgentRepository userAgentRepo, LocalizationService localization, Language lang)
+        public LeaveValidator(LeaveRequestRepository leaveRequest, LeaveCancellRepository leaveCancell, LocalizationService localization, Language lang)
         {
             _leaveRequest = leaveRequest;
             _leaveCancell = leaveCancell;
-            _userAgentRepo = userAgentRepo;
             _localization = localization;
             _lang = lang;
         }
@@ -48,32 +45,25 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
             if (string.IsNullOrWhiteSpace(currentLeave.LeaveType))
                 return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}LeaveTypeRequired"));
 
-            // 批准后会写入代理关系，代理人必填
+            // 代理人必填
             if (!currentLeave.AgentUserId.HasValue)
                 return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}AgentUserRequired"));
 
             var applicantUserId = await _leaveRequest.GetApplicantUserId(formId);
 
             if (currentLeave.AgentUserId == applicantUserId)
-                return Result<bool>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentSameUser"));
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}AgentUserSameUser"));
             var available = await _leaveRequest.AreUsersAvailable(applicantUserId, currentLeave.AgentUserId.Value);
             if (!available)
-                return Result<bool>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
+                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}AgentUserUnavailable"));
 
-            // 校验请假及代理时间冲突。
+            // 只校验请假单之间的时间冲突，与用户代理关系相互独立。
             var involvedUserIds = new List<long?> { applicantUserId, currentLeave.AgentUserId };
+            var conflicts = await _leaveRequest.GetOverlappingPendingLeaves(involvedUserIds, formId, currentStart, currentEnd);
 
-            // 审批中、已驳回的请假单（已批准的已写入代理关系表）
-            var pendingConflicts = await _userAgentRepo.GetOverlappingPendingLeaves(involvedUserIds, formId, currentStart, currentEnd);
-
-            // 已生效的代理关系
-            var agentConflicts = await _userAgentRepo.GetOverlappingUserAgents(involvedUserIds, currentStart, currentEnd);
-
-            var conflicts = pendingConflicts.Concat(agentConflicts).ToList();
-
-            // 申请人冲突：已有重叠的请假，或正在代理他人
+            // 申请人冲突：已有重叠的请假，或正在作为其他请假单的代理人
             var applicantConflict = conflicts.FirstOrDefault(conflict =>
-                conflict.SubstituteUserId == applicantUserId || conflict.AgentUserId == applicantUserId);
+                conflict.ApplicantUserId == applicantUserId || conflict.AgentUserId == applicantUserId);
 
             if (applicantConflict != null)
             {
@@ -87,9 +77,9 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                 ));
             }
 
-            // 代理人可代理多人，但不能请假或被代理。
+            // 代理人可代理多人，但不能同时请假。
             var agentConflict = conflicts.FirstOrDefault(conflict =>
-                conflict.SubstituteUserId == currentLeave.AgentUserId);
+                conflict.ApplicantUserId == currentLeave.AgentUserId);
 
             if (agentConflict != null)
             {

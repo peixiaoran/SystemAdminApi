@@ -488,18 +488,18 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         public async Task<List<WorkflowStepUserDto>> GetWorkflowStepUserEntity(long stepId)
         {
             return await _db.Queryable<WorkflowStepUserEntity>()
-                .With(SqlWith.NoLock)
-                .LeftJoin<UserInfoEntity>((stepuser, user) => stepuser.UserId == user.UserId)
-                .Where((stepuser, user) => stepuser.StepId == stepId)
-                .OrderBy((stepuser, user) => stepuser.UserId)
-                .Select((stepuser, user) => new WorkflowStepUserDto
-                {
-                    StepId = stepuser.StepId,
-                    UserId = stepuser.UserId,
-                    UserNo = user.UserNo,
-                    UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn
-                })
-                .ToListAsync();
+                            .With(SqlWith.NoLock)
+                            .LeftJoin<UserInfoEntity>((stepuser, user) => stepuser.UserId == user.UserId)
+                            .Where((stepuser, user) => stepuser.StepId == stepId)
+                            .OrderBy((stepuser, user) => stepuser.UserId)
+                            .Select((stepuser, user) => new WorkflowStepUserDto
+                            {
+                                StepId = stepuser.StepId,
+                                UserId = stepuser.UserId,
+                                UserNo = user.UserNo,
+                                UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn
+                            })
+                            .ToListAsync();
         }
 
         /// <summary>

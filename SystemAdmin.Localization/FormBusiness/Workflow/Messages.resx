@@ -202,4 +202,88 @@
   <data name="ReviewTaskHandoverBusy" xml:space="preserve">
     <value>审批任务正在交接，请稍后重试</value>
   </data>
+  <data name="EmailHandoverTitle" xml:space="preserve">
+    <value>审批人员交接通知</value>
+  </data>
+  <data name="EmailHandoverBadgeSource" xml:space="preserve">
+    <value>已交出</value>
+  </data>
+  <data name="EmailHandoverBadgeTarget" xml:space="preserve">
+    <value>待处理</value>
+  </data>
+  <data name="EmailHandoverIntroSource" xml:space="preserve">
+    <value>您已将以下审批事项交接给 {0}，交接详情如下：</value>
+  </data>
+  <data name="EmailHandoverIntroTarget" xml:space="preserve">
+    <value>{0} 已将以下审批事项交接给您，请及时处理，交接详情如下：</value>
+  </data>
+  <data name="EmailHandoverSummaryTitle" xml:space="preserve">
+    <value>交接信息</value>
+  </data>
+  <data name="EmailHandoverLabelKind" xml:space="preserve">
+    <value>交接类型</value>
+  </data>
+  <data name="EmailHandoverKindPending" xml:space="preserve">
+    <value>当前待审</value>
+  </data>
+  <data name="EmailHandoverLabelSource" xml:space="preserve">
+    <value>交出人</value>
+  </data>
+  <data name="EmailHandoverLabelTarget" xml:space="preserve">
+    <value>接收人</value>
+  </data>
+  <data name="EmailHandoverLabelOperator" xml:space="preserve">
+    <value>操作人</value>
+  </data>
+  <data name="EmailHandoverLabelTime" xml:space="preserve">
+    <value>交接时间</value>
+  </data>
+  <data name="EmailHandoverLabelCount" xml:space="preserve">
+    <value>影响数量</value>
+  </data>
+  <data name="EmailHandoverFormsTitle" xml:space="preserve">
+    <value>交接的表单</value>
+  </data>
+  <data name="EmailHandoverLabelFormNo" xml:space="preserve">
+    <value>单号</value>
+  </data>
+  <data name="EmailHandoverLabelFormType" xml:space="preserve">
+    <value>表单类型</value>
+  </data>
+  <data name="EmailHandoverLabelApplicant" xml:space="preserve">
+    <value>申请人</value>
+  </data>
+  <data name="EmailHandoverLabelStep" xml:space="preserve">
+    <value>流程步骤</value>
+  </data>
+  <data name="EmailHandoverAgentTitle" xml:space="preserve">
+    <value>代理关系</value>
+  </data>
+  <data name="EmailHandoverPartTimeTitle" xml:space="preserve">
+    <value>兼任关系</value>
+  </data>
+  <data name="EmailHandoverLabelRelation" xml:space="preserve">
+    <value>关系</value>
+  </data>
+  <data name="EmailHandoverLabelUser" xml:space="preserve">
+    <value>人员</value>
+  </data>
+  <data name="EmailHandoverLabelPeriod" xml:space="preserve">
+    <value>有效期</value>
+  </data>
+  <data name="EmailHandoverLabelDepartment" xml:space="preserve">
+    <value>部门</value>
+  </data>
+  <data name="EmailHandoverLabelPosition" xml:space="preserve">
+    <value>职级</value>
+  </data>
+  <data name="EmailHandoverAgentPassive" xml:space="preserve">
+    <value>由 {0} 代理</value>
+  </data>
+  <data name="EmailHandoverAgentProactive" xml:space="preserve">
+    <value>代理 {0}</value>
+  </data>
+  <data name="EmailHandoverEmpty" xml:space="preserve">
+    <value>无</value>
+  </data>
 </root>

@@ -577,17 +577,17 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             if (withAgent)
             {
-                // 已生成的待签是当前任务的依据，人工交接不会写回流程配置。
+                // 已生成的待签优先；人工交接不回写流程配置。
                 var pending = await _db.Queryable<PendingReviewEntity>()
-                    .Where(task => task.FormId == formId && task.StepId == stepInfo.StepId).ToListAsync();
+                                       .Where(task => task.FormId == formId && task.StepId == stepInfo.StepId).ToListAsync();
                 if (pending.Count > 0)
                 {
                     var ownerIds = pending.Select(task => task.ReviewUserId).Distinct().ToList();
                     var agents = await _db.Queryable<UserAgentEntity>()
-                        .InnerJoin<UserInfoEntity>((agent, user) => agent.AgentUserId == user.UserId)
-                        .Where((agent, user) => ownerIds.Contains(agent.SubstituteUserId) && agent.StartTime <= DateTime.Now &&
-                            agent.EndTime > DateTime.Now && user.IsEmployed == 1 && user.IsFreeze == 0)
-                        .Select((agent, user) => agent).ToListAsync();
+                                          .InnerJoin<UserInfoEntity>((agent, user) => agent.AgentUserId == user.UserId)
+                                          .Where((agent, user) => ownerIds.Contains(agent.SubstituteUserId) && agent.StartTime <= DateTime.Now &&
+                                              agent.EndTime > DateTime.Now && user.IsEmployed == 1 && user.IsFreeze == 0)
+                                          .Select((agent, user) => agent).ToListAsync();
                     return ReviewAudience.FromPending(pending, agents, reviewUserId);
                 }
             }
@@ -634,10 +634,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             else if (stepInfo.Assignment == Assignment.AssignedUser.ToEnumString())
             {
                 var userConfigs = await _db.Queryable<WorkflowStepUserEntity>()
-                    .With(SqlWith.NoLock)
-                    .Where(stepuser => stepuser.StepId == stepInfo.StepId)
-                    .OrderBy(stepuser => stepuser.UserId)
-                    .ToListAsync();
+                                           .With(SqlWith.NoLock)
+                                           .Where(stepuser => stepuser.StepId == stepInfo.StepId)
+                                           .OrderBy(stepuser => stepuser.UserId)
+                                           .ToListAsync();
                 result = new List<UserAppointment>();
                 foreach (var config in userConfigs)
                 {
@@ -1001,10 +1001,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             {
                 new SugarParameter("@Actual", actual),
                 new SugarParameter("@Concurrent", concurrent),
+                new SugarParameter("@Now", DateTime.Now),
             };
             if (withAgent)
             {
-                parameters.Add(new SugarParameter("@Now", DateTime.Now));
                 parameters.Add(new SugarParameter("@Agent", agent));
                 parameters.Add(new SugarParameter("@ConcurrentAgent", concurrentAgent));
             }
@@ -1041,10 +1041,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 new SugarParameter("@MaxDeptLevelSort", fromDeptLevelSort),
                 new SugarParameter("@AutoActual", autoActual),
                 new SugarParameter("@AutoConcurrent", autoConcurrent),
+                new SugarParameter("@Now", DateTime.Now),
             };
             if (withAgent)
             {
-                parameters.Add(new SugarParameter("@Now", DateTime.Now));
                 parameters.Add(new SugarParameter("@AutoAgent", autoAgent));
                 parameters.Add(new SugarParameter("@AutoConcurrentAgent", autoConcurrentAgent));
             }

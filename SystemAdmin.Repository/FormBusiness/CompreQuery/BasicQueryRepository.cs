@@ -88,73 +88,7 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         public async Task<ResultPaged<FormQueryDto>> GetFormQueryPage(GetFormQueryPage getPage)
         {
             RefAsync<int> totalCount = 0;
-            var query = _db.Queryable<FormInstanceEntity>()
-                           .With(SqlWith.NoLock)
-                           .InnerJoin<DictionaryInfoEntity>((instance, dic) => dic.DicType == "FormStatus" && instance.FormStatus == dic.DicCode)
-                           .InnerJoin<FormTypeEntity>((instance, dic, formtype) => instance.FormTypeId == formtype.FormTypeId)
-                           .InnerJoin<UserInfoEntity>((instance, dic, formtype, applyuser) => instance.ApplicantUserId == applyuser.UserId)
-                           .InnerJoin<DepartmentInfoEntity>((instance, dic, formtype, applyuser, applydept) => applyuser.DepartmentId == applydept.DepartmentId);
-
-            // 表单组别Id
-            if (!string.IsNullOrEmpty(getPage.FormGroupId) && long.Parse(getPage.FormGroupId) > 0)
-            {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
-                    formtype.FormGroupId == long.Parse(getPage.FormGroupId));
-            }
-            // 表单类别Id
-            if (!string.IsNullOrEmpty(getPage.FormTypeId) && long.Parse(getPage.FormTypeId) > 0)
-            {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
-                    formtype.FormTypeId == long.Parse(getPage.FormTypeId));
-            }
-            // 表单单号
-            if (!string.IsNullOrEmpty(getPage.FormNo))
-            {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
-                    instance.FormNo.Contains(getPage.FormNo));
-            }
-            // 表单状态
-            if (!string.IsNullOrEmpty(getPage.FormStatus))
-            {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
-                    instance.FormStatus == getPage.FormStatus);
-            }
-            // 申请日期范围
-            if (getPage.StartDate.HasValue)
-            {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
-                    instance.ApplicantDate >= getPage.StartDate.Value);
-            }
-            if (getPage.EndDate.HasValue)
-            {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
-                    instance.ApplicantDate <= getPage.EndDate.Value);
-            }
-
-            // 排序：按申请日期倒序
-            query = query.OrderBy((instance, dic, formtype, applyuser, applydept) => instance.ApplicantDate, OrderByType.Desc);
-
-            var page = await query.Select((instance, dic, formtype, applyuser, applydept) => new FormQueryDto
-            {
-                FormId = instance.FormId,
-                FormNo = instance.FormNo,
-                FormTypeId = formtype.FormTypeId,
-                FormTypeName = _lang.Locale == "zh-CN"
-                               ? formtype.FormTypeNameCn
-                               : formtype.FormTypeNameEn,
-                FormStatus = instance.FormStatus,
-                FormStatusName = _lang.Locale == "zh-CN"
-                               ? dic.DicNameCn
-                               : dic.DicNameEn,
-                ApplyUserName = _lang.Locale == "zh-CN"
-                               ? applyuser.UserNameCn
-                               : applyuser.UserNameEn,
-                ApplyUserDeptName = _lang.Locale == "zh-CN"
-                               ? applydept.DepartmentNameCn
-                               : applydept.DepartmentNameEn,
-                ViewPath = formtype.ViewPath,
-                ApplicantDate = instance.ApplicantDate
-            }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
+            var page = await BuildQuery(getPage).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
             return ResultPaged<FormQueryDto>.Ok(page, totalCount, "");
         }
 
@@ -165,53 +99,81 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <returns></returns>
         public async Task<DataTable> GetFormQueryExcel(GetFormQueryPage getPage)
         {
+            return await BuildQuery(getPage).ToDataTableAsync();
+        }
+
+        /// <summary>
+        /// 组装全部表单查询（分页与导出共用）
+        /// </summary>
+        private ISugarQueryable<FormQueryDto> BuildQuery(GetFormQueryPage getPage)
+        {
             var query = _db.Queryable<FormInstanceEntity>()
                            .With(SqlWith.NoLock)
                            .InnerJoin<DictionaryInfoEntity>((instance, dic) => dic.DicType == "FormStatus" && instance.FormStatus == dic.DicCode)
                            .InnerJoin<FormTypeEntity>((instance, dic, formtype) => instance.FormTypeId == formtype.FormTypeId)
                            .InnerJoin<UserInfoEntity>((instance, dic, formtype, applyuser) => instance.ApplicantUserId == applyuser.UserId)
-                           .InnerJoin<DepartmentInfoEntity>((instance, dic, formtype, applyuser, applydept) => applyuser.DepartmentId == applydept.DepartmentId);
+                           .InnerJoin<DepartmentInfoEntity>((instance, dic, formtype, applyuser, applydept) => applyuser.DepartmentId == applydept.DepartmentId)
+                           .LeftJoin<FormSearchEntity>((instance, dic, formtype, applyuser, applydept, search) => instance.FormId == search.FormId);
 
             // 表单组别Id
             if (!string.IsNullOrEmpty(getPage.FormGroupId) && long.Parse(getPage.FormGroupId) > 0)
             {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     formtype.FormGroupId == long.Parse(getPage.FormGroupId));
             }
             // 表单类别Id
             if (!string.IsNullOrEmpty(getPage.FormTypeId) && long.Parse(getPage.FormTypeId) > 0)
             {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     formtype.FormTypeId == long.Parse(getPage.FormTypeId));
             }
             // 表单单号
             if (!string.IsNullOrEmpty(getPage.FormNo))
             {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     instance.FormNo.Contains(getPage.FormNo));
             }
             // 表单状态
             if (!string.IsNullOrEmpty(getPage.FormStatus))
             {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     instance.FormStatus == getPage.FormStatus);
             }
             // 申请日期范围
             if (getPage.StartDate.HasValue)
             {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     instance.ApplicantDate >= getPage.StartDate.Value);
             }
             if (getPage.EndDate.HasValue)
             {
-                query = query.Where((instance, dic, formtype, applyuser, applydept) =>
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
                     instance.ApplicantDate <= getPage.EndDate.Value);
+            }
+            // 关键字
+            if (!string.IsNullOrEmpty(getPage.Keyword))
+            {
+                var keyword = getPage.Keyword;
+                query = query.Where((instance, dic, formtype, applyuser, applydept, search) =>
+                    instance.FormNo.Contains(keyword) ||
+                    formtype.FormTypeNameCn.Contains(keyword) ||
+                    formtype.FormTypeNameEn.Contains(keyword) ||
+                    dic.DicNameCn.Contains(keyword) ||
+                    dic.DicNameEn.Contains(keyword) ||
+                    applyuser.UserNameCn.Contains(keyword) ||
+                    applyuser.UserNameEn.Contains(keyword) ||
+                    applydept.DepartmentNameCn.Contains(keyword) ||
+                    applydept.DepartmentNameEn.Contains(keyword) ||
+                    search.FormText.Contains(keyword) ||
+                    search.DetailText.Contains(keyword) ||
+                    search.AttachmentText.Contains(keyword) ||
+                    search.AddReviewText.Contains(keyword));
             }
 
             // 排序：按申请日期倒序
-            query = query.OrderBy((instance, dic, formtype, applyuser, applydept) => instance.ApplicantDate, OrderByType.Desc);
+            query = query.OrderBy((instance, dic, formtype, applyuser, applydept, search) => instance.ApplicantDate, OrderByType.Desc);
 
-            return await query.Select((instance, dic, formtype, applyuser, applydept) => new FormQueryDto
+            return query.Select((instance, dic, formtype, applyuser, applydept, search) => new FormQueryDto
             {
                 FormId = instance.FormId,
                 FormNo = instance.FormNo,
@@ -231,7 +193,7 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
                                : applydept.DepartmentNameEn,
                 ViewPath = formtype.ViewPath,
                 ApplicantDate = instance.ApplicantDate
-            }).ToDataTableAsync();
+            });
         }
 
         /// <summary>

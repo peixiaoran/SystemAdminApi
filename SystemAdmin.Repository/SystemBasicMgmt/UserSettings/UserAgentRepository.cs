@@ -1,9 +1,5 @@
 ﻿using Mapster;
 using SqlSugar;
-using SystemAdmin.Common.Enums.FormBusiness;
-using SystemAdmin.Common.Utilities;
-using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Entity;
-using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
@@ -117,8 +113,9 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// 查询可选代理人
         /// </summary>
         /// <param name="getPage"></param>
+        /// <param name="occupiedUserIds"></param>
         /// <returns></returns>
-        public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
+        public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage, List<long> occupiedUserIds)
         {
             RefAsync<int> totalCount = 0;
             var query = _db.Queryable<UserInfoEntity>()
@@ -128,13 +125,14 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                            .InnerJoin<UserLaborEntity>((user, dept, position, labor) => user.LaborId == labor.LaborId)
                            .InnerJoin<NationalityInfoEntity>((user, dept, position, labor, nation) => user.NationalityId == nation.NationalityId)
                            .Where((user, dept, position, labor, nation) => user.UserId != long.Parse(getPage.SubstituteUserId) && user.IsFreeze == 0 && user.IsEmployed == 1)
+                           .WhereIF(occupiedUserIds.Count > 0, (user, dept, position, labor, nation) => !occupiedUserIds.Contains(user.UserId))
                            .WhereIF(!string.IsNullOrEmpty(getPage.UserId), (user, dept, position, labor, nation) => user.UserId == long.Parse(getPage.UserId));
 
             // 用户工号
             if (!string.IsNullOrEmpty(getPage.UserNo))
             {
                 query = query.Where((user, dept, position, labor, nation) =>
-                    user.UserNo == getPage.UserNo);
+                    user.UserNo.Contains(getPage.UserNo));
             }
             // 用户姓名
             if (!string.IsNullOrEmpty(getPage.UserName))
@@ -270,31 +268,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         }
 
         /// <summary>
-        /// 查询与指定时间段重叠、且涉及指定用户（申请人或代理人任一角色）的审批中、已驳回请假单
-        /// 已批准的请假单在审批完成时已写入代理关系表，由 GetOverlappingUserAgents 覆盖
-        /// userIds 传 null 表示不限用户，用于取该时间段内全部被占用的人
-        /// </summary>
-        public async Task<List<UserTimeConflictDto>> GetOverlappingPendingLeaves(List<long?>? userIds, long? excludeFormId, DateTime startTime, DateTime endTime)
-        {
-            var list = await _db.Queryable<LeaveRequestEntity>()
-                                .With(SqlWith.NoLock)
-                                .InnerJoin<FormInstanceEntity>((leave, instance) => leave.FormId == instance.FormId)
-                                .Where((leave, instance) => (instance.FormStatus == FormStatus.UnderReview.ToEnumString() || instance.FormStatus == FormStatus.Rejected.ToEnumString())
-                                                         && leave.StartDateTime < endTime
-                                                         && startTime < leave.EndDateTime)
-                                .WhereIF(userIds != null, (leave, instance) => userIds!.Contains(instance.ApplicantUserId) || userIds!.Contains(leave.AgentUserId))
-                                .WhereIF(excludeFormId.HasValue, (leave, instance) => instance.FormId != excludeFormId)
-                                .Select((leave, instance) => new UserTimeConflictDto
-                                {
-                                    SubstituteUserId = instance.ApplicantUserId,
-                                    AgentUserId = leave.AgentUserId,
-                                    StartTime = leave.StartDateTime!.Value,
-                                    EndTime = leave.EndDateTime!.Value
-                                }).ToListAsync();
-            return list;
-        }
-
-        /// <summary>
         /// 查询与指定时间段重叠、且涉及指定用户（被代理人或代理人任一角色）的代理关系
         /// userIds 传 null 表示不限用户，用于取该时间段内全部被占用的人
         /// </summary>
@@ -314,32 +287,5 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             return list;
         }
 
-        /// <summary>
-        /// 查询尚可批准的代理请假单
-        /// </summary>
-        public Task<List<LeaveRequestEntity>> GetPendingAgentLeaves(long agentUserId)
-        {
-            string reviewing = FormStatus.UnderReview.ToEnumString();
-            string rejected = FormStatus.Rejected.ToEnumString();
-            return _db.Queryable<LeaveRequestEntity>()
-                .InnerJoin<FormInstanceEntity>((leave, form) => leave.FormId == form.FormId)
-                .Where((leave, form) => leave.AgentUserId == agentUserId &&
-                    (form.FormStatus == reviewing || form.FormStatus == rejected))
-                .Select((leave, form) => leave).ToListAsync();
-        }
-
-        /// <summary>
-        /// 查询请假或被代理的用户
-        /// </summary>
-        public async Task<List<long>> GetOccupiedUserIds(DateTime startTime, DateTime endTime, long? excludeFormId)
-        {
-            var pendingConflicts = await GetOverlappingPendingLeaves(null, excludeFormId, startTime, endTime);
-            var agentConflicts = await GetOverlappingUserAgents(null, startTime, endTime);
-
-            return pendingConflicts.Concat(agentConflicts)
-                                   .Select(conflict => conflict.SubstituteUserId)
-                                   .Distinct()
-                                   .ToList();
-        }
     }
 }
