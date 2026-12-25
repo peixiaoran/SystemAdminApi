@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -455,5 +455,236 @@
   </data>
   <data name="AgentUserUnavailable" xml:space="preserve">
     <value>Both the applicant and the agent must be employed and unfrozen</value>
+  </data>
+  <data name="SealCompanyRequired" xml:space="preserve">
+    <value>The seal applying entity cannot be empty</value>
+  </data>
+  <data name="SealDocNameRequired" xml:space="preserve">
+    <value>The seal document name cannot be empty</value>
+  </data>
+  <data name="SealOtherDescRequired" xml:space="preserve">
+    <value>Please specify the other seal category</value>
+  </data>
+  <data name="SealIsContractRequired" xml:space="preserve">
+    <value>Please select whether it is a contract</value>
+  </data>
+  <data name="SealCurrencyRequired" xml:space="preserve">
+    <value>Please select the currency</value>
+  </data>
+  <data name="SealLegalNoRequired" xml:space="preserve">
+    <value>Legal No. is required when the application is a contract</value>
+  </data>
+  <data name="SealLegalNoInvalid" xml:space="preserve">
+    <value>Legal No. can only contain letters, numbers and hyphens</value>
+  </data>
+  <data name="SealSupplierCodeInvalid" xml:space="preserve">
+    <value>Supplier code can only contain letters, numbers and Chinese characters</value>
+  </data>
+  <data name="SealPurchaseOrderNoRequired" xml:space="preserve">
+    <value>Purchase Order No. is required when Fixed Asset Purchase Contract or Contracting Contract is selected</value>
+  </data>
+  <data name="SealPurchaseOrderNoInvalid" xml:space="preserve">
+    <value>Purchase Order No. can only contain letters, numbers, Chinese characters, hyphens and spaces</value>
+  </data>
+  <data name="SealVoidOrderNoInvalid" xml:space="preserve">
+    <value>Void Order No. can only contain letters, numbers, hyphens and spaces</value>
+  </data>
+  <data name="SealGuaranteeInvalid" xml:space="preserve">
+    <value>Guarantee can only contain letters, numbers and Chinese characters</value>
+  </data>
+  <data name="SealLocationRequired" xml:space="preserve">
+    <value>When it is a contract, at least one of Local Seal or Taipei Seal must be selected</value>
+  </data>
+  <data name="SealContractTypeRequired" xml:space="preserve">
+    <value>When it is a contract, at least one contract type must be selected</value>
+  </data>
+  <data name="SealNonContractTypeRequired" xml:space="preserve">
+    <value>When Is Contract is "No", at least one non-contract type must be selected</value>
+  </data>
+  <data name="SealCustodianFileRequired" xml:space="preserve">
+    <value>Custodian, please upload the seal order attachment</value>
+  </data>
+  <data name="PdfSealApplicationTitle" xml:space="preserve">
+    <value>Seal Application Form</value>
+  </data>
+  <data name="PdfSealCompany" xml:space="preserve">
+    <value>Seal Applying Entity</value>
+  </data>
+  <data name="PdfSealDocName" xml:space="preserve">
+    <value>Seal Document Name/Copies</value>
+  </data>
+  <data name="PdfSealCategory" xml:space="preserve">
+    <value>Seal Category</value>
+  </data>
+  <data name="PdfSealOtherDesc" xml:space="preserve">
+    <value>Other Description</value>
+  </data>
+  <data name="PdfCounterparty" xml:space="preserve">
+    <value>Recipient</value>
+  </data>
+  <data name="PdfSupplierCode" xml:space="preserve">
+    <value>Supplier Code</value>
+  </data>
+  <data name="PdfSealReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="PdfIsContract" xml:space="preserve">
+    <value>Is Contract</value>
+  </data>
+  <data name="PdfLegalNo" xml:space="preserve">
+    <value>Legal No.</value>
+  </data>
+  <data name="PdfContractType" xml:space="preserve">
+    <value>Contract Type</value>
+  </data>
+  <data name="PdfNonContractType" xml:space="preserve">
+    <value>Non-Contract Type</value>
+  </data>
+  <data name="PdfPurchaseOrderNo" xml:space="preserve">
+    <value>Purchase Order No.</value>
+  </data>
+  <data name="PdfVoidOrderNo" xml:space="preserve">
+    <value>Void Order No.</value>
+  </data>
+  <data name="PdfSealLocation" xml:space="preserve">
+    <value>Seal Location</value>
+  </data>
+  <data name="PdfContractYears" xml:space="preserve">
+    <value>Contract Term</value>
+  </data>
+  <data name="PdfContractPeriod" xml:space="preserve">
+    <value>Contract Period</value>
+  </data>
+  <data name="PdfContractSubject" xml:space="preserve">
+    <value>Contract Subject</value>
+  </data>
+  <data name="PdfContractQuantity" xml:space="preserve">
+    <value>Contract Quantity</value>
+  </data>
+  <data name="PdfContractPrice" xml:space="preserve">
+    <value>Contract Price</value>
+  </data>
+  <data name="PdfCurrency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="PdfAmountExclTax" xml:space="preserve">
+    <value>Amount (Excl. Tax)</value>
+  </data>
+  <data name="PdfAmountInclTax" xml:space="preserve">
+    <value>Amount (Incl. Tax)</value>
+  </data>
+  <data name="PdfGuarantee" xml:space="preserve">
+    <value>Guarantee</value>
+  </data>
+  <data name="PdfAcceptanceDefined" xml:space="preserve">
+    <value>Acceptance Content &amp; Standards Defined</value>
+  </data>
+  <data name="PdfRequiredDocs" xml:space="preserve">
+    <value>Required Documents</value>
+  </data>
+  <data name="PdfLegalConfirm" xml:space="preserve">
+    <value>Legal Confirmation</value>
+  </data>
+  <data name="PdfLegalDocsComplete" xml:space="preserve">
+    <value>1. Required contract documents complete</value>
+  </data>
+  <data name="PdfLegalAmountConsistent" xml:space="preserve">
+    <value>2. Contract amount consistent with application documents</value>
+  </data>
+  <data name="PdfLegalIsStandardContract" xml:space="preserve">
+    <value>3. Standard contract</value>
+  </data>
+  <data name="PdfSealOfficial" xml:space="preserve">
+    <value>Company Seal</value>
+  </data>
+  <data name="PdfSealStamp" xml:space="preserve">
+    <value>Company Stamp</value>
+  </data>
+  <data name="PdfSealSigningBar" xml:space="preserve">
+    <value>SIGNING BAR</value>
+  </data>
+  <data name="PdfSealContractSeal" xml:space="preserve">
+    <value>Contract Seal</value>
+  </data>
+  <data name="PdfSealOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="PdfContractTypeConfidential" xml:space="preserve">
+    <value>Confidentiality Agreement</value>
+  </data>
+  <data name="PdfContractTypeSales" xml:space="preserve">
+    <value>Business/Sales Service Contract</value>
+  </data>
+  <data name="PdfContractTypeLease" xml:space="preserve">
+    <value>Lease Contract</value>
+  </data>
+  <data name="PdfContractTypeMaintenance" xml:space="preserve">
+    <value>Maintenance Contract</value>
+  </data>
+  <data name="PdfContractTypeFixedAsset" xml:space="preserve">
+    <value>Fixed Asset Purchase Contract</value>
+  </data>
+  <data name="PdfContractTypeContracting" xml:space="preserve">
+    <value>Contracting Contract</value>
+  </data>
+  <data name="PdfContractTypeLabor" xml:space="preserve">
+    <value>Employment Contract</value>
+  </data>
+  <data name="PdfContractTypeSupplier" xml:space="preserve">
+    <value>Supplier Contract</value>
+  </data>
+  <data name="PdfContractTypeOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="PdfNonContractAcceptance" xml:space="preserve">
+    <value>Acceptance Report</value>
+  </data>
+  <data name="PdfNonContractCustoms" xml:space="preserve">
+    <value>Customs Document</value>
+  </data>
+  <data name="PdfNonContractPacking" xml:space="preserve">
+    <value>Packing List</value>
+  </data>
+  <data name="PdfNonContractInvoice" xml:space="preserve">
+    <value>Invoice</value>
+  </data>
+  <data name="PdfNonContractStatement" xml:space="preserve">
+    <value>Statement of Account</value>
+  </data>
+  <data name="PdfNonContractOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="PdfReqDocContract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="PdfReqDocSpec" xml:space="preserve">
+    <value>Specification</value>
+  </data>
+  <data name="PdfReqDocQuotation" xml:space="preserve">
+    <value>Quotation</value>
+  </data>
+  <data name="PdfReqDocAcceptance" xml:space="preserve">
+    <value>Acceptance Standard</value>
+  </data>
+  <data name="PdfReqDocOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="PdfSealLocationLocal" xml:space="preserve">
+    <value>Local Seal</value>
+  </data>
+  <data name="PdfSealLocationTaipei" xml:space="preserve">
+    <value>Taipei Seal</value>
+  </data>
+  <data name="PdfYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="PdfNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="PdfContractPriceMonthly" xml:space="preserve">
+    <value>Monthly Amount</value>
+  </data>
+  <data name="PdfContractPriceTotal" xml:space="preserve">
+    <value>Total Amount</value>
   </data>
 </root>

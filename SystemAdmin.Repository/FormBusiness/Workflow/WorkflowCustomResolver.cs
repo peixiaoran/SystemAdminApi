@@ -2,6 +2,7 @@ using SqlSugar;
 using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
+using SystemAdmin.Model.FormBusiness.Forms.SealApplication.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Entity;
 using SystemAdmin.Model.FormBusiness.Workflow.PersonResolver.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
@@ -37,6 +38,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 系统账号申请单
                 [nameof(SystemAccountPersonCharge)] = SystemAccountPersonCharge,
                 [nameof(SystemAccountApplicantRating)] = SystemAccountApplicantRating,
+                // 用印申请单
+                [nameof(SealCustodian)] = SealCustodian,
             };
         }
 
@@ -250,6 +253,33 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                            .FirstAsync();
 
             return ResolveUsers(applicantUserId == 0 ? new List<long>() : new List<long> { applicantUserId });
+        }
+        #endregion
+
+        #region 用印申请单
+        /// <summary>
+        /// 保管人：按用印申请单的用印单位查询 LegalAffairs.SealCustodian 对应保管人
+        /// </summary>
+        public async Task<CustomUser?> SealCustodian(long formId)
+        {
+            var sealCompany = await _db.Queryable<SealApplicationEntity>()
+                                       .With(SqlWith.NoLock)
+                                       .Where(seal => seal.FormId == formId)
+                                       .Select(seal => seal.SealCompany)
+                                       .FirstAsync();
+
+            if (string.IsNullOrWhiteSpace(sealCompany))
+            {
+                return null;
+            }
+
+            var userIds = await _db.Queryable<SealCustodianEntity>()
+                                   .With(SqlWith.NoLock)
+                                   .Where(custodian => custodian.SealCompany == sealCompany)
+                                   .Select(custodian => custodian.UserId)
+                                   .ToListAsync();
+
+            return ResolveUsers(userIds);
         }
         #endregion
 

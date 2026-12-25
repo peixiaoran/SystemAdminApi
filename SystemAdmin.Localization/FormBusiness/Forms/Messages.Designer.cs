@@ -689,5 +689,698 @@ namespace SystemAdmin.Localization.FormBusiness.Forms {
                 return ResourceManager.GetString("AgentUserUnavailable", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 用印法人不能为空 的本地化字符串。
+        /// </summary>
+        internal static string SealCompanyRequired {
+            get {
+                return ResourceManager.GetString("SealCompanyRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 用印文件名称不能为空 的本地化字符串。
+        /// </summary>
+        internal static string SealDocNameRequired {
+            get {
+                return ResourceManager.GetString("SealDocNameRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 印章类别其他不能为空 的本地化字符串。
+        /// </summary>
+        internal static string SealOtherDescRequired {
+            get {
+                return ResourceManager.GetString("SealOtherDescRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 请选择是否合约 的本地化字符串。
+        /// </summary>
+        internal static string SealIsContractRequired {
+            get {
+                return ResourceManager.GetString("SealIsContractRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 请选择币别 的本地化字符串。
+        /// </summary>
+        internal static string SealCurrencyRequired {
+            get {
+                return ResourceManager.GetString("SealCurrencyRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 若是合約情況下法務編號為必填 的本地化字符串。
+        /// </summary>
+        internal static string SealLegalNoRequired {
+            get {
+                return ResourceManager.GetString("SealLegalNoRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 法務編號只能包含英文、數字、-(短橫線) 的本地化字符串。
+        /// </summary>
+        internal static string SealLegalNoInvalid {
+            get {
+                return ResourceManager.GetString("SealLegalNoInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 供应商代码只能填写英文、数字、中文字 的本地化字符串。
+        /// </summary>
+        internal static string SealSupplierCodeInvalid {
+            get {
+                return ResourceManager.GetString("SealSupplierCodeInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 勾选固定资产采购合约或承揽合约时，采购单号为必填 的本地化字符串。
+        /// </summary>
+        internal static string SealPurchaseOrderNoRequired {
+            get {
+                return ResourceManager.GetString("SealPurchaseOrderNoRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 采购单号只能填写英文、数字、中文字、-(短横线)、空格 的本地化字符串。
+        /// </summary>
+        internal static string SealPurchaseOrderNoInvalid {
+            get {
+                return ResourceManager.GetString("SealPurchaseOrderNoInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 作废单号只能填写英文、数字、-(短横线)、空格 的本地化字符串。
+        /// </summary>
+        internal static string SealVoidOrderNoInvalid {
+            get {
+                return ResourceManager.GetString("SealVoidOrderNoInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 保证只能填写英文、数字、中文字 的本地化字符串。
+        /// </summary>
+        internal static string SealGuaranteeInvalid {
+            get {
+                return ResourceManager.GetString("SealGuaranteeInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 是合约时，当地用印/送台北用印至少需勾选一项 的本地化字符串。
+        /// </summary>
+        internal static string SealLocationRequired {
+            get {
+                return ResourceManager.GetString("SealLocationRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 是合约时，合约型态至少需勾选一项 的本地化字符串。
+        /// </summary>
+        internal static string SealContractTypeRequired {
+            get {
+                return ResourceManager.GetString("SealContractTypeRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 是否为合约选择“否”时，非合约型态至少需勾选一项 的本地化字符串。
+        /// </summary>
+        internal static string SealNonContractTypeRequired {
+            get {
+                return ResourceManager.GetString("SealNonContractTypeRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 保管人请上传用印单PDF文件 的本地化字符串。
+        /// </summary>
+        internal static string SealCustodianFileRequired {
+            get {
+                return ResourceManager.GetString("SealCustodianFileRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 用印申请单 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealApplicationTitle {
+            get {
+                return ResourceManager.GetString("PdfSealApplicationTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 申请用印法人 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealCompany {
+            get {
+                return ResourceManager.GetString("PdfSealCompany", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 用印文件名称/份数 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealDocName {
+            get {
+                return ResourceManager.GetString("PdfSealDocName", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 印章类别 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealCategory {
+            get {
+                return ResourceManager.GetString("PdfSealCategory", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 其他说明 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealOtherDesc {
+            get {
+                return ResourceManager.GetString("PdfSealOtherDesc", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 对象 的本地化字符串。
+        /// </summary>
+        internal static string PdfCounterparty {
+            get {
+                return ResourceManager.GetString("PdfCounterparty", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 供应商代码 的本地化字符串。
+        /// </summary>
+        internal static string PdfSupplierCode {
+            get {
+                return ResourceManager.GetString("PdfSupplierCode", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 事由 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealReason {
+            get {
+                return ResourceManager.GetString("PdfSealReason", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 是否为合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfIsContract {
+            get {
+                return ResourceManager.GetString("PdfIsContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 法务编号 的本地化字符串。
+        /// </summary>
+        internal static string PdfLegalNo {
+            get {
+                return ResourceManager.GetString("PdfLegalNo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合约型态 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractType {
+            get {
+                return ResourceManager.GetString("PdfContractType", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 非合约型态 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractType {
+            get {
+                return ResourceManager.GetString("PdfNonContractType", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 采购单号 的本地化字符串。
+        /// </summary>
+        internal static string PdfPurchaseOrderNo {
+            get {
+                return ResourceManager.GetString("PdfPurchaseOrderNo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 作废单号 的本地化字符串。
+        /// </summary>
+        internal static string PdfVoidOrderNo {
+            get {
+                return ResourceManager.GetString("PdfVoidOrderNo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 用印地点 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealLocation {
+            get {
+                return ResourceManager.GetString("PdfSealLocation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合同年限 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractYears {
+            get {
+                return ResourceManager.GetString("PdfContractYears", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合同期间 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractPeriod {
+            get {
+                return ResourceManager.GetString("PdfContractPeriod", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合同标的物 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractSubject {
+            get {
+                return ResourceManager.GetString("PdfContractSubject", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合同数量 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractQuantity {
+            get {
+                return ResourceManager.GetString("PdfContractQuantity", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合同价款 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractPrice {
+            get {
+                return ResourceManager.GetString("PdfContractPrice", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 币别 的本地化字符串。
+        /// </summary>
+        internal static string PdfCurrency {
+            get {
+                return ResourceManager.GetString("PdfCurrency", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 未税金额 的本地化字符串。
+        /// </summary>
+        internal static string PdfAmountExclTax {
+            get {
+                return ResourceManager.GetString("PdfAmountExclTax", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 含税金额 的本地化字符串。
+        /// </summary>
+        internal static string PdfAmountInclTax {
+            get {
+                return ResourceManager.GetString("PdfAmountInclTax", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 保证 的本地化字符串。
+        /// </summary>
+        internal static string PdfGuarantee {
+            get {
+                return ResourceManager.GetString("PdfGuarantee", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 设备类合同是否已明确验收内容及验收标准 的本地化字符串。
+        /// </summary>
+        internal static string PdfAcceptanceDefined {
+            get {
+                return ResourceManager.GetString("PdfAcceptanceDefined", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 需检附资料 的本地化字符串。
+        /// </summary>
+        internal static string PdfRequiredDocs {
+            get {
+                return ResourceManager.GetString("PdfRequiredDocs", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 法务确认 的本地化字符串。
+        /// </summary>
+        internal static string PdfLegalConfirm {
+            get {
+                return ResourceManager.GetString("PdfLegalConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 1.合同必备文件是否齐全 的本地化字符串。
+        /// </summary>
+        internal static string PdfLegalDocsComplete {
+            get {
+                return ResourceManager.GetString("PdfLegalDocsComplete", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 2.合同金额与提供的申请文件是否一致 的本地化字符串。
+        /// </summary>
+        internal static string PdfLegalAmountConsistent {
+            get {
+                return ResourceManager.GetString("PdfLegalAmountConsistent", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 3.是否为制式合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfLegalIsStandardContract {
+            get {
+                return ResourceManager.GetString("PdfLegalIsStandardContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 公司大章 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealOfficial {
+            get {
+                return ResourceManager.GetString("PdfSealOfficial", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 公司小章 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealStamp {
+            get {
+                return ResourceManager.GetString("PdfSealStamp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 SIGNING BAR 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealSigningBar {
+            get {
+                return ResourceManager.GetString("PdfSealSigningBar", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合同章 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealContractSeal {
+            get {
+                return ResourceManager.GetString("PdfSealContractSeal", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 其他 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealOther {
+            get {
+                return ResourceManager.GetString("PdfSealOther", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 保密协议 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeConfidential {
+            get {
+                return ResourceManager.GetString("PdfContractTypeConfidential", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 业务/销售服务合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeSales {
+            get {
+                return ResourceManager.GetString("PdfContractTypeSales", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 租赁合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeLease {
+            get {
+                return ResourceManager.GetString("PdfContractTypeLease", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 维护合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeMaintenance {
+            get {
+                return ResourceManager.GetString("PdfContractTypeMaintenance", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 固定资产采购合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeFixedAsset {
+            get {
+                return ResourceManager.GetString("PdfContractTypeFixedAsset", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 承揽合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeContracting {
+            get {
+                return ResourceManager.GetString("PdfContractTypeContracting", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 员工劳动合同 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeLabor {
+            get {
+                return ResourceManager.GetString("PdfContractTypeLabor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 供应商合约 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeSupplier {
+            get {
+                return ResourceManager.GetString("PdfContractTypeSupplier", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 其他 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractTypeOther {
+            get {
+                return ResourceManager.GetString("PdfContractTypeOther", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 验收单 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractAcceptance {
+            get {
+                return ResourceManager.GetString("PdfNonContractAcceptance", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 海关文件 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractCustoms {
+            get {
+                return ResourceManager.GetString("PdfNonContractCustoms", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 装箱单 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractPacking {
+            get {
+                return ResourceManager.GetString("PdfNonContractPacking", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 发票 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractInvoice {
+            get {
+                return ResourceManager.GetString("PdfNonContractInvoice", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 对账单 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractStatement {
+            get {
+                return ResourceManager.GetString("PdfNonContractStatement", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 其他 的本地化字符串。
+        /// </summary>
+        internal static string PdfNonContractOther {
+            get {
+                return ResourceManager.GetString("PdfNonContractOther", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 合约书 的本地化字符串。
+        /// </summary>
+        internal static string PdfReqDocContract {
+            get {
+                return ResourceManager.GetString("PdfReqDocContract", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 规格书 的本地化字符串。
+        /// </summary>
+        internal static string PdfReqDocSpec {
+            get {
+                return ResourceManager.GetString("PdfReqDocSpec", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 报价单 的本地化字符串。
+        /// </summary>
+        internal static string PdfReqDocQuotation {
+            get {
+                return ResourceManager.GetString("PdfReqDocQuotation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 验收标准书 的本地化字符串。
+        /// </summary>
+        internal static string PdfReqDocAcceptance {
+            get {
+                return ResourceManager.GetString("PdfReqDocAcceptance", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 其他 的本地化字符串。
+        /// </summary>
+        internal static string PdfReqDocOther {
+            get {
+                return ResourceManager.GetString("PdfReqDocOther", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 当地用印 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealLocationLocal {
+            get {
+                return ResourceManager.GetString("PdfSealLocationLocal", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 送台北用印 的本地化字符串。
+        /// </summary>
+        internal static string PdfSealLocationTaipei {
+            get {
+                return ResourceManager.GetString("PdfSealLocationTaipei", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 是 的本地化字符串。
+        /// </summary>
+        internal static string PdfYes {
+            get {
+                return ResourceManager.GetString("PdfYes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 否 的本地化字符串。
+        /// </summary>
+        internal static string PdfNo {
+            get {
+                return ResourceManager.GetString("PdfNo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 月金额 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractPriceMonthly {
+            get {
+                return ResourceManager.GetString("PdfContractPriceMonthly", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 总金额 的本地化字符串。
+        /// </summary>
+        internal static string PdfContractPriceTotal {
+            get {
+                return ResourceManager.GetString("PdfContractPriceTotal", resourceCulture);
+            }
+        }
 }
 }

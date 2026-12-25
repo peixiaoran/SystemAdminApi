@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -455,5 +455,236 @@
   </data>
   <data name="AgentUserUnavailable" xml:space="preserve">
     <value>申请人与代理人都必须在职且未冻结</value>
+  </data>
+  <data name="SealCompanyRequired" xml:space="preserve">
+    <value>用印法人不能为空</value>
+  </data>
+  <data name="SealDocNameRequired" xml:space="preserve">
+    <value>用印文件名称不能为空</value>
+  </data>
+  <data name="SealOtherDescRequired" xml:space="preserve">
+    <value>印章类别其他不能为空</value>
+  </data>
+  <data name="SealIsContractRequired" xml:space="preserve">
+    <value>请选择是否合约</value>
+  </data>
+  <data name="SealCurrencyRequired" xml:space="preserve">
+    <value>请选择币别</value>
+  </data>
+  <data name="SealLegalNoRequired" xml:space="preserve">
+    <value>若是合約情況下法務編號為必填</value>
+  </data>
+  <data name="SealLegalNoInvalid" xml:space="preserve">
+    <value>法務編號只能包含英文、數字、-(短橫線)</value>
+  </data>
+  <data name="SealSupplierCodeInvalid" xml:space="preserve">
+    <value>供应商代码只能填写英文、数字、中文字</value>
+  </data>
+  <data name="SealPurchaseOrderNoRequired" xml:space="preserve">
+    <value>勾选固定资产采购合约或承揽合约时，采购单号为必填</value>
+  </data>
+  <data name="SealPurchaseOrderNoInvalid" xml:space="preserve">
+    <value>采购单号只能填写英文、数字、中文字、-(短横线)、空格</value>
+  </data>
+  <data name="SealVoidOrderNoInvalid" xml:space="preserve">
+    <value>作废单号只能填写英文、数字、-(短横线)、空格</value>
+  </data>
+  <data name="SealGuaranteeInvalid" xml:space="preserve">
+    <value>保证只能填写英文、数字、中文字</value>
+  </data>
+  <data name="SealLocationRequired" xml:space="preserve">
+    <value>是合约时，当地用印/送台北用印至少需勾选一项</value>
+  </data>
+  <data name="SealContractTypeRequired" xml:space="preserve">
+    <value>是合约时，合约型态至少需勾选一项</value>
+  </data>
+  <data name="SealNonContractTypeRequired" xml:space="preserve">
+    <value>是否为合约选择“否”时，非合约型态至少需勾选一项</value>
+  </data>
+  <data name="SealCustodianFileRequired" xml:space="preserve">
+    <value>保管人请先上传用印单附件</value>
+  </data>
+  <data name="PdfSealApplicationTitle" xml:space="preserve">
+    <value>用印申请单</value>
+  </data>
+  <data name="PdfSealCompany" xml:space="preserve">
+    <value>申请用印法人</value>
+  </data>
+  <data name="PdfSealDocName" xml:space="preserve">
+    <value>用印文件名称/份数</value>
+  </data>
+  <data name="PdfSealCategory" xml:space="preserve">
+    <value>印章类别</value>
+  </data>
+  <data name="PdfSealOtherDesc" xml:space="preserve">
+    <value>其他说明</value>
+  </data>
+  <data name="PdfCounterparty" xml:space="preserve">
+    <value>对象</value>
+  </data>
+  <data name="PdfSupplierCode" xml:space="preserve">
+    <value>供应商代码</value>
+  </data>
+  <data name="PdfSealReason" xml:space="preserve">
+    <value>事由</value>
+  </data>
+  <data name="PdfIsContract" xml:space="preserve">
+    <value>是否为合约</value>
+  </data>
+  <data name="PdfLegalNo" xml:space="preserve">
+    <value>法务编号</value>
+  </data>
+  <data name="PdfContractType" xml:space="preserve">
+    <value>合约型态</value>
+  </data>
+  <data name="PdfNonContractType" xml:space="preserve">
+    <value>非合约型态</value>
+  </data>
+  <data name="PdfPurchaseOrderNo" xml:space="preserve">
+    <value>采购单号</value>
+  </data>
+  <data name="PdfVoidOrderNo" xml:space="preserve">
+    <value>作废单号</value>
+  </data>
+  <data name="PdfSealLocation" xml:space="preserve">
+    <value>用印地点</value>
+  </data>
+  <data name="PdfContractYears" xml:space="preserve">
+    <value>合同年限</value>
+  </data>
+  <data name="PdfContractPeriod" xml:space="preserve">
+    <value>合同期间</value>
+  </data>
+  <data name="PdfContractSubject" xml:space="preserve">
+    <value>合同标的物</value>
+  </data>
+  <data name="PdfContractQuantity" xml:space="preserve">
+    <value>合同数量</value>
+  </data>
+  <data name="PdfContractPrice" xml:space="preserve">
+    <value>合同价款</value>
+  </data>
+  <data name="PdfCurrency" xml:space="preserve">
+    <value>币别</value>
+  </data>
+  <data name="PdfAmountExclTax" xml:space="preserve">
+    <value>未税金额</value>
+  </data>
+  <data name="PdfAmountInclTax" xml:space="preserve">
+    <value>含税金额</value>
+  </data>
+  <data name="PdfGuarantee" xml:space="preserve">
+    <value>保证</value>
+  </data>
+  <data name="PdfAcceptanceDefined" xml:space="preserve">
+    <value>设备类合同是否已明确验收内容及验收标准</value>
+  </data>
+  <data name="PdfRequiredDocs" xml:space="preserve">
+    <value>需检附资料</value>
+  </data>
+  <data name="PdfLegalConfirm" xml:space="preserve">
+    <value>法务确认</value>
+  </data>
+  <data name="PdfLegalDocsComplete" xml:space="preserve">
+    <value>1.合同必备文件是否齐全</value>
+  </data>
+  <data name="PdfLegalAmountConsistent" xml:space="preserve">
+    <value>2.合同金额与提供的申请文件是否一致</value>
+  </data>
+  <data name="PdfLegalIsStandardContract" xml:space="preserve">
+    <value>3.是否为制式合约</value>
+  </data>
+  <data name="PdfSealOfficial" xml:space="preserve">
+    <value>公司大章</value>
+  </data>
+  <data name="PdfSealStamp" xml:space="preserve">
+    <value>公司小章</value>
+  </data>
+  <data name="PdfSealSigningBar" xml:space="preserve">
+    <value>SIGNING BAR</value>
+  </data>
+  <data name="PdfSealContractSeal" xml:space="preserve">
+    <value>合同章</value>
+  </data>
+  <data name="PdfSealOther" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="PdfContractTypeConfidential" xml:space="preserve">
+    <value>保密协议</value>
+  </data>
+  <data name="PdfContractTypeSales" xml:space="preserve">
+    <value>业务/销售服务合约</value>
+  </data>
+  <data name="PdfContractTypeLease" xml:space="preserve">
+    <value>租赁合约</value>
+  </data>
+  <data name="PdfContractTypeMaintenance" xml:space="preserve">
+    <value>维护合约</value>
+  </data>
+  <data name="PdfContractTypeFixedAsset" xml:space="preserve">
+    <value>固定资产采购合约</value>
+  </data>
+  <data name="PdfContractTypeContracting" xml:space="preserve">
+    <value>承揽合约</value>
+  </data>
+  <data name="PdfContractTypeLabor" xml:space="preserve">
+    <value>员工劳动合同</value>
+  </data>
+  <data name="PdfContractTypeSupplier" xml:space="preserve">
+    <value>供应商合约</value>
+  </data>
+  <data name="PdfContractTypeOther" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="PdfNonContractAcceptance" xml:space="preserve">
+    <value>验收单</value>
+  </data>
+  <data name="PdfNonContractCustoms" xml:space="preserve">
+    <value>海关文件</value>
+  </data>
+  <data name="PdfNonContractPacking" xml:space="preserve">
+    <value>装箱单</value>
+  </data>
+  <data name="PdfNonContractInvoice" xml:space="preserve">
+    <value>发票</value>
+  </data>
+  <data name="PdfNonContractStatement" xml:space="preserve">
+    <value>对账单</value>
+  </data>
+  <data name="PdfNonContractOther" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="PdfReqDocContract" xml:space="preserve">
+    <value>合约书</value>
+  </data>
+  <data name="PdfReqDocSpec" xml:space="preserve">
+    <value>规格书</value>
+  </data>
+  <data name="PdfReqDocQuotation" xml:space="preserve">
+    <value>报价单</value>
+  </data>
+  <data name="PdfReqDocAcceptance" xml:space="preserve">
+    <value>验收标准书</value>
+  </data>
+  <data name="PdfReqDocOther" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="PdfSealLocationLocal" xml:space="preserve">
+    <value>当地用印</value>
+  </data>
+  <data name="PdfSealLocationTaipei" xml:space="preserve">
+    <value>送台北用印</value>
+  </data>
+  <data name="PdfYes" xml:space="preserve">
+    <value>是</value>
+  </data>
+  <data name="PdfNo" xml:space="preserve">
+    <value>否</value>
+  </data>
+  <data name="PdfContractPriceMonthly" xml:space="preserve">
+    <value>月金额</value>
+  </data>
+  <data name="PdfContractPriceTotal" xml:space="preserve">
+    <value>总金额</value>
   </data>
 </root>

@@ -12,6 +12,7 @@ using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveCancell.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto;
+using SystemAdmin.Model.FormBusiness.Forms.SealApplication.Dto;
 using SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Dto;
 using SystemAdmin.Repository.FormBusiness.Forms;
 using SystemAdmin.Repository.FormBusiness.Workflow;
@@ -34,6 +35,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private readonly OverseasTripAppRepository _overseasTripAppRepo;
         private readonly InformationRequestRepository _informationRequestRepo;
         private readonly SystemAccountRequestRepository _systemAccountRequestRepo;
+        private readonly SealApplicationRepository _sealApplicationRepo;
         private readonly FormManager _formmanger;
         private readonly LocalizationService _localization;
         private readonly MinioService _minioService;
@@ -62,7 +64,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             }
         }
 
-        public FormPrintService(CurrentUser loginuser, ILogger<FormPrintService> logger, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, FormManager formmanger, LocalizationService localization, MinioService minioService)
+        public FormPrintService(CurrentUser loginuser, ILogger<FormPrintService> logger, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, SealApplicationRepository sealApplicationRepo, FormManager formmanger, LocalizationService localization, MinioService minioService)
         {
             _loginuser = loginuser;
             _logger = logger;
@@ -74,6 +76,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             _overseasTripAppRepo = overseasTripAppRepo;
             _informationRequestRepo = informationRequestRepo;
             _systemAccountRequestRepo = systemAccountRequestRepo;
+            _sealApplicationRepo = sealApplicationRepo;
             _formmanger = formmanger;
             _localization = localization;
             _minioService = minioService;
@@ -95,6 +98,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 "TRV" => await PrintOverseasTripAppPdf(id, checkPermission),
                 "INF" => await PrintInformationRequestPdf(id, checkPermission),
                 "SAA" => await PrintSystemAccountRequestPdf(id, checkPermission),
+                "SEA" => await PrintSealApplicationPdf(id, checkPermission),
                 _ => Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_this}PrintNotSupport"))
             };
         }
@@ -839,6 +843,261 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             5 => Msg("PdfRatingExcellent"),
             _ => string.Empty
         };
+
+        #endregion
+
+        #region 用印申请单PDF
+
+        private async Task<Result<FormPdfDto>> PrintSealApplicationPdf(long formId, bool checkPermission)
+        {
+            if (checkPermission && !await _formChecker.CanView(formId, "View"))
+            {
+                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+            }
+
+            var form = await _sealApplicationRepo.GetSealApplication(formId);
+            if (form == null)
+            {
+                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+            }
+
+            form.Attachment = await _formmanger.GetAttachmentList(formId);
+            form.CustodianAttachment = await _sealApplicationRepo.GetCustodianAttachmentList(formId);
+            form.AddReview = await _formmanger.GetAddReviewList(formId);
+            form.ReviewRecord = await _formmanger.GetReviewRecordList(formId);
+            form.StepFieldPermission = checkPermission
+                ? await _formmanger.GetStepFieldPermissionList(formId, _loginuser.UserId)
+                : [];
+
+            var pdf = new FormPdfDto
+            {
+                FileName = $"{Msg("PdfSealApplicationTitle")}_{form.FormNo}.pdf",
+                FileStream = BuildSealApplicationPdf(form)
+            };
+            return Result<FormPdfDto>.Ok(pdf);
+        }
+
+        private MemoryStream BuildSealApplicationPdf(SealApplicationDto form)
+        {
+            // 未配置流程（无当前步骤）时不按步骤栏位权限过滤
+            var show = form.CurrentStepId == null
+                ? new Func<string, bool>(_ => true)
+                : BuildFieldVisibility(form.StepFieldPermission);
+
+            var isContract = form.IsContract == true;
+            var isNonContract = form.IsContract == false;
+            var showSupplierFields = isContract && (form.ContractTypeFixedAsset || form.ContractTypeContracting);
+
+            var document = Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    ConfigurePage(page);
+
+                    page.Content().Column(column =>
+                    {
+                        ComposeTitle(column, Msg("PdfSealApplicationTitle"));
+
+                        var row1 = new List<PdfField>();
+                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
+                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
+                        ComposeFieldRow(column, row1);
+
+                        var row2 = new List<PdfField>();
+                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
+                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
+                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
+                        ComposeFieldRow(column, row2);
+
+                        if (show("SealCompany"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealCompany"), form.SealCompanyName ?? string.Empty) });
+                        }
+
+                        if (show("SealDocName"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealDocName"), form.SealDocName ?? string.Empty, MinHeight: 30f) });
+                        }
+
+                        if (show("SealCategory"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealCategory"), BuildSealCategoryText(form)) });
+                        }
+
+                        if (form.SealOther && show("SealCategory"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealOtherDesc"), form.SealOtherDesc ?? string.Empty) });
+                        }
+
+                        if (show("Counterparty"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfCounterparty"), form.Counterparty ?? string.Empty, MinHeight: 26f) });
+                        }
+
+                        if (showSupplierFields && show("SupplierCode"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSupplierCode"), form.SupplierCode ?? string.Empty) });
+                        }
+
+                        if (show("SealReason"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealReason"), form.SealReason ?? string.Empty, MinHeight: 26f) });
+                        }
+
+                        if (show("IsContract"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfIsContract"), YesNo(form.IsContract)) });
+                        }
+
+                        if (isContract && show("LegalNo"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalNo"), form.LegalNo ?? string.Empty) });
+                        }
+
+                        if (isContract && show("ContractType"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfContractType"), BuildContractTypeText(form)) });
+                        }
+
+                        if (isNonContract && show("NonContractType"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfNonContractType"), BuildNonContractTypeText(form)) });
+                        }
+
+                        if (showSupplierFields && show("PurchaseOrderNo"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfPurchaseOrderNo"), form.PurchaseOrderNo ?? string.Empty) });
+                        }
+
+                        if (show("VoidOrderNo"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfVoidOrderNo"), form.VoidOrderNo ?? string.Empty) });
+                        }
+
+                        if (isContract && show("SealLocation"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealLocation"), BuildSealLocationText(form)) });
+                        }
+
+                        if (isContract && show("ContractContent"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField>
+                            {
+                                new PdfField(Msg("PdfContractYears"), string.IsNullOrWhiteSpace(form.ContractYears) ? string.Empty : form.ContractYears),
+                                new PdfField(Msg("PdfContractPeriod"), $"{form.ContractStartDate?.ToString("yyyy-MM-dd")} ~ {form.ContractEndDate?.ToString("yyyy-MM-dd")}")
+                            });
+
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfContractSubject"), form.ContractSubject ?? string.Empty, MinHeight: 26f) });
+
+                            ComposeFieldRow(column, new List<PdfField>
+                            {
+                                new PdfField(Msg("PdfContractQuantity"), form.ContractQuantity?.ToString("0.##") ?? string.Empty),
+                                new PdfField(Msg("PdfContractPrice"), form.ContractPriceType == "Monthly" ? Msg("PdfContractPriceMonthly") : (form.ContractPriceType == "Total" ? Msg("PdfContractPriceTotal") : string.Empty))
+                            });
+
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfCurrency"), form.CurrencyName ?? string.Empty) });
+
+                            ComposeFieldRow(column, new List<PdfField>
+                            {
+                                new PdfField(Msg("PdfAmountExclTax"), form.AmountExclTax?.ToString("#,##0.##") ?? string.Empty),
+                                new PdfField(Msg("PdfAmountInclTax"), form.AmountInclTax?.ToString("#,##0.##") ?? string.Empty)
+                            });
+
+                            ComposeFieldRow(column, new List<PdfField>
+                            {
+                                new PdfField(Msg("PdfGuarantee"), form.Guarantee ?? string.Empty),
+                                new PdfField(Msg("PdfAcceptanceDefined"), YesNo(form.AcceptanceDefined))
+                            });
+                        }
+
+                        if (show("RequiredDocs"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfRequiredDocs"), BuildRequiredDocsText(form)) });
+                        }
+
+                        if (show("LegalConfirm"))
+                        {
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalDocsComplete"), YesNo(form.LegalDocsComplete)) });
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalAmountConsistent"), YesNo(form.LegalAmountConsistent)) });
+                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalIsStandardContract"), YesNo(form.LegalIsStandardContract)) });
+                        }
+
+                        if (show("Upload"))
+                        {
+                            ComposeAttachmentTable(column, form.Attachment);
+                        }
+
+                        if (show("AddReview"))
+                        {
+                            ComposeAddReviewTable(column, form.AddReview);
+                        }
+
+                        ComposeReviewRecordTable(column, form.ReviewRecord);
+                    });
+                });
+            });
+
+            return GeneratePdfStream(document);
+        }
+
+        private string YesNo(bool? value) => value == true ? Msg("PdfYes") : (value == false ? Msg("PdfNo") : string.Empty);
+
+        private string BuildSealCategoryText(SealApplicationDto form)
+        {
+            var items = new List<string>();
+            if (form.SealOfficial) items.Add(Msg("PdfSealOfficial"));
+            if (form.SealStamp) items.Add(Msg("PdfSealStamp"));
+            if (form.SealSigningBar) items.Add(Msg("PdfSealSigningBar"));
+            if (form.SealContract) items.Add(Msg("PdfSealContractSeal"));
+            if (form.SealOther) items.Add(Msg("PdfSealOther"));
+            return string.Join("、", items);
+        }
+
+        private string BuildContractTypeText(SealApplicationDto form)
+        {
+            var items = new List<string>();
+            if (form.ContractTypeConfidential) items.Add(Msg("PdfContractTypeConfidential"));
+            if (form.ContractTypeSales) items.Add(Msg("PdfContractTypeSales"));
+            if (form.ContractTypeLease) items.Add(Msg("PdfContractTypeLease"));
+            if (form.ContractTypeMaintenance) items.Add(Msg("PdfContractTypeMaintenance"));
+            if (form.ContractTypeFixedAsset) items.Add(Msg("PdfContractTypeFixedAsset"));
+            if (form.ContractTypeContracting) items.Add(Msg("PdfContractTypeContracting"));
+            if (form.ContractTypeLabor) items.Add(Msg("PdfContractTypeLabor"));
+            if (form.ContractTypeSupplier) items.Add(Msg("PdfContractTypeSupplier"));
+            if (form.ContractTypeOther) items.Add(Msg("PdfContractTypeOther"));
+            return string.Join("、", items);
+        }
+
+        private string BuildNonContractTypeText(SealApplicationDto form)
+        {
+            var items = new List<string>();
+            if (form.NonContractAcceptance) items.Add(Msg("PdfNonContractAcceptance"));
+            if (form.NonContractCustoms) items.Add(Msg("PdfNonContractCustoms"));
+            if (form.NonContractPacking) items.Add(Msg("PdfNonContractPacking"));
+            if (form.NonContractInvoice) items.Add(Msg("PdfNonContractInvoice"));
+            if (form.NonContractStatement) items.Add(Msg("PdfNonContractStatement"));
+            if (form.NonContractOther) items.Add(Msg("PdfNonContractOther"));
+            return string.Join("、", items);
+        }
+
+        private string BuildSealLocationText(SealApplicationDto form)
+        {
+            var items = new List<string>();
+            if (form.SealLocationLocal) items.Add(Msg("PdfSealLocationLocal"));
+            if (form.SealLocationTaipei) items.Add(Msg("PdfSealLocationTaipei"));
+            return string.Join("、", items);
+        }
+
+        private string BuildRequiredDocsText(SealApplicationDto form)
+        {
+            var items = new List<string>();
+            if (form.ReqDocContract) items.Add(Msg("PdfReqDocContract"));
+            if (form.ReqDocSpec) items.Add(Msg("PdfReqDocSpec"));
+            if (form.ReqDocQuotation) items.Add(Msg("PdfReqDocQuotation"));
+            if (form.ReqDocAcceptance) items.Add(Msg("PdfReqDocAcceptance"));
+            if (form.ReqDocOther) items.Add(Msg("PdfReqDocOther"));
+            return string.Join("、", items);
+        }
 
         #endregion
 

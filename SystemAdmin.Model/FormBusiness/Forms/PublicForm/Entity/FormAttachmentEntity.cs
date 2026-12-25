@@ -1,4 +1,4 @@
-﻿using SqlSugar;
+using SqlSugar;
 
 namespace SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity
 {
