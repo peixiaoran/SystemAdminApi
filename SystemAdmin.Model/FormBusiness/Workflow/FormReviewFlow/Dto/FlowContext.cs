@@ -38,6 +38,9 @@ namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewFlow.Dto
         /// </summary>
         public Dictionary<long, WorkflowStepOrgEntity> OrgConfigMap { get; set; } = new Dictionary<long, WorkflowStepOrgEntity>();
 
+        public Dictionary<long, WorkflowStepOrgFunctionEntity> OrgFunctionConfigMap { get; set; } = new();
+        public Dictionary<long, List<long>> OrgFunctionDepartments { get; set; } = new();
+
         /// <summary>
         /// 指定部门职级指派配置 (StepId -&gt; 配置)
         /// </summary>

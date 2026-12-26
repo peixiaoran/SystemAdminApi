@@ -466,6 +466,19 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
             return entity.Adapt<WorkflowStepOrgDto>();
         }
 
+        public async Task<WorkflowStepOrgFunctionDto?> GetWorkflowStepOrgFunction(long stepId)
+        {
+            var config = await _db.Queryable<WorkflowStepOrgFunctionEntity>()
+                .FirstAsync(row => row.StepId == stepId);
+            return config?.Adapt<WorkflowStepOrgFunctionDto>();
+        }
+
+        public Task<int> InsertWorkflowStepOrgFunction(WorkflowStepOrgFunctionEntity entity)
+            => _db.Insertable(entity).ExecuteCommandAsync();
+
+        public Task<int> DeleteWorkflowStepOrgFunction(long stepId)
+            => _db.Deleteable<WorkflowStepOrgFunctionEntity>().Where(row => row.StepId == stepId).ExecuteCommandAsync();
+
         /// <summary>
         /// 查询步骤-指定部门用户级别实体
         /// </summary>

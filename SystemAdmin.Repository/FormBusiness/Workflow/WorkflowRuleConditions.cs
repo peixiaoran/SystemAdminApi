@@ -1,4 +1,4 @@
-﻿using SqlSugar;
+using SqlSugar;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.SealApplication.Entity;
 
@@ -13,6 +13,105 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
         private readonly Dictionary<string, Func<long, Task<bool>>> _registry;
 
+        private static readonly Dictionary<string, Func<SealApplicationEntity, bool>> LeadSealRules =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                [nameof(FinCapital)] = FinCapital,
+                [nameof(FinLease)] = FinLease,
+                [nameof(FinExport)] = FinExport,
+                [nameof(FinReconcile)] = FinReconcile,
+                [nameof(RetiredFinCapital)] = RetiredFinCapital,
+                [nameof(RetiredFinLease)] = RetiredFinLease,
+                [nameof(RetiredFinExport)] = RetiredFinExport,
+                [nameof(RetiredFinReconcile)] = RetiredFinReconcile,
+                [nameof(SealLeadSalesNDA)] = SealLeadSalesNDA,
+                [nameof(SealLeadDualSite)] = SealLeadDualSite,
+                [nameof(SealLeadMonthlyLease)] = SealLeadMonthlyLease,
+                [nameof(SealLeadEquipDocs)] = SealLeadEquipDocs,
+                [nameof(SealLeadProjectQuote)] = SealLeadProjectQuote,
+                [nameof(SealLeadServices)] = SealLeadServices,
+                [nameof(SealLeadSettlement)] = SealLeadSettlement,
+                [nameof(SealLeadDelivery)] = SealLeadDelivery,
+            };
+
+        // 同一次选路共用表单快照，逐条判断时不重复查询。
+        public Func<string, Task<bool>> ForForm(long formId)
+        {
+            var seal = new Lazy<Task<SealApplicationEntity?>>(() => GetSealApplication(formId));
+            return async guidance =>
+            {
+                if (string.IsNullOrWhiteSpace(guidance)) return true;
+                if (LeadSealRules.TryGetValue(guidance, out var matches))
+                    return await seal.Value is { } application && matches(application);
+                return await ResolveRegistered(guidance, formId);
+            };
+        }
+
+        private static bool FinCapital(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeFixedAsset && (s.AmountInclTax ?? s.AmountExclTax) >= 100000m
+            && s.ReqDocQuotation && (s.AcceptanceDefined == false || !s.ReqDocAcceptance);
+
+        private static bool FinLease(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeLease && s.ContractPriceType == "Monthly"
+            && (s.AmountInclTax ?? s.AmountExclTax) >= 30000m && (s.SealContract || s.SealOfficial);
+
+        private static bool FinExport(SealApplicationEntity s) =>
+            s.IsContract == false && s.NonContractCustoms && s.NonContractInvoice
+            && (s.NonContractPacking || s.NonContractStatement) && s.SealOfficial;
+
+        private static bool FinReconcile(SealApplicationEntity s) =>
+            s.IsContract == false && s.NonContractInvoice && s.NonContractStatement
+            && s.NonContractAcceptance && (s.SealStamp || s.SealOfficial);
+
+        // 归档规则单独注册，便于按数据库导向直接定位。
+        private static bool RetiredFinCapital(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeFixedAsset && (s.AmountInclTax ?? s.AmountExclTax) >= 100000m
+            && s.ReqDocQuotation && (s.AcceptanceDefined == false || !s.ReqDocAcceptance);
+
+        private static bool RetiredFinLease(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeLease && s.ContractPriceType == "Monthly"
+            && (s.AmountInclTax ?? s.AmountExclTax) >= 30000m && (s.SealContract || s.SealOfficial);
+
+        private static bool RetiredFinExport(SealApplicationEntity s) =>
+            s.IsContract == false && s.NonContractCustoms && s.NonContractInvoice
+            && (s.NonContractPacking || s.NonContractStatement) && s.SealOfficial;
+
+        private static bool RetiredFinReconcile(SealApplicationEntity s) =>
+            s.IsContract == false && s.NonContractInvoice && s.NonContractStatement
+            && s.NonContractAcceptance && (s.SealStamp || s.SealOfficial);
+
+        private static bool SealLeadSalesNDA(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeConfidential
+                    && s.ContractTypeSales && (s.SealOfficial || s.SealContract);
+
+        private static bool SealLeadDualSite(SealApplicationEntity s) =>
+            s.IsContract == true && s.SealLocationLocal && s.SealLocationTaipei
+                    && s.SealOfficial && (s.SealStamp || s.SealSigningBar);
+
+        private static bool SealLeadMonthlyLease(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeLease
+                    && s.ContractPriceType == "Monthly" && (s.AmountInclTax ?? s.AmountExclTax) >= 20000m;
+
+        private static bool SealLeadEquipDocs(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeFixedAsset
+                    && s.AcceptanceDefined == true && s.ReqDocSpec && !s.ReqDocAcceptance;
+
+        private static bool SealLeadProjectQuote(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeContracting
+                    && s.ContractPriceType == "Total" && s.ReqDocQuotation && (s.AmountInclTax ?? s.AmountExclTax) >= 30000m;
+
+        private static bool SealLeadServices(SealApplicationEntity s) =>
+            s.IsContract == true && s.ContractTypeMaintenance
+                    && (s.ContractTypeSupplier || s.ContractTypeLabor) && s.SealContract;
+
+        private static bool SealLeadSettlement(SealApplicationEntity s) =>
+            s.IsContract == false && s.NonContractInvoice
+                    && s.NonContractStatement && (s.SealOfficial || s.SealStamp);
+
+        private static bool SealLeadDelivery(SealApplicationEntity s) =>
+            s.IsContract == false && s.NonContractAcceptance
+                    && s.NonContractPacking && (s.SealOfficial || s.SealSigningBar);
+
         public WorkflowRuleConditions(SqlSugarScope db)
         {
             _db = db;
@@ -26,10 +125,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 [nameof(SealVoidOrOtherSeal)] = SealVoidOrOtherSeal,
                 [nameof(SealContract)] = SealContract,
                 [nameof(SealNonContract)] = SealNonContract,
+                [nameof(SealLeadContractRisk)] = SealLeadContractRisk,
+                [nameof(SealLeadSpecialUse)] = SealLeadSpecialUse,
             };
         }
 
-        public async Task<bool> Resolve(string guidance, long formId)
+        public Task<bool> Resolve(string guidance, long formId) => ForForm(formId)(guidance);
+
+        private async Task<bool> ResolveRegistered(string guidance, long formId)
         {
             if (string.IsNullOrWhiteSpace(guidance))
             {
@@ -112,6 +215,26 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             var seal = await GetSealApplication(formId);
             return seal != null && seal.IsContract == false;
+        }
+
+        public async Task<bool> SealLeadContractRisk(long formId)
+        {
+            var seal = await GetSealApplication(formId);
+            if (seal?.IsContract != true) return false;
+
+            var amount = seal.AmountInclTax ?? seal.AmountExclTax;
+            return amount >= 100000m
+                || (amount >= 50000m && seal.ContractTypeFixedAsset && seal.AcceptanceDefined == false);
+        }
+
+        public async Task<bool> SealLeadSpecialUse(long formId)
+        {
+            var seal = await GetSealApplication(formId);
+            if (seal == null) return false;
+
+            return !string.IsNullOrWhiteSpace(seal.VoidOrderNo) || seal.SealOther
+                || (seal.IsContract == false && seal.NonContractCustoms
+                    && (seal.NonContractPacking || seal.NonContractInvoice) && seal.SealOfficial);
         }
 
         private async Task<SealApplicationEntity?> GetSealApplication(long formId)

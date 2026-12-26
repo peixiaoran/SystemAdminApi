@@ -71,6 +71,8 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         /// </summary>
         public WorkflowStepOrgDto workflowStepOrg { get; set; } = new WorkflowStepOrgDto();
 
+        public WorkflowStepOrgFunctionDto? workflowStepOrgFunction { get; set; }
+
         /// <summary>
         /// 审批步骤组织架构来源实体
         /// </summary>

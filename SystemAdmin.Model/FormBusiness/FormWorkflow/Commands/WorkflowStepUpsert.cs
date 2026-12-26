@@ -60,6 +60,8 @@
         /// </summary>
         public WorkflowStepOrgUpsert stepOrgUpsert { get; set; } = new WorkflowStepOrgUpsert();
 
+        public WorkflowStepOrgFunctionUpsert stepOrgFunctionUpsert { get; set; } = new();
+
         /// <summary>
         /// 步骤指定部门用户级别新增/修改类
         /// </summary>

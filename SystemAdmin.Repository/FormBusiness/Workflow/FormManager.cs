@@ -201,13 +201,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             // 没有匹配到规则时保持 null
             long? ruleId = null;
+            var matchesRule = _workflowRuleConditions.ForForm(formId);
 
             // 优先级1：职级Id、导向都不为 null —— 职级要匹配，导向条件也要成立
             foreach (var rule in ruleList.Where(rule => rule.PositionId != null
                                                      && !string.IsNullOrWhiteSpace(rule.Guidance)
                                                      && rule.PositionId == appPositionId))
             {
-                if (await _workflowRuleConditions.Resolve(rule.Guidance!, formId))
+                if (await matchesRule(rule.Guidance!))
                 {
                     ruleId = rule.RuleId;
                     break;

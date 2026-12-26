@@ -12,6 +12,7 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Repository.FormBusiness.FormWorkflow;
 using SystemAdmin.Repository.FormBusiness.Workflow;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
+using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 {
@@ -144,6 +145,37 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             return null;
         }
 
+        private async Task<bool> IsValidOrgFunction(WorkflowStepUpsert upsert)
+        {
+            if (!Enum.TryParse<Assignment>(upsert.Assignment, true, out var assignment) || !Enum.IsDefined(assignment))
+                return false;
+            if (upsert.IsStartStep == 1 || assignment != Assignment.OrgFunction)
+                return true;
+
+            var config = upsert.stepOrgFunctionUpsert;
+            return config != null
+                && long.TryParse(config.DepartmentLevelId, out var levelId)
+                && long.TryParse(config.PositionId, out var positionId)
+                && !string.IsNullOrWhiteSpace(config.DepartmentFunctions)
+                && await _db.Queryable<DictionaryInfoEntity>()
+                    .AnyAsync(d => d.DicType == "Functions" && d.DicCode == config.DepartmentFunctions)
+                && await _db.Queryable<DepartmentLevelEntity>().AnyAsync(d => d.DepartmentLevelId == levelId)
+                && await _db.Queryable<PositionInfoEntity>().AnyAsync(p => p.PositionId == positionId);
+        }
+
+        private Task<int> InsertOrgFunction(long stepId, WorkflowStepOrgFunctionUpsert config)
+        {
+            return _workflowStepRepo.InsertWorkflowStepOrgFunction(new WorkflowStepOrgFunctionEntity
+            {
+                StepId = stepId,
+                DepartmentLevelId = long.Parse(config.DepartmentLevelId),
+                DepartmentFunctions = config.DepartmentFunctions,
+                PositionId = long.Parse(config.PositionId),
+                CreatedBy = _loginuser.UserId,
+                CreatedDate = DateTime.Now
+            });
+        }
+
         /// <summary>
         /// 新增步骤
         /// </summary>
@@ -151,6 +183,9 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowStep(WorkflowStepUpsert upsert)
         {
+            if (!await IsValidOrgFunction(upsert))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}OrgFunctionInvalid"));
+
             var userValidation = await ValidateAssignedUsers(upsert);
             if (userValidation != null)
                 return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{userValidation}"));
@@ -207,6 +242,10 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                         CreatedDate = DateTime.Now
                     };
                     insertOrgCount = await _workflowStepRepo.InsertWorkflowStepOrg(orgEntity);
+                }
+                else if (upsert.Assignment.MatchEnum(Assignment.OrgFunction))
+                {
+                    insertOrgCount = await InsertOrgFunction(stepId, upsert.stepOrgFunctionUpsert);
                 }
                 else if (upsert.Assignment.MatchEnum(Assignment.DeptUser))
                 {
@@ -284,6 +323,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                     await ReviewTaskLock.AcquireAsync(_db, _localization);
                     var stepCount = await _workflowStepRepo.DeleteWorkflowStep(long.Parse(stepId));
                     var orgCount = await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(stepId));
+                    orgCount += await _workflowStepRepo.DeleteWorkflowStepOrgFunction(long.Parse(stepId));
                     var deptUserCount = await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(stepId));
                     var userCount = await _workflowStepRepo.DeleteWorkflowStepUser(long.Parse(stepId));
                     var customCount = await _workflowStepRepo.DeleteWorkflowStepCustom(long.Parse(stepId));
@@ -304,6 +344,9 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowStep(WorkflowStepUpsert upsert)
         {
+            if (!await IsValidOrgFunction(upsert))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}OrgFunctionInvalid"));
+
             var userValidation = await ValidateAssignedUsers(upsert);
             if (userValidation != null)
                 return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{userValidation}"));
@@ -343,6 +386,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 await ReviewTaskLock.AcquireAsync(_db, _localization);
                 var stepCount = await _workflowStepRepo.UpdateWorkflowStep(stepEntity);
                 await _workflowStepRepo.DeleteWorkflowStepOrg(long.Parse(upsert.StepId));
+                await _workflowStepRepo.DeleteWorkflowStepOrgFunction(stepEntity.StepId);
                 await _workflowStepRepo.DeleteWorkflowStepDeptUser(long.Parse(upsert.StepId));
                 await _workflowStepRepo.DeleteWorkflowStepUser(long.Parse(upsert.StepId));
                 await _workflowStepRepo.DeleteWorkflowStepCustom(long.Parse(upsert.StepId));
@@ -365,6 +409,10 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                         CreatedDate = DateTime.Now
                     };
                     insertStepOrgCount = await _workflowStepRepo.InsertWorkflowStepOrg(stepOrgEntity);
+                }
+                else if (upsert.Assignment.MatchEnum(Assignment.OrgFunction))
+                {
+                    insertStepOrgCount = await InsertOrgFunction(stepEntity.StepId, upsert.stepOrgFunctionUpsert);
                 }
                 else if (upsert.Assignment.MatchEnum(Assignment.DeptUser))
                 {
@@ -442,6 +490,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var entity = await _workflowStepRepo.GetWorkflowStepEntity(long.Parse(stepId));
 
             entity.workflowStepOrg = await _workflowStepRepo.GetWorkflowStepOrgEntity(long.Parse(stepId));
+            if (entity.Assignment.MatchEnum(Assignment.OrgFunction))
+                entity.workflowStepOrgFunction = await _workflowStepRepo.GetWorkflowStepOrgFunction(long.Parse(stepId));
             entity.workflowStepDeptUser = await _workflowStepRepo.GetWorkflowStepDeptUserEntity(long.Parse(stepId));
             entity.workflowStepUser = await _workflowStepRepo.GetWorkflowStepUserEntity(long.Parse(stepId));
             entity.workflowStepCustom = await _workflowStepRepo.GetWorkflowStepCustomEntity(long.Parse(stepId));

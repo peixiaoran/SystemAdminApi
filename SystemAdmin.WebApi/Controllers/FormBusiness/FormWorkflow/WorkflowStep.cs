@@ -4,6 +4,7 @@ using SystemAdmin.Model.FormBusiness.FormWorkflow.Dto;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Queries;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Service.FormBusiness.FormWorkflow;
+using SystemAdmin.Service.SystemBasicMgmt.SystemBasicData;
 using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
@@ -59,6 +60,13 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         {
             return await _workflowStepService.GetDepartmentLevelDrop();
         }
+
+        [HttpPost]
+        [Tags("表单业务管理-表单流程配置")]
+        [EndpointSummary("[流程步骤详情] 部门职能下拉")]
+        public Task<Result<List<DepartmentFunctionsDropDto>>> GetDepartmentFunctionsDrop(
+            [FromServices] DepartmentInfoService departments)
+            => departments.GetDepartmentFunctionsDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]

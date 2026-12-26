@@ -29,5 +29,10 @@
         /// 加审
         /// </summary>
         AddReview = 5,
+
+        /// <summary>
+        /// 组织架构【职能】
+        /// </summary>
+        OrgFunction = 6,
     }
 }

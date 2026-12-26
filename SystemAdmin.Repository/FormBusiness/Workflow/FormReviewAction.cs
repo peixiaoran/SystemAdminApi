@@ -150,9 +150,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 // 当前步骤的规则配置
                 var currentRuleStep = await GetNextStep(ruleId, stepInfo.StepId);
 
-                await EnsurePendingReviewExists(formId, stepInfo.StepId, stepInfo);
+                bool hasReviewers = await EnsurePendingReviewExists(formId, stepInfo.StepId, stepInfo);
+                bool shouldSkip = stepInfo.Assignment == Assignment.OrgFunction.ToEnumString()
+                    ? !hasReviewers
+                    : await ShouldSkipStep(formId, stepInfo);
 
-                if (await ShouldSkipStep(formId, stepInfo))
+                if (shouldSkip)
                 {
                     await DeletePendingReview(formId, stepInfo.StepId);
 
@@ -419,12 +422,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 初始化指定步骤的待审批人
         /// </summary>
-        public async Task EnsurePendingReviewExists(long formId, long stepId, WorkflowStepEntity? stepInfo = null)
+        public async Task<bool> EnsurePendingReviewExists(long formId, long stepId, WorkflowStepEntity? stepInfo = null)
         {
             bool hasPending = await HasPendingReview(formId, stepId);
             if (hasPending)
             {
-                return;
+                return true;
             }
 
             // 调用方已取得步骤时直接复用
@@ -433,6 +436,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                   .FirstAsync();
 
             var reviewUser = await GetActualConStepReviewUser(formId, stepInfo);
+            if (reviewUser.Count == 0) return false;
 
             // 始终存实/兼归属人
             var pendingRecords = reviewUser
@@ -444,6 +448,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                      AppointmentType = review.AppointmentType,
                                  }).ToList();
             await _db.Insertable(pendingRecords).ExecuteCommandAsync();
+            return true;
         }
 
         /// <summary>
@@ -623,12 +628,30 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                                .ToParentListAsync(dept => dept.ParentId, formDetail.DeptId);
                 result = await GetOrgReviewUserCore(applyParentDept, orgInfo.DeptLeaveId, orgInfo.PositionId, stepInfo.ReviewMode, withAgent);
             }
+            else if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
+            {
+                var config = await _db.Queryable<WorkflowStepOrgFunctionEntity>()
+                    .FirstAsync(row => row.StepId == stepInfo.StepId);
+                if (config == null) return new List<UserAppointment>();
+
+                var candidates = await OrgFunctionResolver.Resolve(_db, formDetail.DeptId, [config]);
+                result = new List<UserAppointment>();
+                if (candidates.TryGetValue(stepInfo.StepId, out var departmentIds))
+                {
+                    foreach (var departmentId in departmentIds)
+                    {
+                        result = await GetDeptUserReviewUserCore(departmentId, config.PositionId,
+                            stepInfo.ReviewMode, withAgent, allowDowngrade: false);
+                        if (result.Count > 0) break;
+                    }
+                }
+            }
             else if (stepInfo.Assignment == Assignment.DeptUser.ToEnumString())
             {
                 var deptUserInfo = await _db.Queryable<WorkflowStepDeptUserEntity>()
-                                            .With(SqlWith.NoLock)
-                                            .Where(stepdeptuser => stepdeptuser.StepId == stepInfo.StepId)
-                                            .FirstAsync();
+                    .With(SqlWith.NoLock)
+                    .FirstAsync(row => row.StepId == stepInfo.StepId);
+                if (deptUserInfo == null) return new List<UserAppointment>();
                 result = await GetDeptUserReviewUserCore(deptUserInfo.DepartmentId, deptUserInfo.PositionId, stepInfo.ReviewMode, withAgent);
             }
             else if (stepInfo.Assignment == Assignment.AssignedUser.ToEnumString())
@@ -844,7 +867,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 查询审批人身份 - 按指定部门职级
         /// </summary>
-        private async Task<List<UserAppointment>> GetDeptUserReviewUserCore(long departmentId, long positionId, string reviewMode, bool withAgent)
+        private async Task<List<UserAppointment>> GetDeptUserReviewUserCore(long departmentId, long positionId, string reviewMode, bool withAgent, bool allowDowngrade = true)
         {
             int positionSort = await _db.Queryable<PositionInfoEntity>()
                                         .With(SqlWith.NoLock)
@@ -858,7 +881,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 new SugarParameter("@DepartmentId", departmentId),
                 new SugarParameter("@PositionSort", positionSort));
 
-            if (exactResult.Any())
+            if (exactResult.Any() || !allowDowngrade)
             {
                 return exactResult;
             }
@@ -1062,6 +1085,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         public async Task<bool> ShouldSkipStep(long formId, WorkflowStepEntity stepInfo)
         {
+            if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
+            {
+                return (await GetStepReviewUser(formId, stepInfo)).Count == 0;
+            }
+
             // 加审步骤
             if (stepInfo.Assignment == Assignment.AddReview.ToEnumString())
             {
@@ -1280,10 +1308,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                      }).Where(instance => instance.FormId == formId)
                      .ExecuteCommandAsync();
 
-            await EnsurePendingReviewExists(formId, rejectStepId);
-
             // 目标步骤无人可审时视为无效驳回，避免单据卡死
-            if (!await HasPendingReview(formId, rejectStepId))
+            if (!await EnsurePendingReviewExists(formId, rejectStepId))
             {
                 return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}RejectStepInvalid"));
             }

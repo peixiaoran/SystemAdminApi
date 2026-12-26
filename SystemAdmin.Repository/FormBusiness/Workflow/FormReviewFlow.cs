@@ -198,6 +198,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             var orgStepIds = AssignedStepIds(assignStepIds, Assignment.Org);
             var deptUserStepIds = AssignedStepIds(assignStepIds, Assignment.DeptUser);
+            var functionStepIds = AssignedStepIds(assignStepIds, Assignment.OrgFunction);
             var userStepIds = AssignedStepIds(assignStepIds, Assignment.AssignedUser);
             var customStepIds = AssignedStepIds(assignStepIds, Assignment.Custom);
             var addReviewStepIds = AssignedStepIds(assignStepIds, Assignment.AddReview);
@@ -208,6 +209,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 : await _db.Queryable<DepartmentInfoEntity>()
                            .With(SqlWith.NoLock)
                            .ToParentListAsync(dept => dept.ParentId, formDetail.DeptId);
+
+            var functionConfigs = functionStepIds.Count == 0
+                ? new List<WorkflowStepOrgFunctionEntity>()
+                : await _db.Queryable<WorkflowStepOrgFunctionEntity>()
+                    .Where(config => functionStepIds.Contains(config.StepId)).ToListAsync();
+            var functionDepartments = await OrgFunctionResolver.Resolve(_db, formDetail.DeptId, functionConfigs);
 
             var orgConfigs = orgStepIds.Count == 0
                 ? new List<WorkflowStepOrgEntity>()
@@ -286,6 +293,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 RuleStepSortMap = ruleSortMap,
                 FirstStepId = ruleSteps.FirstOrDefault(rule => rule.SortOrder == 1)?.CurrentStepId,
                 ApplyParentDept = applyParentDept,
+                OrgFunctionConfigMap = functionConfigs.ToDictionary(config => config.StepId),
+                OrgFunctionDepartments = functionDepartments,
                 OrgConfigMap = orgConfigs.ToDictionary(config => config.StepId),
                 DeptUserConfigMap = deptUserConfigs.ToDictionary(config => config.StepId),
                 UserConfigMap = userConfigs.GroupBy(config => config.StepId)
@@ -421,6 +430,19 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return request;
             }
 
+            if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
+            {
+                request.SkipWhenEmpty = true;
+                request.AllowDowngrade = false;
+                if (context.OrgFunctionConfigMap.TryGetValue(stepInfo.StepId, out var config)
+                    && context.OrgFunctionDepartments.TryGetValue(stepInfo.StepId, out var departments))
+                {
+                    request.DepartmentCandidates = departments;
+                    request.PositionSort = context.PositionSort(config.PositionId);
+                }
+                return request;
+            }
+
             if (stepInfo.Assignment == Assignment.DeptUser.ToEnumString())
             {
                 if (!context.DeptUserConfigMap.TryGetValue(stepInfo.StepId, out var deptUserInfo)
@@ -531,7 +553,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 request.Item.Review.StepReviewUser.RemoveAll(user => !ReferenceEquals(user, first));
             }
 
-            // 自定义 / 加审步骤查不到人即跳过
+            // 按指派类型配置，无可用审批人时标记跳过
             foreach (var request in requests.Where(request => request.SkipWhenEmpty && request.Item.Review.StepReviewUser.Count == 0))
             {
                 request.Item.Review.Skip = 1;
@@ -594,24 +616,30 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         private async Task FillDeptRequests(List<StepUserRequest> requests)
         {
-            var deptRequests = requests.Where(request => request.Filter == ReviewUserFilter.Dept).ToList();
-            if (deptRequests.Count == 0)
-            {
-                return;
-            }
-
+            var deptRequests = requests.Where(request => request.Filter == ReviewUserFilter.Dept
+                || request.DepartmentCandidates.Count > 0);
             foreach (var group in deptRequests.GroupBy(request => request.IsReview))
             {
-                var comboKeys = BuildComboKeys(group, request => (request.DepartmentId, request.PositionSort));
-                string comboValues = string.Join(",", comboKeys.Select(combo => $"({combo.Value},{AsBigInt(combo.Key.Item1)},{combo.Key.Item2})"));
-
-                var batch = await QueryExactReviewUsersBatch(ReviewUserFilter.Dept, parentDeptIds: string.Empty, group.Key, comboValues);
+                var comboKeys = group.SelectMany(request => Candidates(request)
+                        .Select(departmentId => (departmentId, request.PositionSort)))
+                    .Distinct().Select((key, index) => (key, index))
+                    .ToDictionary(item => item.key, item => item.index + 1);
+                string comboValues = string.Join(",", comboKeys.Select(combo =>
+                    $"({combo.Value},{AsBigInt(combo.Key.departmentId)},{combo.Key.PositionSort})"));
+                var batch = await QueryExactReviewUsersBatch(ReviewUserFilter.Dept, string.Empty, group.Key, comboValues);
 
                 foreach (var request in group)
                 {
-                    AppendReviewUsers(request, batch, comboKeys[(request.DepartmentId, request.PositionSort)]);
+                    foreach (var departmentId in Candidates(request))
+                    {
+                        AppendReviewUsers(request, batch, comboKeys[(departmentId, request.PositionSort)]);
+                        if (request.Item.Review.StepReviewUser.Count > 0) break;
+                    }
                 }
             }
+
+            static List<long> Candidates(StepUserRequest request) =>
+                request.DepartmentCandidates.Count > 0 ? request.DepartmentCandidates : [request.DepartmentId];
         }
 
         /// <summary>
@@ -810,6 +838,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             /// <summary>目标部门（指定部门职级过滤 / 降级起点）</summary>
             public long DepartmentId { get; set; }
+
+            public List<long> DepartmentCandidates { get; set; } = new();
 
             /// <summary>目标职级排序（过滤 / 降级起点）</summary>
             public int PositionSort { get; set; }

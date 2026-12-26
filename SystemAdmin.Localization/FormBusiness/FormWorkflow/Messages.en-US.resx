@@ -210,4 +210,7 @@
   <data name="HandoverSuccess" xml:space="preserve"><value>Handover completed</value></data>
   <data name="HandoverInvalidRecord" xml:space="preserve"><value>Please select a valid handover record</value></data>
   <data name="HandoverSelectItems" xml:space="preserve"><value>Please select at least one item to hand over</value></data>
+  <data name="WorkflowStepOrgFunctionInvalid" xml:space="preserve">
+    <value>Select a valid assignment, department level, function and position.</value>
+  </data>
 </root>
