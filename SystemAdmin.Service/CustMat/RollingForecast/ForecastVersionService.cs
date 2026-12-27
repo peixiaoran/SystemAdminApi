@@ -16,6 +16,9 @@ using SystemAdmin.Repository.CustMat.RollingForecast;
 
 namespace SystemAdmin.Service.CustMat.RollingForecast
 {
+    /// <summary>
+    /// 预测版本服务类
+    /// </summary>
     public class ForecastVersionService
     {
         private readonly CurrentUser _loginuser;
@@ -39,8 +42,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 新增预测版本
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertForecastVersion(ForecastVersionUpsert upsert)
         {
             var nonLockedVersionCode = await _forecastVersionRepo.GetNonLockedVersionCode();
@@ -84,8 +85,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 修改预测版本
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateForecastVersion(ForecastVersionUpsert upsert)
         {
             var versionId = long.Parse(upsert.VersionId);
@@ -122,8 +121,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 解锁预测版本
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public Task<Result<int>> UnlockForecastVersion(string versionId)
         {
             return ChangeForecastVersionStatus(versionId, ForecastVersionStatus.Unlock, $"{_this}UnlockSuccess", $"{_this}UnlockFailed");
@@ -132,8 +129,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 锁定预测版本
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public Task<Result<int>> LockForecastVersion(string versionId)
         {
             return ChangeForecastVersionStatus(versionId, ForecastVersionStatus.Lock, $"{_this}LockSuccess", $"{_this}LockFailed");
@@ -142,11 +137,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 修改预测版本状态
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="status"></param>
-        /// <param name="successKey"></param>
-        /// <param name="failureKey"></param>
-        /// <returns></returns>
         private async Task<Result<int>> ChangeForecastVersionStatus(string versionId, ForecastVersionStatus status, string successKey, string failureKey)
         {
             var id = long.Parse(versionId);
@@ -182,10 +172,8 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         }
 
         /// <summary>
-        /// 锁定前校验：找出有客户对照关系、但本版本尚未上传预测的公司料号，按对应客户归集后生成提示文案；全部已上传时返回null
+        /// 校验锁定前是否存在未上传预测的料号，无缺失时返回 null
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         private async Task<string?> BuildUnuploadedPartNumbersMessage(long versionId)
         {
             var customers = await _forecastVersionRepo.GetCompanyPartNumberCustomers();
@@ -207,8 +195,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 锁定版本时归档每个业务人员的周明细到 ForecastWeeklyArchive
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         private async Task ArchiveForecastWeeklyDetails(long versionId)
         {
             var version = await _forecastVersionRepo.GetForecastVersion(versionId);
@@ -271,9 +257,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 按料号填充本周/上周合计及环比变化百分比
         /// </summary>
-        /// <param name="version"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private async Task FillTotalsAndChangeRates(ForecastVersionEntity version, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             foreach (var row in rows)
@@ -302,8 +285,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 生成预测周明细的列，前21列按天，之后13列按周
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <returns></returns>
         private static List<FoWeeklyPeriodDto> BuildPeriods(DateTime startDate)
         {
             const int dayCount = 21;
@@ -338,9 +319,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 预测版本解锁/锁定后，邮件通知业务人员
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="status"></param>
-        /// <returns></returns>
         private async Task NotifySalesUsersByStatusChange(long versionId, ForecastVersionStatus status)
         {
             try
@@ -400,8 +378,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 取指定日期当天的最后一刻
         /// </summary>
-        /// <param name="date"></param>
-        /// <returns></returns>
         private static DateTime EndOfDay(DateTime date)
         {
             return date.Date.AddDays(1).AddSeconds(-1);
@@ -410,8 +386,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 删除预测版本
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteForecastVersion(string versionId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -429,8 +403,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 查询预测版本实体
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<Result<ForecastVersionDto>> GetForecastVersionEntity(string versionId)
         {
             var entity = await _forecastVersionRepo.GetForecastVersionEntity(long.Parse(versionId));
@@ -440,8 +412,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 查询预测版本分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
             return await _forecastVersionRepo.GetForecastVersionPage(getPage);

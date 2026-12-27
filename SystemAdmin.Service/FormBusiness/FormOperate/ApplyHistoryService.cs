@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 申请记录服务类
+    /// </summary>
     public class ApplyHistoryService
 
     {
@@ -36,7 +39,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _applyHistoryRepo.GetFormGroupDrop();
@@ -46,7 +48,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _applyHistoryRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -56,7 +57,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询申请记录分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormHistoryDto>> GetApplyHistoryPage(GetApplyHistoryPage getpage)
         {
             return await _applyHistoryRepo.GetApplyHistoryPage(getpage, _loginuser.UserId);
@@ -65,8 +65,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询待审批人用户
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
             var list = await _applyHistoryRepo.GetFormPendingUsers(long.Parse(formId));
@@ -76,7 +74,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单撤回
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<int>> WithdrawForm(string formId)
         {
             var withCount = await _db.ExecuteInTranAsync(async () =>
@@ -107,7 +104,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单撤回并作废
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<int>> WithdrawAndVoidForm(string formId)
         {
             var count = await _db.ExecuteInTranAsync(async () =>

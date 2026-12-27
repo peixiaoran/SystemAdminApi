@@ -10,6 +10,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemConfig;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 币别资料服务类
+    /// </summary>
     public class CurrencyInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -31,8 +34,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 新增币别信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertCurrencyInfo(CurrencyInfoUpsert upsert)
         {
             var entity = new CurrencyInfoEntity()
@@ -61,8 +62,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 删除币别信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteCurrencyInfo(CurrencyInfoUpsert upsert)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -80,8 +79,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 修改币别信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateCurrencyInfo(CurrencyInfoUpsert upsert)
         {
             var entity = new CurrencyInfoEntity()
@@ -110,8 +107,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询币别实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<Result<CurrencyInfoDto>> GetCurrencyInfoEntity(GetCurrencyInfoEntity getEntity)
         {
             var entity = await _currencyInfoRepo.GetCurrencyInfoEntity(long.Parse(getEntity.CurrencyId));
@@ -121,8 +116,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询币别分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CurrencyInfoDto>> GetCurrencyInfoPage(GetCurrencyInfoPage getPage)
         {
             var page = await _currencyInfoRepo.GetCurrencyInfoPage(getPage);

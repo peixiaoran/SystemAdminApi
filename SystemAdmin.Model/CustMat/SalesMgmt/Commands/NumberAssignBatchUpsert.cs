@@ -16,7 +16,7 @@ namespace SystemAdmin.Model.CustMat.SalesMgmt.Commands
         public string SalesUserId { get; set; } = string.Empty;
 
         /// <summary>
-        /// 更新范围：0-仅补未配置的料号（已配置的保留原负责人）；1-全部覆盖（含已配置的料号）
+        /// 更新范围：0 仅补未配置料号，1 覆盖全部料号
         /// </summary>
         public int UpdateMode { get; set; }
     }

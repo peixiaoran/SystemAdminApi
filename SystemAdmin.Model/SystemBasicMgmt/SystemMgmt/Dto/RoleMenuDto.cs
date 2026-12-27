@@ -4,6 +4,9 @@ using SystemAdmin.Model.ModelHelper.ModelConverter;
 
 namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto
 {
+    /// <summary>
+    /// 角色菜单数据
+    /// </summary>
     public class RoleMenuDto
     {
         /// <summary>
@@ -15,7 +18,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto
         /// <summary>
         /// 菜单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         [JsonConverter(typeof(LongToStringConverter))]
         public long MenuId { get; set; }
 

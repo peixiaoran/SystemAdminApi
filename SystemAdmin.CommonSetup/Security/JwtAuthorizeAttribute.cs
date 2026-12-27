@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
+/// <summary>
+/// JWT 登录认证特性
+/// </summary>
 public class JwtAuthorizeAttribute : Attribute, IAsyncAuthorizationFilter
 {
     private const string CsrfHeaderName = "X-Requested-With";

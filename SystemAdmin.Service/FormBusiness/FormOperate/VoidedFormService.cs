@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 作废表单服务类
+    /// </summary>
     public class VoidedFormService
     {
         private readonly CurrentUser _loginuser;
@@ -35,7 +38,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _voidedFormRepo.GetFormGroupDrop();
@@ -45,7 +47,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _voidedFormRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -55,7 +56,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询已作废分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<VoidedFormDto>> GetVoidedFormsPage(GetVoidedFormPage getpage)
         {
             return await _voidedFormRepo.GetVoidedFormsPage(getpage, _loginuser.UserId);
@@ -64,8 +64,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 删除表单
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<bool>> DeleteForm(string formId)
         {
             // 只能删除本人提交、且已作废的单据

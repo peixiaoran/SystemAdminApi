@@ -20,6 +20,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 用户认证服务类
+    /// </summary>
     public class SysUserOperateService
     {
         private readonly ILogger<SysUserOperateService> _logger;
@@ -51,9 +54,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 用户登录
         /// </summary>
-        /// <param name="httpResponse"></param>
-        /// <param name="login"></param>
-        /// <returns></returns>
         public async Task<Result<SysUserLoginReturnDto>> UserLogin(HttpResponse httpResponse, UserLogin login)
         {
             var ip = GetClientIp();
@@ -158,13 +158,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         }
 
         /// <summary>
-        /// 登录成功后签发会话：Access Token Cookie + Refresh Token
+        /// 登录成功后签发访问令牌和刷新令牌
         /// </summary>
-        /// <param name="httpResponse"></param>
-        /// <param name="user"></param>
-        /// <param name="nowTime"></param>
-        /// <param name="ip"></param>
-        /// <returns></returns>
         public async Task<SysUserLoginReturnDto> IssueLoginSession(HttpResponse httpResponse, UserInfoEntity user, DateTime nowTime, string ip)
         {
             _jwt.SetAuthCookie(httpResponse, userId: user.UserId, userNo: user.UserNo);
@@ -195,7 +190,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 用户登出
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<int>> UserLogOut()
         {
             var user = await _sysUserOperateRepo.GetUserInfoForUserLogOut(_loginuser.UserId);
@@ -237,9 +231,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         }
 
         /// <summary>
-        /// 刷新 Access Token：使用 Refresh Token 静默换取新的 Access Token，并轮换 Refresh Token
+        /// 使用刷新令牌换取访问令牌，并轮换刷新令牌
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<int>> RefreshAccessToken()
         {
             var context = _httpContextAccessor.HttpContext;
@@ -308,8 +301,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 解锁账号发送验证码
         /// </summary>
-        /// <param name="userNo"></param>
-        /// <returns></returns>
         public async Task<Result<string>> UnLockSendCode(string userNo)
         {
             var user = await _sysUserOperateRepo.GetUserInfo(userNo);
@@ -348,8 +339,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 账号解锁
         /// </summary>
-        /// <param name="unlock"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UserUnLock(UserUnlock unlock)
         {
             var cacheCode = await _cache.GetOrCreateAsync(
@@ -407,7 +396,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 生成6位随机验证码
         /// </summary>
-        /// <returns></returns>
         private static string GenerateRandomCode()
         {
             return string.Create(CodeLength, _random, (span, r) =>
@@ -472,8 +460,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 验证密码是否符合规范（必须为8-16位，包含小写、大写、数字和特殊字符）
         /// </summary>
-        /// <param name="password"></param>
-        /// <returns></returns>
         public bool ValidatePassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8 || password.Length > 16)
@@ -486,8 +472,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 生成安全随机盐（16字节）
         /// </summary>
-        /// <param name="length"></param>
-        /// <returns></returns>
         public byte[] GenerateSalt(int length = 16)
         {
             byte[] salt = new byte[length];
@@ -498,9 +482,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 用户密码加密（Argon2Id）
         /// </summary>
-        /// <param name="password"></param>
-        /// <param name="salt"></param>
-        /// <returns></returns>
         public string HashPasswordWithArgon2id(string password, byte[] salt)
         {
             byte[] passwordBytes = Encoding.UTF8.GetBytes(password);

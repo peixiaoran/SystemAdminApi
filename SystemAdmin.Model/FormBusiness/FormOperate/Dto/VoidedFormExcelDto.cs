@@ -1,5 +1,8 @@
 namespace SystemAdmin.Model.FormBusiness.FormOperate.Dto
 {
+    /// <summary>
+    /// 作废表单导出数据
+    /// </summary>
     public class VoidedFormExcelDto
     {
         public string FormTypeName { get; set; } = string.Empty;

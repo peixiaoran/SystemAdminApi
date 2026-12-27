@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.CustMat.CustMatBasicInfo.Entity
         /// <summary>
         /// 主键
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long PartNumberId { get; set; }
 
         /// <summary>

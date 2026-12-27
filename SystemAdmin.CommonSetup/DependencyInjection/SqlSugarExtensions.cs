@@ -4,10 +4,14 @@ using SqlSugar;
 
 namespace SystemAdmin.CommonSetup.DependencyInjection
 {
-    /// <summary>SqlSugar 注册扩展</summary>
+    /// <summary>
+    /// SqlSugar 注册扩展
+    /// </summary>
     public static class SqlSugarExtensions
     {
-        /// <summary>注册 SqlSugarScope 单例，并设置雪花 Id 与 SQL 超时</summary>
+        /// <summary>
+        /// 注册 SqlSugarScope 单例，并设置雪花 Id 与 SQL 超时
+        /// </summary>
         public static IServiceCollection AddSqlSugarSetup(this IServiceCollection services, IConfiguration configuration)
         {
             var connectionString = configuration.GetConnectionString("SystemAdminDb");

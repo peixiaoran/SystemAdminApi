@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Entity
         /// <summary>
         /// 规则Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long RuleId { get; set; }
 
         /// <summary>

@@ -13,6 +13,9 @@ using System.Data;
 
 namespace SystemAdmin.Repository.FormBusiness.CompreQuery
 {
+    /// <summary>
+    /// 表单综合查询数据访问类
+    /// </summary>
     public class BasicQueryRepository
     {
         private readonly SqlSugarScope _db;
@@ -27,7 +30,6 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -45,7 +47,6 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long formGroupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -64,7 +65,6 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <summary>
         /// 表单状态下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormStatusDropDto>> GetFormStatusDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -83,8 +83,6 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <summary>
         /// 查询表单分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<FormQueryDto>> GetFormQueryPage(GetFormQueryPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -95,8 +93,6 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <summary>
         /// 导出全部表单查询Excel
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<DataTable> GetFormQueryExcel(GetFormQueryPage getPage)
         {
             return await BuildQuery(getPage).ToDataTableAsync();
@@ -199,8 +195,6 @@ namespace SystemAdmin.Repository.FormBusiness.CompreQuery
         /// <summary>
         /// 查询待审批用户
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<List<FormPendingUserDto>> GetFormPendingUsers(long formId)
         {
             return await _db.Queryable<PendingReviewEntity>()

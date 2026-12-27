@@ -6,10 +6,14 @@ using SystemAdmin.CommonSetup.Security;
 
 namespace SystemAdmin.CommonSetup.DependencyInjection
 {
-    /// <summary>Minio 注册扩展</summary>
+    /// <summary>
+    /// Minio 注册扩展
+    /// </summary>
     public static class MinioExtensions
     {
-        /// <summary>绑定 Minio 配置，注册 IMinioClient 与 MinioService 单例</summary>
+        /// <summary>
+        /// 绑定 Minio 配置并注册存储服务
+        /// </summary>
         public static IServiceCollection AddMinioSetup(this IServiceCollection services, IConfiguration configuration)
         {
             services.Configure<MinioSettings>(configuration.GetSection("Minio"));

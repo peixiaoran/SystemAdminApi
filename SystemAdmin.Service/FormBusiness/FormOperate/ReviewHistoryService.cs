@@ -6,6 +6,9 @@ using SystemAdmin.Repository.FormBusiness.FormOperate;
 
 namespace SystemAdmin.Service.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 签核记录服务类
+    /// </summary>
     public class ReviewHistoryService
     {
         private readonly CurrentUser _loginuser;
@@ -22,7 +25,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _reviewHistoryRepo.GetFormGroupDrop();
@@ -32,7 +34,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _reviewHistoryRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -42,7 +43,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询审批记录分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormHistoryDto>> GetReviewHistoryPage(GetReviewHistoryPage getpage)
         {
             return await _reviewHistoryRepo.GetReviewHistoryPage(getpage, _loginuser.UserId);
@@ -51,8 +51,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询待审批人用户
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
             var list = await _reviewHistoryRepo.GetFormPendingUsers(long.Parse(formId));

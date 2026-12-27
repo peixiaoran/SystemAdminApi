@@ -7,6 +7,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 用户登录日志数据访问类
+    /// </summary>
     public class UserLoginLogRepository
     {
         private readonly SqlSugarScope _db;
@@ -21,8 +24,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询用户登录日志分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserLogOutDto>> GetUserLoginLogPage(GetUserLoginLogPage getPage)
         {
             RefAsync<int> totalCount = 0;

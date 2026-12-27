@@ -11,6 +11,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 {
+    /// <summary>
+    /// 主菜单服务类
+    /// </summary>
     public class PMenuInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -32,7 +35,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 模块下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<ModuleDropDto>>> GetModuleDrop()
         {
             var drop = await _pMenuRepo.GetModuleDrop();
@@ -42,8 +44,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增一级菜单
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertPMenu(MenuInfoUpsert upsert)
         {
             var entity = new MenuInfoEntity
@@ -79,8 +79,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除一级菜单
         /// </summary>
-        /// <param name="menuId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeletePMenu(string menuId)
         {
             if (!long.TryParse(menuId, out var id))
@@ -107,8 +105,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改一级菜单
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdatePMenu(MenuInfoUpsert upsert)
         {
             var entity = new MenuInfoEntity
@@ -142,8 +138,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询菜单实体
         /// </summary>
-        /// <param name="menuId"></param>
-        /// <returns></returns>
         public async Task<Result<MenuInfoDto>> GetPMenuEntity(string menuId)
         {
             var entity = await _pMenuRepo.GetPMenuEntity(long.Parse(menuId));
@@ -153,8 +147,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询一级菜单分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<MenuInfoDto>> GetPMenuPage(GetMenuInfoPage getPage)
         {
             var page = await _pMenuRepo.GetPMenuPage(getPage);

@@ -3,6 +3,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 系统权限校验数据访问类
+    /// </summary>
     public class SysPerVerifyRepository
     {
         private readonly SqlSugarScope _db;
@@ -15,9 +18,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 验证是否有权限访问接口
         /// </summary>
-        /// <param name="loginUserId"></param>
-        /// <param name="routePath"></param>
-        /// <returns></returns>
         public async Task<bool> HasPermission(long loginUserId, string routePath)
         {
             var isHas = await _db.Queryable<SysUserInfoEntity>()

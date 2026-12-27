@@ -12,7 +12,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto
         /// <summary>
         /// 部门主键Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         [JsonConverter(typeof(LongToStringConverter))]
         public long DepartmentId { get; set; }
 

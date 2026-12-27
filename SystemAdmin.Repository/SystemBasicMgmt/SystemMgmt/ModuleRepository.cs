@@ -7,6 +7,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
 {
+    /// <summary>
+    /// 模块资料数据访问类
+    /// </summary>
     public class ModuleRepository
     {
         private readonly SqlSugarScope _db;
@@ -19,8 +22,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增模块
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertModule(ModuleInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -29,8 +30,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除模块
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteModule(long moduleId)
         {
             return await _db.Deleteable<ModuleInfoEntity>()
@@ -41,8 +40,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除模块下的字典
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteDictionary(long moduleId)
         {
             return await _db.Deleteable<DictionaryInfoEntity>()
@@ -53,8 +50,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色模块
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRoleModule(long moduleId)
         {
             return await _db.Deleteable<RoleModuleEntity>()
@@ -65,8 +60,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询模块下的菜单Ids
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<List<long>> GetModuleMenusIds(long moduleId)
         {
             return await _db.Queryable<MenuInfoEntity>()
@@ -78,8 +71,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除菜单
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteMenu(long moduleId)
         {
             return await _db.Deleteable<MenuInfoEntity>()
@@ -90,8 +81,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色菜单
         /// </summary>
-        /// <param name="menuIds"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRoleMenuId(List<long> menuIds)
         {
             if (menuIds.Count == 0) return 0;
@@ -104,8 +93,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改模块
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateModule(ModuleInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -121,8 +108,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询模块实体
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<ModuleInfoDto> GetModuleEntity(long moduleId)
         {
             var entity = await _db.Queryable<ModuleInfoEntity>()
@@ -135,8 +120,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询模块分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ModuleInfoDto>> GetModulePage(GetModuleInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;

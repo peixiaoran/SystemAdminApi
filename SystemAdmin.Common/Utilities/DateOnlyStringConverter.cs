@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace SystemAdmin.Model.ModelHelper.ModelConverter
 {
     /// <summary>
-    /// DateTime 类型仅保留日期部分（yyyy-MM-dd）的JsonConverter
+    /// 将日期时间转换为 yyyy-MM-dd 格式
     /// </summary>
     public class DateOnlyStringConverter : JsonConverter<DateTime>
     {

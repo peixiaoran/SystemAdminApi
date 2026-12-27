@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.CustMat.SalesMgmt.Entity
         /// <summary>
         /// 公司料号（主键，关联公司料号信息）
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string PartNumber { get; set; } = string.Empty;
 
         /// <summary>

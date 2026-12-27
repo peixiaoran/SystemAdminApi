@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 资讯需求单服务类
+    /// </summary>
     public class InformationRequestService
     {
         private readonly CurrentUser _loginuser;
@@ -35,7 +38,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 需求类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<ITCategoryDropDto>>> GetITCategoryDrop()
         {
             var list = await _informationRequest.GetITCategoryDrop();
@@ -45,8 +47,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 初始化资讯需求单
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<InformationRequestDto>> InitInformationRequest(string formTypeId)
         {
             var formId = await _db.ExecuteInTranAsync(async () =>
@@ -81,9 +81,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询资讯需求单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
         public async Task<Result<InformationRequestDto>> GetInformationRequest(string formId, string type)
         {
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
@@ -103,8 +100,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 保存资讯需求单
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<int>> SaveInformationRequest(InformationRequestSave save)
         {
             var entity = new InformationRequestEntity()

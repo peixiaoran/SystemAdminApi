@@ -6,6 +6,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.CustMat.RollingForecast
 {
+    /// <summary>
+    /// 预测周明细接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/CustMat/RollingForecast/[controller]/[action]")]

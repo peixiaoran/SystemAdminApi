@@ -8,7 +8,9 @@ using System.Text;
 
 namespace SystemAdmin.CommonSetup.Security
 {
-    /// <summary>JWT 生成、验证与 Cookie 读写</summary>
+    /// <summary>
+    /// JWT 生成、验证与 Cookie 读写
+    /// </summary>
     public sealed class JwtTokenService : IDisposable
     {
         private const string RefreshTokenPath = "/api/SystemBasicMgmt/SystemAuth/SysUserOperate/RefreshToken";
@@ -43,21 +45,31 @@ namespace SystemAdmin.CommonSetup.Security
             };
         }
 
-        /// <summary>验签参数，供 JwtBearer 与手动验证共用</summary>
+        /// <summary>
+        /// 验签参数，供 JwtBearer 与手动验证共用
+        /// </summary>
         public TokenValidationParameters ValidationParameters { get; }
 
-        /// <summary>Access Token 的 Cookie 名称</summary>
+        /// <summary>
+        /// Access Token 的 Cookie 名称
+        /// </summary>
         public string CookieName =>
             string.IsNullOrWhiteSpace(_settings.CookieName) ? "AccessToken" : _settings.CookieName;
 
-        /// <summary>Refresh Token 的 Cookie 名称</summary>
+        /// <summary>
+        /// Refresh Token 的 Cookie 名称
+        /// </summary>
         public string RefreshCookieName =>
             string.IsNullOrWhiteSpace(_settings.RefreshCookieName) ? "RefreshToken" : _settings.RefreshCookieName;
 
-        /// <summary>Refresh Token 有效期（天）</summary>
+        /// <summary>
+        /// Refresh Token 有效期（天）
+        /// </summary>
         public int RefreshTokenExpiresInDays => _settings.RefreshTokenExpiresInDays;
 
-        /// <summary>登录成功：生成 Access Token 并写入 HttpOnly Cookie</summary>
+        /// <summary>
+        /// 登录成功：生成 Access Token 并写入 HttpOnly Cookie
+        /// </summary>
         public void SetAuthCookie(HttpResponse response, long userId, string userNo)
         {
             ArgumentNullException.ThrowIfNull(response);
@@ -68,14 +80,18 @@ namespace SystemAdmin.CommonSetup.Security
             response.Cookies.Append(CookieName, token, BuildCookieOptions(expires));
         }
 
-        /// <summary>登出：清除 Access Token Cookie</summary>
+        /// <summary>
+        /// 登出：清除 Access Token Cookie
+        /// </summary>
         public void ClearAuthCookie(HttpResponse response)
         {
             ArgumentNullException.ThrowIfNull(response);
             response.Cookies.Delete(CookieName, BuildCookieOptions());
         }
 
-        /// <summary>生成 Access Token 字符串</summary>
+        /// <summary>
+        /// 生成 Access Token 字符串
+        /// </summary>
         public string GenerateTokenString(long userId, string userNo)
         {
             var now = DateTime.UtcNow;
@@ -104,35 +120,45 @@ namespace SystemAdmin.CommonSetup.Security
             return _handler.WriteToken(token);
         }
 
-        /// <summary>生成 Refresh Token：明文写 Cookie，哈希入库</summary>
+        /// <summary>
+        /// 生成 Refresh Token：明文写 Cookie，哈希入库
+        /// </summary>
         public (string RawToken, string TokenHash) GenerateRefreshToken()
         {
             var raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
             return (raw, HashRefreshToken(raw));
         }
 
-        /// <summary>Refresh Token 明文哈希（SHA256 Hex）</summary>
+        /// <summary>
+        /// Refresh Token 明文哈希（SHA256 Hex）
+        /// </summary>
         public static string HashRefreshToken(string rawToken)
         {
             var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
             return Convert.ToHexString(bytes);
         }
 
-        /// <summary>写入 Refresh Token Cookie，仅在刷新接口路径下携带</summary>
+        /// <summary>
+        /// 写入 Refresh Token Cookie，仅在刷新接口路径下携带
+        /// </summary>
         public void SetRefreshTokenCookie(HttpResponse response, string rawToken, DateTime expiresAt)
         {
             ArgumentNullException.ThrowIfNull(response);
             response.Cookies.Append(RefreshCookieName, rawToken, BuildCookieOptions(expiresAt, RefreshTokenPath));
         }
 
-        /// <summary>清除 Refresh Token Cookie</summary>
+        /// <summary>
+        /// 清除 Refresh Token Cookie
+        /// </summary>
         public void ClearRefreshTokenCookie(HttpResponse response)
         {
             ArgumentNullException.ThrowIfNull(response);
             response.Cookies.Delete(RefreshCookieName, BuildCookieOptions(path: RefreshTokenPath));
         }
 
-        /// <summary>手动验证 Token，失败返回 null</summary>
+        /// <summary>
+        /// 手动验证 Token，失败返回 null
+        /// </summary>
         public ClaimsPrincipal? ValidateToken(string token, bool validateLifetime = true)
         {
             var parameters = ValidationParameters.Clone();
@@ -157,7 +183,9 @@ namespace SystemAdmin.CommonSetup.Security
             Path = path
         };
 
-        /// <summary>从 PEM 创建 ECDSA，兼容 JSON 中的字面 \n</summary>
+        /// <summary>
+        /// 从 PEM 创建 ECDSA，兼容 JSON 中的字面 \n
+        /// </summary>
         private static ECDsa CreateEcdsaFromPem(string pem, string keyName)
         {
             var ecdsa = ECDsa.Create();

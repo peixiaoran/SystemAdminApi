@@ -7,6 +7,9 @@ using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.FormAudit
 {
+    /// <summary>
+    /// 表单编号序列数据访问类
+    /// </summary>
     public class FormSequenceRepository
     {
         private readonly SqlSugarScope _db;
@@ -21,7 +24,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormAudit
         /// <summary>
         /// 查询表单计数信息分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormSequenceDto>> GetFormCountingPage(GetFormSequencePage getPage)
         {
             RefAsync<int> totalCount = 0;

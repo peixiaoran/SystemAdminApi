@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.FormBasicInfo;
 
 namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
 {
+    /// <summary>
+    /// 表单类别服务类
+    /// </summary>
     public class FormTypeService
     {
         private readonly CurrentUser _loginuser;
@@ -31,7 +34,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _formTypeRepo.GetFormGroupDrop();
@@ -41,8 +43,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 新增表单类别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertFormTypeInfo(FormTypeUpsert upsert)
         {
             var entity = new FormTypeEntity()
@@ -76,8 +76,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 删除表单类别
         /// </summary>
-        /// <param name="fromTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteFormTypeInfo(string fromTypeId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -96,8 +94,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 修改表单类别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateFormTypeInfo(FormTypeUpsert upsert)
         {
             var entity = new FormTypeEntity()
@@ -131,8 +127,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单类别实体
         /// </summary>
-        /// <param name="fromTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<FormTypeDto>> GetFormTypeEntity(string fromTypeId)
         {
             var entity = await _formTypeRepo.GetFormTypeEntity(long.Parse(fromTypeId));
@@ -142,8 +136,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单类别分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<FormTypeDto>> GetFormTypePage(GetFormTypePage getPage)
         {
             return await _formTypeRepo.GetFormTypePage(getPage);

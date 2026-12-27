@@ -8,6 +8,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 业务负责料号数据访问类
+    /// </summary>
     public class SalesNumberRepository
     {
         private readonly SqlSugarScope _db;
@@ -22,9 +25,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询业务负责料号分页（仅查询属于自己负责的公司料号）
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <param name="salesUserId">当前登录人Id</param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage, long salesUserId)
         {
             var query = _db.Queryable<NumberAssignEntity>()
@@ -59,10 +59,8 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         }
 
         /// <summary>
-        /// 批量查询公司料号对应的客户编码（经客户料号对照表关联），一个公司料号可能对应多个客户时以"、"连接
+        /// 批量查询公司料号对应的客户编码，多个编码以顿号连接
         /// </summary>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         private async Task<Dictionary<string, string>> GetCustomerCodesOfPartNumbers(List<string> partNumbers)
         {
             if (partNumbers.Count == 0)
@@ -88,8 +86,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 根据公司料号查询详情
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<CompanyNumberDetailDto> GetPartNumberDetail(string partNumber)
         {
             return await _db.Queryable<CompanyNumberEntity>()

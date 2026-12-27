@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 传签单服务类
+    /// </summary>
     public class DocumentCirculateService
     {
         private readonly CurrentUser _loginuser;
@@ -35,8 +38,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 初始化传签单
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<DocumentCirculateDto>> InitDocumentCirculate(string formTypeId)
         {
             var formId = await _db.ExecuteInTranAsync(async () =>
@@ -69,9 +70,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询传签单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
         public async Task<Result<DocumentCirculateDto>> GetDocumentCirculate(string formId, string type)
         {
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
@@ -91,8 +89,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 保存传签单
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<int>> SaveDocumentCirculate(DocumentCirculateSave save)
         {
             var entity = new DocumentCirculateEntity()

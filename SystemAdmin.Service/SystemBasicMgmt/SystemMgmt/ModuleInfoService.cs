@@ -9,6 +9,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 {
+    /// <summary>
+    /// 模块资料服务类
+    /// </summary>
     public class ModuleInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -30,8 +33,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增模块
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertModule(ModuleInfoUpsert upsert)
         {
             var entity = new ModuleInfoEntity()
@@ -64,8 +65,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除模块
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteModule(string moduleId)
         {
             if (!long.TryParse(moduleId, out var id))
@@ -93,8 +92,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改模块
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateModule(ModuleInfoUpsert upsert)
         {
             var entity = new ModuleInfoEntity()
@@ -126,8 +123,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询模块实体
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<Result<ModuleInfoDto>> GetModuleEntity(string moduleId)
         {
             ModuleInfoDto entity = await _moduleRepo.GetModuleEntity(long.Parse(moduleId));
@@ -137,8 +132,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询模块分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ModuleInfoDto>> GetModulePage(GetModuleInfoPage getPage)
         {
             return await _moduleRepo.GetModulePage(getPage);

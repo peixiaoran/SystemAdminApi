@@ -12,6 +12,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 销假单服务类
+    /// </summary>
     public class LeaveCancellService
     {
         private readonly CurrentUser _loginuser;
@@ -39,8 +42,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 初始化销假单
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<LeaveCancellDto>> InitLeaveCancell(string formTypeId)
         {
             var formId = await _db.ExecuteInTranAsync(async () =>
@@ -73,9 +74,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询销假单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
         public async Task<Result<LeaveCancellDto>> GetLeaveCancell(string formId, string type)
         {
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
@@ -93,8 +91,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 保存销假单
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<int>> SaveLeaveCancell(LeaveCancellSave save)
         {
             // 销假时数：仅计本年度部分，午休不计
@@ -135,8 +131,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询登录用户可销假的请假单
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<LeaveRequestDto>> GetLeaveRequestView(GetLeaveRequestPage getPage)
         {
             var currentYear = DateTime.Now.Year;
@@ -187,8 +181,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询请假单明细
         /// </summary>
-        /// <param name="leaveRequestId"></param>
-        /// <returns></returns>
         public async Task<Result<LeaveRequestDetailDto>> GetLeaveRequestDetail(string leaveRequestId)
         {
             var detail = await _leaveCancell.GetLeaveRequestDetail(long.Parse(leaveRequestId));
@@ -202,8 +194,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 销假单送审校验
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<bool>> ValidateLeaveCancell(LeaveCancellSave save)
         {
             return await _leaveValidator.ValidateLeaveCancell(long.Parse(save.LeaveRequestId), long.Parse(save.FormId), save.StartDateTime, save.EndDateTime);

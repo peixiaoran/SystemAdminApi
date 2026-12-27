@@ -2,19 +2,13 @@
 {
     /// <summary>
     /// 枚举字符串匹配工具类
-    ///
-    /// 设计目标：
-    /// 1. 数据库存 string，代码中使用 enum / [Flags] enum
-    /// 2. 统一 string → enum 的解析逻辑
-    /// 3. 避免误用 C# 自带的 Contains / LINQ Contains
-    /// 4. 语义清晰，工程安全
     /// </summary>
     public static class EnumMatchExtensions
     {
         #region 基础解析
 
         /// <summary>
-        /// 将字符串解析为枚举（支持 [Flags]，支持 "A,B" / "A, B"）
+        /// 解析普通或 Flags 枚举字符串
         /// </summary>
         public static bool TryParseEnum<TEnum>(this string? value, out TEnum result)
             where TEnum : struct, Enum
@@ -54,8 +48,7 @@
         #region 普通枚举（非 Flags）
 
         /// <summary>
-        /// 普通枚举的完全匹配（适用于非 [Flags] 枚举）
-        /// 示例： "End".MatchEnum(StepType.End)
+        /// 判断普通枚举是否完全匹配
         /// </summary>
         public static bool MatchEnum<TEnum>(this string? value, TEnum expected)
             where TEnum : struct, Enum
@@ -71,9 +64,7 @@
         #region 枚举转字符串
 
         /// <summary>
-        /// 将枚举转换为数据库使用的字符串
-        /// 普通枚举： End
-        /// Flags 枚举： Org,User
+        /// 将枚举转换为数据库存储的字符串
         /// </summary>
         public static string ToEnumString<TEnum>(this TEnum value, bool ignoreZero = true)
             where TEnum : struct, Enum
@@ -117,8 +108,7 @@
         #region Flags 枚举判断
 
         /// <summary>
-        /// Flags 枚举：是否包含指定的单个标志位
-        /// 示例： "Org,User".HasFlagValue(AssignmentOp.Org)
+        /// 判断是否包含指定标志位
         /// </summary>
         public static bool HasFlagValue<TEnum>(this string? value, TEnum flag)
             where TEnum : struct, Enum
@@ -135,8 +125,7 @@
         }
 
         /// <summary>
-        /// Flags 枚举：是否同时包含所有指定标志位
-        /// 示例： "Org,User".HasAllFlagValues(Org | User)
+        /// 判断是否包含全部指定标志位
         /// </summary>
         public static bool HasAllFlagValues<TEnum>(this string? value, TEnum flags)
             where TEnum : struct, Enum
@@ -153,8 +142,7 @@
         }
 
         /// <summary>
-        /// Flags 枚举：是否命中任意一个标志位
-        /// 示例： "DeptUser".HasAnyFlagValue(DeptUser | Custom)
+        /// 判断是否包含任一指定标志位
         /// </summary>
         public static bool HasAnyFlagValue<TEnum>(this string? value, TEnum flags)
             where TEnum : struct, Enum
@@ -171,8 +159,7 @@
         }
 
         /// <summary>
-        /// Flags 枚举：是否与指定标志位完全一致（不多不少）
-        /// 示例： "Org,User".ExactFlagMatch(Org | User)
+        /// 判断标志位是否完全一致
         /// </summary>
         public static bool ExactFlagMatch<TEnum>(this string? value, TEnum flags)
             where TEnum : struct, Enum

@@ -19,6 +19,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 用户资料服务类
+    /// </summary>
     public class UserInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -43,7 +46,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 国籍下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<NationalityDropDto>>> GetNationalityDrop()
         {
             var drop = await _userInfoRepo.GetNationalityDrop();
@@ -53,7 +55,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _userInfoRepo.GetDepartmentDrop();
@@ -63,7 +64,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
             var drop = await _userInfoRepo.GetPositionDrop();
@@ -74,7 +74,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职业下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
         {
             var drop = await _userInfoRepo.GetLaborDrop();
@@ -84,7 +83,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 角色下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
         {
             var drop = await _userInfoRepo.GetRoleDrop();
@@ -94,8 +92,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 上传用户头像（新增用户）
         /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<string>> UploadAvatar(IFormFile file)
         {
             // 1. 判空
@@ -122,8 +118,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 上传用户头像（修改）
         /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<string>> UploadAvatar(string userId, IFormFile file)
         {
             // 1. 判空
@@ -154,8 +148,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增用户
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertUserInfo(UserInfoUpsert upsert)
         {
             if (string.IsNullOrEmpty(upsert.LoginNo) || string.IsNullOrEmpty(upsert.PassWord))
@@ -229,8 +221,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除用户
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteUserInfo(string userId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -258,8 +248,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改用户
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateUserInfo(UserInfoUpsert upsert)
         {
             string updatePassWord = string.Empty;
@@ -336,8 +324,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户实体
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<Result<UserInfoEntityDto>> GetUserInfoEntity(string userId)
         {
             var entity = await _userInfoRepo.GetUserInfoEntity(long.Parse(userId));
@@ -347,8 +333,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserInfoPageDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
             return await _userInfoRepo.GetUserInfoPage(getPage);
@@ -357,8 +341,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 导出用户Excel表格
         /// </summary>
-        /// <param name="getExcel"></param>
-        /// <returns></returns>
         public async Task<byte[]> GetUserInfoExcel(GetUserInfoExcel getExcel)
         {
             try
@@ -417,8 +399,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 验证密码是否符合规范（必须为8-16位，包含小写、大写、数字和特殊字符）
         /// </summary>
-        /// <param name="password"></param>
-        /// <returns></returns>
         public bool ValidatePassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8 || password.Length > 16)
@@ -431,8 +411,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 生成安全随机盐（16字节）
         /// </summary>
-        /// <param name="length"></param>
-        /// <returns></returns>
         public byte[] GenerateSalt(int length = 16)
         {
             byte[] salt = new byte[length];
@@ -443,9 +421,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 用户密码加密（Argon2id）
         /// </summary>
-        /// <param name="password"></param>
-        /// <param name="salt"></param>
-        /// <returns></returns>
         public string HashPasswordWithArgon2id(string password, byte[] salt)
         {
             byte[] passwordBytes = Encoding.UTF8.GetBytes(password);

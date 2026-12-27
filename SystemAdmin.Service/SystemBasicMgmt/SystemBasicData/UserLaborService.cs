@@ -10,6 +10,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 职业资料服务类
+    /// </summary>
     public class UserLaborService
     {
         private readonly CurrentUser _loginuser;
@@ -31,8 +34,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增职业
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertUserLabor(UserLaborUpsert upsert)
         {
             var entity = new UserLaborEntity()
@@ -60,8 +61,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除职业
         /// </summary>
-        /// <param name="laborId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteUserLabor(string laborId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -79,8 +78,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改职业
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateUserLabor(UserLaborUpsert upsert)
         {
             var entity = new UserLaborEntity()
@@ -108,8 +105,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职业实体
         /// </summary>
-        /// <param name="laborId"></param>
-        /// <returns></returns>
         public async Task<Result<UserLaborDto>> GetUserLaborEntity(string laborId)
         {
             var entity = await _userLaborRepo.GetUserLaborEntity(long.Parse(laborId));
@@ -119,8 +114,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职业分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserLaborDto>> GetUserLaborPage(GetUserLaborPage getPage)
         {
             return await _userLaborRepo.GetUserLaborPage(getPage);

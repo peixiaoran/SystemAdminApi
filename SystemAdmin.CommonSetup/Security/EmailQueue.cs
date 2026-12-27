@@ -2,7 +2,9 @@ using SqlSugar;
 
 namespace SystemAdmin.CommonSetup.Security
 {
-    /// <summary>邮件待发送队列：只写入 EmailOutbox 表，发送由独立的邮件服务完成</summary>
+    /// <summary>
+    /// 邮件待发送队列：只写入 EmailOutbox 表，发送由独立的邮件服务完成
+    /// </summary>
     public class EmailQueue
     {
         private readonly SqlSugarScope _db;
@@ -12,13 +14,17 @@ namespace SystemAdmin.CommonSetup.Security
             _db = db;
         }
 
-        /// <summary>写入一封待发送邮件，在当前事务内执行</summary>
+        /// <summary>
+        /// 写入一封待发送邮件，在当前事务内执行
+        /// </summary>
         public Task EnqueueAsync(EmailMessage message)
         {
             return EnqueueAsync(new[] { message });
         }
 
-        /// <summary>批量写入待发送邮件，在当前事务内执行</summary>
+        /// <summary>
+        /// 批量写入待发送邮件，在当前事务内执行
+        /// </summary>
         public async Task EnqueueAsync(IEnumerable<EmailMessage> messages)
         {
             var now = DateTime.Now;

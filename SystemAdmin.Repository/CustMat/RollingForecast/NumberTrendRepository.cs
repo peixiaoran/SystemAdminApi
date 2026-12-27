@@ -10,6 +10,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.RollingForecast
 {
+    /// <summary>
+    /// 料号趋势数据访问类
+    /// </summary>
     public class NumberTrendRepository
     {
         private readonly SqlSugarScope _db;
@@ -24,9 +27,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询料号分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage, long salesUserId)
         {
             var query = _db.Queryable<NumberAssignEntity>()
@@ -54,8 +54,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询公司料号基础信息
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<CompanyNumberDetailDto> GetCompanyPartNumberInfo(string partNumber)
         {
             return await _db.Queryable<CompanyNumberEntity>()
@@ -89,7 +87,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 版本下拉框
         /// </summary>
-        /// <returns></returns>
         public async Task<List<ForecastVersionDropDto>> GetForecastVersionDrop()
         {
             return await _db.Queryable<ForecastVersionEntity>()
@@ -105,8 +102,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 按Id集合查询预测版本
         /// </summary>
-        /// <param name="versionIds"></param>
-        /// <returns></returns>
         public async Task<List<ForecastVersionEntity>> GetForecastVersionsByIds(List<long> versionIds)
         {
             return await _db.Queryable<ForecastVersionEntity>()
@@ -118,9 +113,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 按料号统计版本用量，用于按版本统计天/周用量
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <param name="versionIds"></param>
-        /// <returns></returns>
         public async Task<List<ForecastWeeklyDetailEntity>> GetForecastWeeklyDetailsByVersions(string partNumber, List<long> versionIds)
         {
             return await _db.Queryable<ForecastWeeklyDetailEntity>()

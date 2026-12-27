@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Entity
         /// <summary>
         /// 菜单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long MenuId { get; set; }
 
         /// <summary>
@@ -25,27 +25,27 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Entity
         public long? ParentMenuId { get; set; }
 
         /// <summary>
-        ///  菜单编码
+        /// 菜单编码
         /// </summary>
         public string MenuCode { get; set; } = string.Empty;
 
         /// <summary>
-        ///  菜单名称（中文）
+        /// 菜单名称（中文）
         /// </summary>
         public string MenuNameCn { get; set; } = string.Empty;
 
         /// <summary>
-        ///  菜单名称（中文）
+        /// 菜单名称（中文）
         /// </summary>
         public string MenuNameEn { get; set; } = string.Empty;
 
         /// <summary>
-        ///  菜单路径
+        /// 菜单路径
         /// </summary>
         public string Path { get; set; } = string.Empty;
 
         /// <summary>
-        ///  菜单图标
+        /// 菜单图标
         /// </summary>
         public string MenuIcon { get; set; } = string.Empty;
 

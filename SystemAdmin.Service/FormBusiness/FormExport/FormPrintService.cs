@@ -50,7 +50,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         }
 
         /// <summary>
-        /// 从系统字体目录按文件注册微软雅黑，避免 UseSystemFonts 在中文系统上解析出本地化家族名"微软雅黑"
+        /// 按字体文件注册微软雅黑，避免家族名称识别差异
         /// </summary>
         private static void RegisterChineseFont()
         {
@@ -83,7 +83,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         }
 
         /// <summary>
-        /// 按前缀分发打印：LVR请假单/LCF销假单/DCS传签单/TRV出差单/INF资讯需求单/SAA系统账号申请单；checkPermission=false 跳过权限校验（综合查询打印用）
+        /// 按表单前缀分发打印，支持可选权限校验
         /// </summary>
         public async Task<Result<FormPdfDto>> PrintFormPdf(string formId, bool checkPermission = true)
         {
@@ -1298,6 +1298,9 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private const float FirstValueCellWidth = 136f;
 
         // Width 大于 0 时值格固定宽度（用于跨行对齐），否则按 Weight 分配剩余宽度
+        /// <summary>
+        /// PDF 打印栏位
+        /// </summary>
         private sealed record PdfField(string Label, string Value, float Weight = 1f, bool Emphasized = false, float MinHeight = 0f, float Width = 0f, string? ValueColor = null);
 
         private string Msg(string key)

@@ -15,6 +15,9 @@ using SystemAdmin.Repository.CustMat.CustMatBasicInfo;
 
 namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 料号对照服务类
+    /// </summary>
     public class NumberMappingService
     {
         private readonly CurrentUser _loginuser;
@@ -48,8 +51,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 新增料号对照
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertNumberMapping(NumberMappingUpsert upsert)
         {
             var overlapping = await _numberMappingRepository.HasOverlappingMapping(upsert.CompanyPartNumber, upsert.EffectiveFrom, upsert.EffectiveTo, null);
@@ -82,8 +83,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除料号对照
         /// </summary>
-        /// <param name="mappingId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteNumberMapping(string mappingId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -101,8 +100,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 修改料号对照
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateNumberMapping(NumberMappingUpsert upsert)
         {
             var mappingId = long.Parse(upsert.MappingId);
@@ -136,8 +133,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号对照实体
         /// </summary>
-        /// <param name="mappingId"></param>
-        /// <returns></returns>
         public async Task<Result<NumberMappingDto>> GetNumberMappingEntity(string mappingId)
         {
             var entity = await _numberMappingRepository.GetNumberMappingEntity(long.Parse(mappingId));
@@ -147,8 +142,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号对照分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<NumberMappingDto>> GetNumberMappingPage(GetNumberMappingPage getPage)
         {
             return await _numberMappingRepository.GetNumberMappingPage(getPage);
@@ -157,8 +150,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出料号对照信息
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<byte[]> GetNumberMappingExcel(GetNumberMappingPage getPage)
         {
             try
@@ -207,7 +198,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出料号对照导入模板
         /// </summary>
-        /// <returns></returns>
         public Task<byte[]> GetNumberMappingTemplate()
         {
             try
@@ -242,8 +232,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导入客户料号与公司料号对照
         /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<int>> ImportNumberMapping(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -434,8 +422,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 客户料号下拉
         /// </summary>
-        /// <param name="keyword"></param>
-        /// <returns></returns>
         public async Task<Result<List<CustomerPartNumberDropDto>>> GetCustomerPartNumberDrop(string keyword)
         {
             var partNumbers = await _numberMappingRepository.GetCustomerPartNumberDrop(keyword);
@@ -446,8 +432,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 公司料号下拉
         /// </summary>
-        /// <param name="keyword"></param>
-        /// <returns></returns>
         public async Task<Result<List<CompanyPartNumberDropDto>>> GetCompanyPartNumberDrop(string keyword)
         {
             var partNumbers = await _numberMappingRepository.GetCompanyPartNumberDrop(keyword);
@@ -458,8 +442,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 归一化列名：去除空格等空白字符并转大写，用于宽松比对列名
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static string NormalizeHeader(string? value)
         {
             if (string.IsNullOrEmpty(value))
@@ -469,11 +451,8 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         }
 
         /// <summary>
-        /// 解析Excel日期单元格：不论原始是日期类型、数值型日期序列还是文本，只要能识别为日期即转换
+        /// 解析日期、日期序列值或文本格式的 Excel 日期
         /// </summary>
-        /// <param name="cell"></param>
-        /// <param name="date"></param>
-        /// <returns></returns>
         private static bool TryParseExcelDate(ExcelRange cell, out DateTime date)
         {
             switch (cell.Value)
@@ -499,9 +478,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 解析是否有效文本：只能是 是/否/Yes/No 这四种
         /// </summary>
-        /// <param name="value"></param>
-        /// <param name="status"></param>
-        /// <returns></returns>
         private static bool TryParseStatusText(string value, out int status)
         {
             switch (value.Trim())

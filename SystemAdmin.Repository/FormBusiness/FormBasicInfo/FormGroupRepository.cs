@@ -7,6 +7,9 @@ using SystemAdmin.Model.FormBusiness.FormBasicInfo.Queries;
 
 namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
 {
+    /// <summary>
+    /// 表单组别数据访问类
+    /// </summary>
     public class FormGroupRepository
     {
         private readonly SqlSugarScope _db;
@@ -21,8 +24,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 新增表单组别
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertFormGroupInfo(FormGroupEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -31,8 +32,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 删除表单组别
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteFormGroupInfo(long formGroupId)
         {
             return await _db.Deleteable<FormGroupEntity>()
@@ -43,8 +42,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 删除表单组别下的表单类别
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteFormTypeInfo(long formGroupId)
         {
             return await _db.Deleteable<FormTypeEntity>()
@@ -55,8 +52,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 修改表单组别
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateFormGroupInfo(FormGroupEntity entity)
         {
             return await _db.Updateable(entity)
@@ -72,8 +67,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单组别实体
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<FormGroupDto> GetFormGroupEntity(long formGroupId)
         {
             var entity = await _db.Queryable<FormGroupEntity>()
@@ -87,7 +80,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单组别分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormGroupDto>> GetFormGroupPage(GetFormGroupPage getPage)
         {
             RefAsync<int> totalCount = 0;

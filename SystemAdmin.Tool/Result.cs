@@ -15,7 +15,9 @@ public sealed class Result<T> : IResultStatus
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Message { get; }
 
-    /// <summary>系统异常错误编号（TraceId），用于检索日志</summary>
+    /// <summary>
+    /// 系统异常错误编号（TraceId），用于检索日志
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ErrorId { get; }
 
@@ -38,7 +40,7 @@ public sealed class Result<T> : IResultStatus
     }
 
     /// <summary>
-    /// 无业务数据的成功返回（不使用 Ok 重载，避免 T 为 string 时 Ok("x") 把数据当成消息）
+    /// 返回无业务数据的成功结果
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Result<T> Success(string? message = null)

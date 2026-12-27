@@ -176,7 +176,9 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                             }).FirstAsync();
         }
 
-        /// <summary>预载步骤链、步骤配置与组织架构资料，避免步骤循环内往返数据库</summary>
+        /// <summary>
+        /// 预载步骤链、步骤配置与组织架构资料，避免步骤循环内往返数据库
+        /// </summary>
         private async Task<FlowContext> BuildFlowContext(ApplyFormDetail formDetail, int? maxSortOrder = null)
         {
             var ruleSteps = await _db.Queryable<WorkflowRuleStepEntity>()
@@ -203,7 +205,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var customStepIds = AssignedStepIds(assignStepIds, Assignment.Custom);
             var addReviewStepIds = AssignedStepIds(assignStepIds, Assignment.AddReview);
 
-            // 申请人上级部门链（含本部门），仅组织架构指派用到
+            // 组织架构指派使用申请人上级链。
             var applyParentDept = orgStepIds.Count == 0
                 ? new List<DepartmentInfoEntity>()
                 : await _db.Queryable<DepartmentInfoEntity>()
@@ -254,6 +256,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                            .ToListAsync();
 
             var deptIds = deptUserConfigs.Select(config => config.DepartmentId)
+                                         .Concat(functionDepartments.Values.SelectMany(ids => ids))
                                          .Concat(users.Select(user => user.DepartmentId))
                                          .Distinct()
                                          .ToList();
@@ -393,7 +396,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 按指派类型确定取人条件；部门层级不足或配置缺失时标记步骤跳过
+        /// 按指派类型确定审批人查询条件
         /// </summary>
         private async Task<StepUserRequest> BuildStepUserRequest(ApplyFormDetail formDetail, FlowContext context, WorkflowStepEntity stepInfo, StepReview stepReview)
         {
@@ -405,6 +408,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return request;
             }
 
+            request.SkipWhenEmpty = true;
             request.IsReview = stepInfo.ReviewMode == ReviewMode.Review.ToEnumString();
 
             if (stepInfo.Assignment == Assignment.Org.ToEnumString())
@@ -432,7 +436,6 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
             {
-                request.SkipWhenEmpty = true;
                 request.AllowDowngrade = false;
                 if (context.OrgFunctionConfigMap.TryGetValue(stepInfo.StepId, out var config)
                     && context.OrgFunctionDepartments.TryGetValue(stepInfo.StepId, out var departments))
@@ -486,8 +489,6 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     return request;
                 }
 
-                request.SkipWhenEmpty = true;
-
                 // 解析器点名人员：每人取最高优先级身份，单审取一人；不降级、不校验权限
                 if (custom.UserIds.Count > 0)
                 {
@@ -516,7 +517,6 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 }
 
                 // 加审为点名指派：查不到即略过、不降级、不校验审批权限
-                request.SkipWhenEmpty = true;
                 request.AllowDowngrade = false;
                 request.IsReview = true;
                 request.RequireReviewAuth = false;
@@ -676,7 +676,9 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }
         }
 
-        /// <summary>指定人员逐人降级，不因同一步其他人匹配成功而漏掉失效人员。</summary>
+        /// <summary>
+        /// 指定人员逐人降级，不因同一步其他人匹配成功而漏掉失效人员
+        /// </summary>
         private async Task FillAssignedUserDowngrades(FlowContext context, List<StepUserRequest> requests)
         {
             var chainCache = new Dictionary<long, string>();
@@ -709,7 +711,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         private async Task FillDowngradeRequests(FlowContext context, List<StepUserRequest> requests)
         {
-            var pending = requests.Where(request => request.Filter.HasValue
+            var pending = requests.Where(request => (request.Filter.HasValue || request.DowngradeFromApplicant)
                                                     && request.AllowDowngrade
                                                     && request.Item.Review.StepReviewUser.Count == 0)
                                   .ToList();
@@ -802,49 +804,75 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         private sealed class StepUserRequest
         {
-            /// <summary>步骤审批信息（审批人待回填）</summary>
+            /// <summary>
+            /// 步骤审批信息（审批人待回填）
+            /// </summary>
             public StepFlowItem Item { get; set; } = new StepFlowItem();
 
-            /// <summary>是否起始步骤（取申请人本人）</summary>
+            /// <summary>
+            /// 是否起始步骤（取申请人本人）
+            /// </summary>
             public bool IsStart { get; set; }
 
-            /// <summary>取人过滤方式，为空表示该步骤无需查询</summary>
+            /// <summary>
+            /// 取人过滤方式，为空表示该步骤无需查询
+            /// </summary>
             public ReviewUserFilter? Filter { get; set; }
 
-            /// <summary>是否单审（只取身份优先级最高的一笔）</summary>
+            /// <summary>
+            /// 是否单审（只取身份优先级最高的一笔）
+            /// </summary>
             public bool IsReview { get; set; }
 
             public bool IsAssignedUser { get; set; }
 
             public List<long> MissingUserIds { get; set; } = new List<long>();
 
-            /// <summary>是否校验审批权限（指定人、自定义点名及加审免校验）</summary>
+            /// <summary>
+            /// 是否校验审批权限（指定人、自定义点名及加审免校验）
+            /// </summary>
             public bool RequireReviewAuth { get; set; } = true;
 
-            /// <summary>查不到人时是否标记步骤跳过</summary>
+            /// <summary>
+            /// 查不到人时是否标记步骤跳过
+            /// </summary>
             public bool SkipWhenEmpty { get; set; }
 
-            /// <summary>精确匹配落空时是否自动降级</summary>
+            /// <summary>
+            /// 精确匹配落空时是否自动降级
+            /// </summary>
             public bool AllowDowngrade { get; set; } = true;
 
-            /// <summary>点名多人时是否只取其中身份优先级最高的一人（自定义点名的单审步骤）</summary>
+            /// <summary>
+            /// 点名多人时是否只取其中身份优先级最高的一人（自定义点名的单审步骤）
+            /// </summary>
             public bool PickOneAcrossUsers { get; set; }
 
-            /// <summary>降级沿申请人部门链查找（组织架构指派）</summary>
+            /// <summary>
+            /// 沿申请人部门链自动指派
+            /// </summary>
             public bool DowngradeFromApplicant { get; set; }
 
-            /// <summary>点名的审批人（指定人 / 自定义点名 / 加审）</summary>
+            /// <summary>
+            /// 点名的审批人（指定人 / 自定义点名 / 加审）
+            /// </summary>
             public List<long> UserIds { get; set; } = new List<long>();
 
-            /// <summary>目标部门（指定部门职级过滤 / 降级起点）</summary>
+            /// <summary>
+            /// 目标部门（指定部门职级过滤 / 降级起点）
+            /// </summary>
             public long DepartmentId { get; set; }
 
             public List<long> DepartmentCandidates { get; set; } = new();
 
-            /// <summary>目标职级排序（过滤 / 降级起点）</summary>
+            /// <summary>
+            /// 目标职级排序（过滤 / 降级起点）
+            /// </summary>
             public int PositionSort { get; set; }
 
-            /// <summary>目标部门级别排序（过滤 / 降级起点）</summary>
+            /// <summary>
+            /// 目标部门级别排序（过滤 / 降级起点）
+            /// </summary>
             public int DeptLevelSort { get; set; }
         }
 

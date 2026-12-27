@@ -7,6 +7,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormBasicInfo
 {
+    /// <summary>
+    /// 表单组别接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/FormBusiness/FormBasicInfo/[controller]/[action]")]

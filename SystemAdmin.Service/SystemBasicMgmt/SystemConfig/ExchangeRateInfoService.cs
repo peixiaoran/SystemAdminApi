@@ -10,6 +10,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemConfig;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 汇率资料服务类
+    /// </summary>
     public class ExchangeRateService
     {
         private readonly CurrentUser _loginuser;
@@ -31,7 +34,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 币别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<CurrencyInfoDropDto>>> GetCurrencyInfoDrop()
         {
             var drop = await _exchangeRateRepo.GetCurrencyInfoDrop();
@@ -41,8 +43,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 新增汇率对照信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertExchangeRate(ExchangeRateUpsert upsert)
         {
             if (upsert.CurrencyCode == upsert.ExchangeCurrencyCode)
@@ -86,8 +86,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 删除汇率对照信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteExchangeRate(ExchangeRateUpsert upsert)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -105,8 +103,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 修改汇率对照信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateExchangeRate(ExchangeRateUpsert upsert)
         {
             if (upsert.CurrencyCode == upsert.ExchangeCurrencyCode)
@@ -142,8 +138,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询汇率对照信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ExchangeRateDto>> GetExchangeRatePage(GetExchangeRatePage getPage)
         {
             var page = await _exchangeRateRepo.GetExchangeRatePage(getPage);
@@ -153,8 +147,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询汇率对照信息实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<Result<ExchangeRateDto>> GetExchangeRateEntity(GetExchangeRateEntity getEntity)
         {
             var entity = await _exchangeRateRepo.GetExchangeRateEntity(getEntity);

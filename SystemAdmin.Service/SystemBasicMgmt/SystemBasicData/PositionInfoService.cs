@@ -4,6 +4,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 职级资料服务类
+    /// </summary>
     public class PositionInfoService
     {
         private readonly ILogger<PositionInfoService> _logger;
@@ -18,8 +21,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职级实体
         /// </summary>
-        /// <param name="positionId"></param>
-        /// <returns></returns>
         public async Task<Result<PositionInfoDto>> GetPositionInfoEntity(string positionId)
         {
             var entity = await _userPositionRepo.GetPositionInfoEntity(long.Parse(positionId));
@@ -29,7 +30,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职级列表
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PositionInfoDto>>> GetPositionInfoList()
         {
             var list = await _userPositionRepo.GetPositionInfoList();

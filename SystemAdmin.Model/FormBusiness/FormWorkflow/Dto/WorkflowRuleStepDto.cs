@@ -47,7 +47,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         public int HistoryAutomatic { get; set; }
 
         /// <summary>
-        /// 过程导向：每有一人完成签核即执行，不等待会签其余人员（如会签场景第一人签核完成即执行）
+        /// 过程导向：每人签核后执行，不等待会签完成
         /// </summary>
         public string? ProcessGuidance { get; set; }
 

@@ -6,6 +6,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 国家与币别接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/SystemBasicMgmt/SystemBasicData/[controller]/[action]")]

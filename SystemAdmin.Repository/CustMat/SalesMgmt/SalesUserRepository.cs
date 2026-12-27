@@ -10,6 +10,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 业务人员数据访问类
+    /// </summary>
     public class SalesUserRepository
     {
         private readonly SqlSugarScope _db;
@@ -24,8 +27,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 新增业务人员信息
         /// </summary>
-        /// <param name="salesUserEntity"></param>
-        /// <returns></returns>
         public async Task<int> InsertSalesUser(SalesUserEntity salesUserEntity)
         {
             return await _db.Insertable(salesUserEntity).ExecuteCommandAsync();
@@ -34,8 +35,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 删除业务人员信息
         /// </summary>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteSalesUser(long salesUserId)
         {
             return await _db.Deleteable<SalesUserEntity>()
@@ -44,11 +43,8 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         }
 
         /// <summary>
-        /// 修改业务人员信息
+        /// 按原用户 Id 定位并修改业务人员，支持更换人员
         /// </summary>
-        /// <param name="salesUserEntity"></param>
-        /// <param name="originalSalesUserId">原用户Id，用于定位原记录（人员可重新选择，主键随之变更）</param>
-        /// <returns></returns>
         public async Task<int> UpdateSalesUser(SalesUserEntity salesUserEntity, long originalSalesUserId)
         {
             return await _db.Updateable(salesUserEntity)
@@ -63,8 +59,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 业务人员是否已存在
         /// </summary>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<bool> ExistsSalesUser(long salesUserId)
         {
             return await _db.Queryable<SalesUserEntity>()
@@ -76,8 +70,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询业务人员信息实体
         /// </summary>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<SalesUserDto> GetSalesUserEntity(long salesUserId)
         {
             var entity = await _db.Queryable<SalesUserEntity>()
@@ -103,8 +95,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询业务人员信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesUserDto>> GetSalesUserPage(GetSalesUserPage getPage)
         {
             var query = _db.Queryable<SalesUserEntity>()
@@ -155,8 +145,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesUserPageDto>> GetUserPage(GetUserInfoPage getPage)
         {
             var query = _db.Queryable<UserInfoEntity>()
@@ -210,7 +198,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 业务人员部门下拉分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<DepartmentDropDto>> GetSalesUserDepartmentPage()
         {
             var list = await _db.Queryable<DepartmentInfoEntity>()
@@ -231,7 +218,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 业务类型下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SalesTypeDropDto>> GetSalesTypeDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()

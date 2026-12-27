@@ -13,6 +13,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.ForecastDetail
 {
+    /// <summary>
+    /// 预测周明细数据访问类
+    /// </summary>
     public class FoWeeklyDetailRepository
     {
         private readonly SqlSugarScope _db;
@@ -32,8 +35,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询预测版本分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
             var query = _db.Queryable<ForecastVersionEntity>()
@@ -67,8 +68,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询预测版本
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<ForecastVersionEntity?> GetForecastVersion(long versionId)
         {
             return await _db.Queryable<ForecastVersionEntity>()
@@ -80,8 +79,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询上一个已锁定预测版本，不存在时返回null
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <returns></returns>
         public async Task<ForecastVersionEntity?> GetPreviousVersion(DateTime startDate)
         {
             var lockStatus = ForecastVersionStatus.Lock.ToEnumString();
@@ -95,9 +92,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询指定版本下全部（或指定业务人员）的预测周明细归档
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="salesUserId">为空时查询全部业务人员</param>
-        /// <returns></returns>
         public async Task<List<ForecastWeeklyArchiveEntity>> GetForecastWeeklyArchives(long versionId, long? salesUserId)
         {
             return await _db.Queryable<ForecastWeeklyArchiveEntity>()
@@ -111,7 +105,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 业务人员下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SalesUserDropDto>> GetSalesUserDrop()
         {
             return await _db.Queryable<SalesUserEntity>()
@@ -128,8 +121,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询全部（或指定业务人员）负责的公司料号，用于最新版本
         /// </summary>
-        /// <param name="salesUserId">为空时查询全部业务人员</param>
-        /// <returns></returns>
         public async Task<List<FoWeeklyRowDto>> GetAllSalesPartNumbers(long? salesUserId)
         {
             var query = _db.Queryable<NumberAssignEntity>()
@@ -156,9 +147,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询指定版本下指定业务人员料号明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<List<FoWeeklyRowDto>> GetAllImportedPartNumbers(long versionId, long? salesUserId)
         {
             var query = _db.Queryable<ForecastWeeklyDetailEntity>()
@@ -189,9 +177,6 @@ namespace SystemAdmin.Repository.CustMat.ForecastDetail
         /// <summary>
         /// 查询指定版本下给定公司料号的预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         public async Task<List<ForecastWeeklyDetailEntity>> GetForecastWeeklyDetails(long versionId, List<string> partNumbers)
         {
             return await _db.Queryable<ForecastWeeklyDetailEntity>()

@@ -10,6 +10,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 料号分配数据访问类
+    /// </summary>
     public class NumberAssignRepository
     {
         private readonly SqlSugarScope _db;
@@ -24,8 +27,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 新增料号分配信息
         /// </summary>
-        /// <param name="numberAssignEntity"></param>
-        /// <returns></returns>
         public async Task<int> InsertNumberAssign(NumberAssignEntity numberAssignEntity)
         {
             return await _db.Insertable(numberAssignEntity).ExecuteCommandAsync();
@@ -34,8 +35,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 删除料号分配信息
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<int> DeleteNumberAssign(string partNumber)
         {
             return await _db.Deleteable<NumberAssignEntity>()
@@ -44,11 +43,8 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         }
 
         /// <summary>
-        /// 修改料号分配信息
+        /// 按原公司料号定位并修改分配信息，支持更换料号
         /// </summary>
-        /// <param name="numberAssignEntity"></param>
-        /// <param name="originalPartNumber">原公司料号，用于定位原记录（料号可重新选择，主键随之变更）</param>
-        /// <returns></returns>
         public async Task<int> UpdateNumberAssign(NumberAssignEntity numberAssignEntity, string originalPartNumber)
         {
             return await _db.Updateable(numberAssignEntity)
@@ -63,8 +59,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 公司料号是否已配置业务负责人
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<bool> ExistsNumberAssign(string partNumber)
         {
             return await _db.Queryable<NumberAssignEntity>()
@@ -76,8 +70,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 指定人员是否已配置为业务人员
         /// </summary>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<bool> ExistsSalesUser(long salesUserId)
         {
             return await _db.Queryable<SalesUserEntity>()
@@ -89,8 +81,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询料号分配信息实体
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<NumberAssignDto> GetNumberAssignEntity(string partNumber)
         {
             var entity = await _db.Queryable<NumberAssignEntity>()
@@ -113,8 +103,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询料号分配信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<NumberAssignDto>> GetNumberAssignPage(GetNumberAssignPage getPage)
         {
             var query = _db.Queryable<NumberAssignEntity>()
@@ -161,10 +149,8 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         }
 
         /// <summary>
-        /// 批量查询公司料号对应的客户编码（经客户料号对照表关联），一个公司料号可能对应多个客户时以"、"连接
+        /// 批量查询公司料号对应的客户编码，多个编码以顿号连接
         /// </summary>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         private async Task<Dictionary<string, string>> GetCustomerCodesOfPartNumbers(List<string> partNumbers)
         {
             if (partNumbers.Count == 0)
@@ -190,8 +176,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 导出料号分配Excel表格
         /// </summary>
-        /// <param name="getExcel"></param>
-        /// <returns></returns>
         public async Task<DataTable> GetNumberAssignExcel(GetNumberAssignExcel getExcel)
         {
             var query = _db.Queryable<NumberAssignEntity>()
@@ -231,7 +215,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 业务人员下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SalesUserDropDto>> GetSalesUserDrop()
         {
             return await _db.Queryable<SalesUserEntity>()
@@ -248,8 +231,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 公司料号下拉
         /// </summary>
-        /// <param name="keyword"></param>
-        /// <returns></returns>
         public async Task<List<CompanyNumberDropDto>> GetCompanyNumberDrop(string keyword)
         {
             var query = _db.Queryable<CompanyNumberEntity>()
@@ -272,7 +253,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 客户信息下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<CustomerDropDto>> GetCustomerDrop()
         {
             return await _db.Queryable<CustomerInfoEntity>()
@@ -286,11 +266,8 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         }
 
         /// <summary>
-        /// 查询指定客户下、经料号对照关联到的全部公司料号
-        /// 关联链路：客户信息 → 客户料号 → 料号对照 → 公司料号（不判断生效失效时间）
+        /// 查询指定客户关联的全部公司料号，不限制对照生效时间
         /// </summary>
-        /// <param name="customerId"></param>
-        /// <returns></returns>
         public async Task<List<string>> GetCompanyPartNumbersByCustomer(long customerId)
         {
             return await _db.Queryable<CustomerInfoEntity>()
@@ -307,8 +284,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 查询给定公司料号列表中，已配置过业务负责人的料号
         /// </summary>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         public async Task<List<string>> GetExistingPartNumbers(List<string> partNumbers)
         {
             return await _db.Queryable<NumberAssignEntity>()
@@ -321,8 +296,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 批量新增料号分配信息
         /// </summary>
-        /// <param name="list"></param>
-        /// <returns></returns>
         public async Task<int> InsertNumberAssignList(List<NumberAssignEntity> list)
         {
             return await _db.Insertable(list).ExecuteCommandAsync();
@@ -331,11 +304,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 批量将指定公司料号绑定到同一业务负责人
         /// </summary>
-        /// <param name="partNumbers"></param>
-        /// <param name="salesUserId"></param>
-        /// <param name="modifiedBy"></param>
-        /// <param name="modifiedDate"></param>
-        /// <returns></returns>
         public async Task<int> UpdateSalesUserByPartNumbers(List<string> partNumbers, long salesUserId, long modifiedBy, string modifiedDate)
         {
             return await _db.Updateable<NumberAssignEntity>()
@@ -347,8 +315,6 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// <summary>
         /// 根据公司料号查询详情
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<CompanyNumberDetailDto> GetPartNumberDetail(string partNumber)
         {
             return await _db.Queryable<CompanyNumberEntity>()

@@ -4,10 +4,14 @@ using System.Runtime.CompilerServices;
 
 namespace SystemAdmin.CommonSetup.DependencyInjection
 {
-    /// <summary>Service / Repository 批量注册扩展</summary>
+    /// <summary>
+    /// Service / Repository 批量注册扩展
+    /// </summary>
     public static class ServiceRepositoryExtensions
     {
-        /// <summary>把 Service、Repository 程序集中的公共类按 Scoped 注册</summary>
+        /// <summary>
+        /// 把 Service、Repository 程序集中的公共类按 Scoped 注册
+        /// </summary>
         public static IServiceCollection AddProjectClasses(this IServiceCollection services)
         {
             RegisterAllClasses(services, "SystemAdmin.Service");

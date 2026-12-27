@@ -8,6 +8,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
 {
+    /// <summary>
+    /// 角色资料数据访问类
+    /// </summary>
     public class RoleRepository
     {
         private readonly SqlSugarScope _db;
@@ -22,8 +25,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增角色
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertRole(RoleInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -32,8 +33,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色是否绑定用户
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<bool> GetUserRoleIsExist(long roleId)
         {
             return await _db.Queryable<UserRoleEntity>()
@@ -45,8 +44,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRole(long roleId)
         {
             return await _db.Deleteable<RoleInfoEntity>()
@@ -57,8 +54,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色模块绑定
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRoleModule(long roleId)
         {
             return await _db.Deleteable<RoleModuleEntity>()
@@ -69,8 +64,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色菜单绑定
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRoleMenu(long roleId)
         {
             return await _db.Deleteable<RoleMenuEntity>()
@@ -81,8 +74,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改角色
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateRole(RoleInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -97,8 +88,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色实体
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<RoleInfoDto> GetRoleEntity(long roleId)
         {
             var entity = await _db.Queryable<RoleInfoEntity>()
@@ -111,8 +100,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<RoleInfoDto>> GetRolePage(GetRoleInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -141,8 +128,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色模块菜单权限配置
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<List<RoleModuleDto>> GetRolePermissionConfig(long roleId)
         {
             var moduleList = await _db.Queryable<ModuleInfoEntity>()
@@ -190,8 +175,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 按父子关系组装菜单树
         /// </summary>
-        /// <param name="menuList"></param>
-        /// <returns></returns>
         private static List<RoleMenuDto> BuildMenuTree(List<RoleMenuDto> menuList)
         {
             var menuIds = menuList.Select(menu => menu.MenuId).ToHashSet();
@@ -216,8 +199,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询指定模块下的所有菜单Ids
         /// </summary>
-        /// <param name="moduleIds"></param>
-        /// <returns></returns>
         public async Task<List<long>> GetMenuIds(List<long> moduleIds)
         {
             if (moduleIds.Count == 0) return new List<long>();
@@ -232,8 +213,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增角色模块绑定
         /// </summary>
-        /// <param name="entityList"></param>
-        /// <returns></returns>
         public async Task<int> InsertRoleModule(List<RoleModuleEntity> entityList)
         {
             if (entityList.Count == 0) return 0;
@@ -244,8 +223,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增角色菜单绑定
         /// </summary>
-        /// <param name="entityList"></param>
-        /// <returns></returns>
         public async Task<int> InsertRoleMenu(List<RoleMenuEntity> entityList)
         {
             if (entityList.Count == 0) return 0;

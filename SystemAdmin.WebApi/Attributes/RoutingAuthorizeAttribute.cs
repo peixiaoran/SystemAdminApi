@@ -7,6 +7,9 @@ using SystemAdmin.Service.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.WebApi.Attributes
 {
+    /// <summary>
+    /// 路由权限校验特性
+    /// </summary>
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
     public sealed class RoutingAuthorizeAttribute : Attribute, IAsyncAuthorizationFilter
     {

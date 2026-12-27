@@ -60,6 +60,9 @@
         /// </summary>
         public WorkflowStepOrgUpsert stepOrgUpsert { get; set; } = new WorkflowStepOrgUpsert();
 
+        /// <summary>
+        /// 步骤组织架构职能新增/修改类
+        /// </summary>
         public WorkflowStepOrgFunctionUpsert stepOrgFunctionUpsert { get; set; } = new();
 
         /// <summary>

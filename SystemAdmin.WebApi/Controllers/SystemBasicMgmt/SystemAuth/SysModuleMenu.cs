@@ -4,6 +4,9 @@ using SystemAdmin.Service.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 模块菜单权限接口
+    /// </summary>
     [JwtAuthorize]
     [Route("api/SystemBasicMgmt/SystemAuth/[controller]/[action]")]
     [ApiController]

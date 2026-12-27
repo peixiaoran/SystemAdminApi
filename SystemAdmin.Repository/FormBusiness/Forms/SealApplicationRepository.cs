@@ -320,7 +320,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 步骤名称是否为保管人步骤（旧系统状态 10287/10353，由流程配置的步骤名识别）
+        /// 按流程配置的步骤名称识别保管人步骤
         /// </summary>
         public static bool IsCustodianStepName(string? stepName)
         {

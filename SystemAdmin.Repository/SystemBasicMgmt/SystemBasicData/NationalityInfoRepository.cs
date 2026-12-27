@@ -5,6 +5,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 国家与币别数据访问类
+    /// </summary>
     public class NationalityInfoRepository
     {
         private readonly SqlSugarScope _db;
@@ -17,8 +20,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增国籍
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertNationalityInfo(NationalityInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -27,8 +28,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除国籍
         /// </summary>
-        /// <param name="nationalityId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteNationalityInfo(long nationalityId)
         {
             return await _db.Deleteable<NationalityInfoEntity>()
@@ -39,8 +38,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改国籍
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateNationalityInfo(NationalityInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -56,8 +53,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询国籍实体
         /// </summary>
-        /// <param name="nationalityId"></param>
-        /// <returns></returns>
         public async Task<NationalityInfoDto> GetNationalityEntity(long nationalityId)
         {
             return await _db.Queryable<NationalityInfoEntity>()
@@ -75,7 +70,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询国籍列表
         /// </summary>
-        /// <returns></returns>
         public async Task<List<NationalityInfoDto>> GetNationalityInfoList()
         {
             return await _db.Queryable<NationalityInfoEntity>()

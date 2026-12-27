@@ -12,6 +12,9 @@ using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 用户资料数据访问类
+    /// </summary>
     public class UserInfoRepository
     {
         private readonly SqlSugarScope _db;
@@ -29,7 +32,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 国籍下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<NationalityDropDto>> GetNationalityDrop()
         {
             return await _db.Queryable<NationalityInfoEntity>()
@@ -46,7 +48,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PositionDropDto>> GetPositionDrop()
         {
             return await _db.Queryable<PositionInfoEntity>()
@@ -64,7 +65,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职业下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<UserLaborDropDto>> GetLaborDrop()
         {
             var query = _db.Queryable<UserLaborEntity>().With(SqlWith.NoLock);
@@ -89,7 +89,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -109,7 +108,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 角色下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<RoleInfoDropDto>> GetRoleDrop()
         {
             return await _db.Queryable<RoleInfoEntity>()
@@ -126,8 +124,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增用户
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertUserInfo(UserInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -136,8 +132,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增用户角色
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertUserRole(UserRoleEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -146,8 +140,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除用户
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserInfo(long userId)
         {
             return await _db.Deleteable<UserInfoEntity>()
@@ -158,8 +150,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除用户角色对照信息
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserRoleInfo(long userId)
         {
             return await _db.Deleteable<UserRoleEntity>()
@@ -170,8 +160,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除用户代理
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserAgent(long userId)
         {
             return await _db.Deleteable<UserAgentEntity>()
@@ -182,8 +170,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除用户兼任
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserPartTime(long userId)
         {
             return await _db.Deleteable<UserPartTimeEntity>()
@@ -194,8 +180,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除用户账号锁定记录
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserLock(long userId)
         {
             return await _db.Deleteable<UserLockEntity>()
@@ -206,8 +190,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改用户
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserInfo(UserInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -225,8 +207,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改用户角色
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserRoleInfo(UserRoleEntity entity)
         {
             return await _db.Updateable(entity)
@@ -242,9 +222,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改用户头像
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="userAvatar"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserAvatar(long userId, string userAvatar)
         {
             return await _db.Updateable<UserInfoEntity>()
@@ -256,8 +233,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户实体
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<UserInfoEntityDto> GetUserInfoEntity(long userId)
         {
             var entity = await _db.Queryable<UserInfoEntity>()
@@ -297,8 +272,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserInfoPageDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -354,8 +327,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户密码
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<UserInfoEntity> GetUserPasswordAndSalt(long userId)
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -371,9 +342,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 工号是否重复
         /// </summary>
-        /// <param name="userNo"></param>
-        /// <param name="loginNo"></param>
-        /// <returns></returns>
         public async Task<bool> UserNoIsExist(string userNo, string loginNo)
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -385,8 +353,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户信息列表（导出Excel）
         /// </summary>
-        /// <param name="getUserExcel"></param>
-        /// <returns></returns>
         public async Task<DataTable> GetUserInfoExcel(GetUserInfoExcel getUserExcel)
         {
             var query = _db.Queryable<UserInfoEntity>()

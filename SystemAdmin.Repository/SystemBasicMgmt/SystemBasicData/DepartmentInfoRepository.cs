@@ -8,6 +8,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 部门资料数据访问类
+    /// </summary>
     public class DepartmentInfoRepository
     {
         private readonly SqlSugarScope _db;
@@ -22,7 +25,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -42,7 +44,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 厂区下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SiteDropDto>> GetSiteDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -61,7 +62,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门职能下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentFunctionsDropDto>> GetDepartmentFunctionsDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -80,7 +80,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门级别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentLevelDropDto>> GetDepartmentLevelDrop()
         {
             return await _db.Queryable<DepartmentLevelEntity>()
@@ -98,17 +97,33 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增部门信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertDepartmentInfo(DepartmentInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
         }
 
         /// <summary>
+        /// 在部门保存事务内替换职能
+        /// </summary>
+        public async Task ReplaceDepartmentFunctions(long departmentId, List<string> functions, long createdBy, DateTime createdDate)
+        {
+            await _db.Deleteable<DepartmentFunctionEntity>()
+                .Where(link => link.DepartmentId == departmentId).ExecuteCommandAsync();
+            if (functions.Count == 0) return;
+
+            var links = functions.Select(code => new DepartmentFunctionEntity
+            {
+                DepartmentId = departmentId,
+                FunctionCode = code,
+                CreatedBy = createdBy,
+                CreatedDate = createdDate
+            }).ToList();
+            await _db.Insertable(links).ExecuteCommandAsync();
+        }
+
+        /// <summary>
         /// 查询所有用户信息
         /// </summary>
-        /// <returns></returns>
         public async Task<List<UserInfoEntity>> GetUserInfoList()
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -119,7 +134,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询所有部门信息
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentInfoEntity>> GetDepartmentInfoList()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -130,8 +144,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除部门信息
         /// </summary>
-        /// <param name="deptId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteDepartmentInfo(long deptId)
         {
             return await _db.Deleteable<DepartmentInfoEntity>()
@@ -142,8 +154,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改部门信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateDepartmentInfo(DepartmentInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -160,22 +170,48 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门实体
         /// </summary>
-        /// <param name="deptId"></param>
-        /// <returns></returns>
         public async Task<DepartmentInfoDto> GetDepartmentInfoEntity(long deptId)
         {
             var entity = await _db.Queryable<DepartmentInfoEntity>()
                                   .With(SqlWith.NoLock)
                                   .Where(dept => dept.DepartmentId == deptId)
                                   .FirstAsync();
-            return entity.Adapt<DepartmentInfoDto>();
+            var dto = entity.Adapt<DepartmentInfoDto>();
+            if (dto != null) await FillDepartmentFunctions([dto]);
+            return dto!;
+        }
+
+        /// <summary>
+        /// 批量加载部门职能
+        /// </summary>
+        private async Task FillDepartmentFunctions(List<DepartmentInfoDto> departments)
+        {
+            if (departments.Count == 0) return;
+            var departmentIds = departments.Select(dept => dept.DepartmentId).ToList();
+            var links = await _db.Queryable<DepartmentFunctionEntity>()
+                .InnerJoin<DictionaryInfoEntity>((link, dic) => dic.DicType == "Functions" && link.FunctionCode == dic.DicCode)
+                .Where((link, dic) => departmentIds.Contains(link.DepartmentId))
+                .OrderBy((link, dic) => dic.SortOrder)
+                .OrderBy((link, dic) => link.FunctionCode)
+                .Select((link, dic) => new
+                {
+                    link.DepartmentId,
+                    link.FunctionCode,
+                    FunctionName = _lang.Locale == "zh-CN" ? dic.DicNameCn : dic.DicNameEn
+                }).ToListAsync();
+            var byDepartment = links.ToLookup(link => link.DepartmentId);
+            foreach (var department in departments)
+            {
+                department.DepartmentFunctions = byDepartment[department.DepartmentId]
+                    .Select(link => link.FunctionCode).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                department.DepartmentFunctionsName = string.Join(" / ", byDepartment[department.DepartmentId]
+                    .Select(link => link.FunctionName));
+            }
         }
 
         /// <summary>
         /// 查询部门树
         /// </summary>
-        /// <param name="getTree"></param>
-        /// <returns></returns>
         public async Task<List<DepartmentInfoDto>> GetDepartmentInfoTree(GetDepartmentTree getTree)
         {
             var query = _db.Queryable<DepartmentInfoEntity>().With(SqlWith.NoLock);
@@ -226,10 +262,9 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
             var deptList = await _db.Queryable<DepartmentInfoEntity>()
                                     .With(SqlWith.NoLock)
                                     .LeftJoin<DepartmentLevelEntity>((dept, level) => dept.DepartmentLevelId == level.DepartmentLevelId)
-                                    .LeftJoin<DictionaryInfoEntity>((dept, level, functionsDic) => functionsDic.DicType == "Functions" && dept.DepartmentFunctions == functionsDic.DicCode)
-                                    .Where((dept, level, functionsDic) => allDeptIds.Contains(dept.DepartmentId))
+                                    .Where((dept, level) => allDeptIds.Contains(dept.DepartmentId))
                                     .OrderBy(dept => dept.SortOrder)
-                                    .Select((dept, level, functionsDic) => new DepartmentInfoDto
+                                    .Select((dept, level) => new DepartmentInfoDto
                                     {
                                         DepartmentId = dept.DepartmentId,
                                         DepartmentCode = dept.DepartmentCode,
@@ -238,10 +273,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                                         ParentId = dept.ParentId,
                                         Site = dept.Site,
                                         DepartmentLevelId = dept.DepartmentLevelId,
-                                        DepartmentFunctions = dept.DepartmentFunctions,
-                                        DepartmentFunctionsName = _lang.Locale == "zh-CN"
-                                                                  ? functionsDic.DicNameCn
-                                                                  : functionsDic.DicNameEn,
                                         DepartmentLevelName = _lang.Locale == "zh-CN"
                                                               ? level.DepartmentLevelNameCn
                                                               : level.DepartmentLevelNameEn,
@@ -252,6 +283,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                                         Address = dept.Address,
                                     }).ToListAsync();
 
+            await FillDepartmentFunctions(deptList);
             var deptDict = deptList.GroupBy(dept => dept.ParentId ?? 0).ToDictionary(g => g.Key, g => g.OrderBy(d => d.SortOrder).ToList());
 
             List<DepartmentInfoDto> BuildTree(long parentId = 0)

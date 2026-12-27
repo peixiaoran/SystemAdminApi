@@ -5,10 +5,14 @@ using Serilog.Events;
 
 namespace SystemAdmin.Hosting.DependencyInjection
 {
-    /// <summary>Serilog 日志注册扩展</summary>
+    /// <summary>
+    /// Serilog 日志注册扩展
+    /// </summary>
     public static class SerilogExtensions
     {
-        /// <summary>注册 Serilog：Logs 目录下按日期分文件夹，文件夹内再按级别（info/warning/error）分文件</summary>
+        /// <summary>
+        /// 注册 Serilog，日志按日期和级别保存
+        /// </summary>
         public static IHostBuilder AddSerilogSetup(this IHostBuilder host)
         {
             host.UseSerilog((context, logger) =>

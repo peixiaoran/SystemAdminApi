@@ -9,6 +9,9 @@ using SystemAdmin.Repository.FormBusiness.FormWorkflow;
 
 namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 {
+    /// <summary>
+    /// 规则步骤服务类
+    /// </summary>
     public class WorkflowRuleStepService
     {
         private readonly CurrentUser _loginuser;
@@ -30,7 +33,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _workflowRuleStepRepo.GetFormGroupDrop();
@@ -40,8 +42,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _workflowRuleStepRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -51,8 +51,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 规则下拉
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<List<WorkflowRuleDropDto>>> GetWorkflowRuleDrop(string formTypeId)
         {
             var drop = await _workflowRuleStepRepo.GetWorkflowRuleDrop(long.Parse(formTypeId));
@@ -62,7 +60,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 步骤下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<WorkflowStepDropDto>>> GetWorkflowStepDrop(string formTypeId)
         {
             var drop = await _workflowRuleStepRepo.GetWorkflowStepDrop(long.Parse(formTypeId));
@@ -72,8 +69,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增规则步骤
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowRuleStep(WorkflowRuleStepUpsert upsert)
         {
             // 规则是否重复配置
@@ -113,9 +108,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除规则步骤
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <param name="currentStepId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteWorkflowRuleStep(string ruleId, string currentStepId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -133,8 +125,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 修改规则步骤
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowRuleStep(WorkflowRuleStepUpsert upsert)
         {
             var entity = new WorkflowRuleStepEntity()
@@ -165,9 +155,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则实体
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <param name="currentStepId"></param>
-        /// <returns></returns>
         public async Task<Result<WorkflowRuleStepDto>> GetWorkflowRuleStepEntity(string ruleId, string currentStepId)
         {
             var entity = await _workflowRuleStepRepo.GetWorkflowRuleStepEntity(long.Parse(ruleId), long.Parse(currentStepId));
@@ -177,8 +164,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则列表
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<Result<List<WorkflowRuleStepDto>>> GetWorkflowRuleStepList(string ruleId)
         {
             return await _workflowRuleStepRepo.GetWorkflowRuleStepList(long.Parse(ruleId));

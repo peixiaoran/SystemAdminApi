@@ -41,9 +41,9 @@
         public string DepartmentLevelId { get; set; } = string.Empty;
 
         /// <summary>
-        /// 部门职能
+        /// 部门职能编码
         /// </summary>
-        public string? DepartmentFunctions { get; set; }
+        public List<string>? DepartmentFunctions { get; set; } = new();
 
         /// <summary>
         /// 排序值（默认0）

@@ -14,6 +14,9 @@ using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 待审表单数据访问类
+    /// </summary>
     public class FormPendingRepository
     {
         private readonly SqlSugarScope _db;
@@ -28,7 +31,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -46,7 +48,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long formGroupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -65,8 +66,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 查询待送审分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<FormPendingDto>> GetPendingSubmitPage(GetFormPendingPage getPage, long loginUserId)
         {
             RefAsync<int> totalCount = 0;
@@ -124,8 +123,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 查询待审批分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<FormPendingDto>> GetPendingReviewPage(GetFormPendingPage getPage, long loginUserId)
         {
             RefAsync<int> totalCount = 0;
@@ -183,8 +180,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 查询待审批用户
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<List<FormPendingUserDto>> GetFormPendingUsers(long formId)
         {
             return await _db.Queryable<PendingReviewEntity>()

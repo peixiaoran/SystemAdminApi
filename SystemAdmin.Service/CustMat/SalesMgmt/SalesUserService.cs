@@ -12,6 +12,9 @@ using SystemAdmin.Repository.CustMat.SalesMgmt;
 
 namespace SystemAdmin.Service.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 业务人员服务类
+    /// </summary>
     public class SalesUserService
     {
         private readonly CurrentUser _loginuser;
@@ -33,8 +36,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 新增业务人员
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertSalesUser(SalesUserUpsert upsert)
         {
             var salesUserId = long.Parse(upsert.SalesUserId);
@@ -65,8 +66,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 删除业务人员
         /// </summary>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteSalesUser(string salesUserId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -84,8 +83,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 修改业务人员
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateSalesUser(SalesUserUpsert upsert)
         {
             var salesUserId = long.Parse(upsert.SalesUserId);
@@ -122,8 +119,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 查询业务人员实体
         /// </summary>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<Result<SalesUserDto>> GetSalesUserEntity(string salesUserId)
         {
             var entity = await _salesUserRepository.GetSalesUserEntity(long.Parse(salesUserId));
@@ -133,8 +128,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 查询业务人员分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesUserDto>> GetSalesUserPage(GetSalesUserPage getPage)
         {
             return await _salesUserRepository.GetSalesUserPage(getPage);
@@ -143,7 +136,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 业务类型下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SalesTypeDropDto>>> GetSalesTypeDrop()
         {
             var drop = await _salesUserRepository.GetSalesTypeDrop();
@@ -153,7 +145,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 业务人员部门下拉分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<DepartmentDropDto>> GetSalesUserDepartmentPage()
         {
             return await _salesUserRepository.GetSalesUserDepartmentPage();
@@ -162,8 +153,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesUserPageDto>> GetUserPage(GetUserInfoPage getPage)
         {
             return await _salesUserRepository.GetUserPage(getPage);

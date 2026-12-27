@@ -9,6 +9,9 @@ using CompanyNumberDetailDto = SystemAdmin.Model.CustMat.SalesMgmt.Dto.CompanyNu
 
 namespace SystemAdmin.Service.CustMat.RollingForecast
 {
+    /// <summary>
+    /// 料号趋势服务类
+    /// </summary>
     public class NumberTrendService
     {
         private readonly CurrentUser _loginuser;
@@ -25,8 +28,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 查询料号分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage)
         {
             return await _numberTrendRepo.GetSalesNumberPage(getPage, _loginuser.UserId);
@@ -35,7 +36,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 版本下拉框
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<ForecastVersionDropDto>>> GetForecastVersionDrop()
         {
             var list = await _numberTrendRepo.GetForecastVersionDrop();
@@ -45,8 +45,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 按料号统计各版本用量
         /// </summary>
-        /// <param name="query"></param>
-        /// <returns></returns>
         public async Task<Result<NumberTrendDto>> GetNumberTrend(GetNumberTrend query)
         {
             if (string.IsNullOrEmpty(query.PartNumber) || query.VersionIds == null || query.VersionIds.Count == 0)

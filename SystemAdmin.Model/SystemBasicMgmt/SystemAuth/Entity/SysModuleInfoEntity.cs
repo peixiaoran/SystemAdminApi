@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Entity
         /// <summary>
         /// 模块主键Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long ModuleId { get; set; }
 
         /// <summary>

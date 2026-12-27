@@ -5,6 +5,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 模块菜单权限数据访问类
+    /// </summary>
     public class SysModuleMenuRepository
     {
         private readonly SqlSugarScope _db;
@@ -19,8 +22,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 查询一级菜单列表
         /// </summary>
-        /// <param name="loginUserId"></param>
-        /// <returns></returns>
         public async Task<List<SysModuleInfoDto>> GetModuleList(long loginUserId)
         {
             return await _db.Queryable<SysUserInfoEntity>()
@@ -47,8 +48,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 查询菜单树
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<List<SysMenuInfoDto>> GetMenuTreeList(long moduleId, long userId)
         {
             return await _db.Queryable<SysMenuInfoEntity>()

@@ -11,19 +11,19 @@ namespace SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Entity
         /// <summary>
         /// 系统
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string System { get; set; } = string.Empty;
 
         /// <summary>
         /// 厂区
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string Site { get; set; } = string.Empty;
 
         /// <summary>
         /// 权限编码
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string PermissionsCode { get; set; } = string.Empty;
 
         /// <summary>

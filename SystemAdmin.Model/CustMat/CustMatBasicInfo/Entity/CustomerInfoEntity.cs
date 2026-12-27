@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.CustMat.CustMatBasicInfo.Entity
         /// <summary>
         /// 客户Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long CustomerId { get; set; }
 
         /// <summary>

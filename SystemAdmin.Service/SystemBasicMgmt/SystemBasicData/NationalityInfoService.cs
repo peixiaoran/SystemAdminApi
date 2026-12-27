@@ -9,6 +9,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 国家与币别服务类
+    /// </summary>
     public class NationalityInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -30,8 +33,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增国籍
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertNationalityInfo(NationalityInfoUpsert upsert)
         {
             var entity = new NationalityInfoEntity()
@@ -59,8 +60,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除国籍
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteNationalityInfo(string nationalityId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -79,8 +78,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改国籍
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateNationalityInfo(NationalityInfoUpsert upsert)
         {
             var entity = new NationalityInfoEntity()
@@ -108,8 +105,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询国籍实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<Result<NationalityInfoDto>> GetNationalityEntity(string nationalityId)
         {
             var entity = await _nationRepo.GetNationalityEntity(long.Parse(nationalityId));
@@ -119,7 +114,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询国籍列表
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<NationalityInfoDto>>> GetNationalityInfoList()
         {
             var list = await _nationRepo.GetNationalityInfoList();

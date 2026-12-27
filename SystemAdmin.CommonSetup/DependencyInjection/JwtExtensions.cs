@@ -6,10 +6,14 @@ using SystemAdmin.CommonSetup.Security;
 
 namespace SystemAdmin.CommonSetup.DependencyInjection
 {
-    /// <summary>JWT 认证注册扩展</summary>
+    /// <summary>
+    /// JWT 认证注册扩展
+    /// </summary>
     public static class JwtExtensions
     {
-        /// <summary>注册 JWT 配置、Token 服务、当前用户，并配置 JwtBearer（Header 优先，其次 Cookie）</summary>
+        /// <summary>
+        /// 注册 JWT 认证及用户服务，优先读取 Header 中的令牌
+        /// </summary>
         public static IServiceCollection AddJwtSetup(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddHttpContextAccessor();

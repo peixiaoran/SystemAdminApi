@@ -8,31 +8,40 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     /// </summary>
     internal enum ReviewUserFilter
     {
-        /// <summary>组织架构（上级部门链 + 部门级别 + 职级）</summary>
+        /// <summary>
+        /// 组织架构（上级部门链 + 部门级别 + 职级）
+        /// </summary>
         Org,
 
-        /// <summary>指定部门 + 职级</summary>
+        /// <summary>
+        /// 指定部门 + 职级
+        /// </summary>
         Dept,
 
-        /// <summary>指定人</summary>
+        /// <summary>
+        /// 指定人
+        /// </summary>
         User,
     }
 
     /// <summary>
     /// 审批人查询投影
     /// </summary>
-    /// <param name="WithNames">是否输出姓名、身份名称、排序列</param>
-    /// <param name="WithAgent">是否关联代理人</param>
-    /// <param name="IsChinese">名称取中文还是英文列（仅 WithNames 时生效）</param>
     internal sealed record ReviewUserProjection(bool WithNames, bool WithAgent, bool IsChinese)
     {
-        /// <summary>完整投影</summary>
+        /// <summary>
+        /// 完整投影
+        /// </summary>
         internal static ReviewUserProjection Named(bool isChinese) => new(true, true, isChinese);
 
-        /// <summary>身份 + 代理</summary>
+        /// <summary>
+        /// 身份 + 代理
+        /// </summary>
         internal static ReviewUserProjection Appointment { get; } = new(false, true, false);
 
-        /// <summary>仅身份</summary>
+        /// <summary>
+        /// 仅身份
+        /// </summary>
         internal static ReviewUserProjection AppointmentNoAgent { get; } = new(false, false, false);
     }
 
@@ -42,7 +51,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     internal static class ReviewUserSql
     {
         /// <summary>
-        /// 精确匹配查询；requireReviewAuth 为 false 时不校验审批权限（指定人 / 自定义点名 / 加审）
+        /// 精确查询审批人，可控制是否校验审批权限
         /// </summary>
         internal static string ExactSql(ReviewUserProjection projection, ReviewUserFilter filter, string parentDeptIds, string topN, string orderBy, bool requireReviewAuth = true)
         {
@@ -64,8 +73,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 批量精确匹配查询：一次取回多组条件的审批人，以 ComboKey 区分条件组；
-        /// isReview 时每组只取第一笔；requireReviewAuth 为 false 时不校验审批权限（指定人 / 自定义点名 / 加审）
+        /// 批量精确查询审批人，按条件分组并支持单审取首人
         /// </summary>
         internal static string ExactBatchSql(ReviewUserProjection projection, ReviewUserFilter filter, string parentDeptIds, string comboValues, bool isReview, bool requireReviewAuth = true)
         {
@@ -165,7 +173,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 排序：单审按身份优先级（实 &gt; 代 &gt; 兼 &gt; 兼代）+ 入职时间，其余仅按入职时间
+        /// 单审按实、代、兼、兼代及入职时间排序，其余按入职时间
         /// </summary>
         internal static string BuildOrderBy(bool isReview, bool isAuto) => $"ORDER BY {BuildOrderCore(isReview, isAuto)}";
 

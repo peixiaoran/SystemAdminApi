@@ -14,6 +14,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
 {
+    /// <summary>
+    /// 用户代理服务类
+    /// </summary>
     public class UserAgentService
     {
         private readonly CurrentUser _loginuser;
@@ -35,7 +38,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 部门下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _userAgentRepo.GetDepartmentDrop();
@@ -45,8 +47,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserAgentDto>> GetUserInfoPage(GetUserAgentPage getPage)
         {
             return await _userAgentRepo.GetUserInfoPage(getPage);
@@ -55,8 +55,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询可代理其他用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
         {
             if (!long.TryParse(getPage.SubstituteUserId, out long substituteUserId))
@@ -82,8 +80,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 新增用户代理人
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertUserAgent(UserAgentUpsert upsert)
         {
             if (!long.TryParse(upsert.SubstituteUserId, out long substituteUserId) ||
@@ -161,8 +157,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询此用户代理的用户列表
         /// </summary>
-        /// <param name="getList"></param>
-        /// <returns></returns>
         public async Task<Result<List<UserAgentProactiveDto>>> GetUserAgentProactiveList(GetUserAgentProactiveList getList)
         {
             return await _userAgentRepo.GetUserAgentProactiveList(getList);
@@ -171,8 +165,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询此用户被哪个用户代理列表
         /// </summary>
-        /// <param name="substituteUserId"></param>
-        /// <returns></returns>
         public async Task<Result<List<UserAgentPassiveDto>>> GetUserAgentPassiveList(string substituteUserId)
         {
             return await _userAgentRepo.GetUserAgentPassiveList(long.Parse(substituteUserId));

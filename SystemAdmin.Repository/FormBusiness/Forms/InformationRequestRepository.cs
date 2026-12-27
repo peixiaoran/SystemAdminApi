@@ -9,6 +9,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
+    /// <summary>
+    /// 资讯需求单数据访问类
+    /// </summary>
     public class InformationRequestRepository
     {
         private readonly SqlSugarScope _db;
@@ -25,7 +28,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 需求类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<ITCategoryDropDto>> GetITCategoryDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -44,8 +46,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 初始化资讯需求单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InitInformationRequest(InformationRequestEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -54,8 +54,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 保存资讯需求单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> SaveInformationRequest(InformationRequestEntity entity)
         {
             var count = await _db.Updateable(entity)
@@ -77,8 +75,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询资讯需求单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<InformationRequestDto> GetInformationRequest(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()

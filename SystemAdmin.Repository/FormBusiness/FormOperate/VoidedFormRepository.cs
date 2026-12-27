@@ -21,6 +21,9 @@ using System.Data;
 
 namespace SystemAdmin.Repository.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 作废表单数据访问类
+    /// </summary>
     public class VoidedFormRepository
     {
         private readonly SqlSugarScope _db;
@@ -35,7 +38,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -53,7 +55,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long formGroupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -72,8 +73,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 查询待送审分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<VoidedFormDto>> GetVoidedFormsPage(GetVoidedFormPage getPage, long loginUserId)
         {
             RefAsync<int> totalCount = 0;
@@ -247,8 +246,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 删除表单及其全部关联数据
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteForm(long formId)
         {
             await _db.Deleteable<FormInstanceEntity>().Where(instance => instance.FormId == formId).ExecuteCommandAsync();

@@ -10,6 +10,9 @@ using SystemAdmin.CommonSetup.Security;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
 {
+    /// <summary>
+    /// 用户代理数据访问类
+    /// </summary>
     public class UserAgentRepository
     {
         private readonly SqlSugarScope _db;
@@ -24,7 +27,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -44,8 +46,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserAgentDto>> GetUserInfoPage(GetUserAgentPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -112,9 +112,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询可选代理人
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <param name="occupiedUserIds"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage, List<long> occupiedUserIds)
         {
             RefAsync<int> totalCount = 0;
@@ -180,8 +177,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 新增用户代理人
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertUserAgent(UserAgentEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -190,8 +185,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 删除用户代理人
         /// </summary>
-        /// <param name="relation"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserAgent(UserAgentUpsert relation)
         {
             return await _db.Deleteable<UserAgentEntity>()
@@ -204,9 +197,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 修改用户代理状态
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="isAgent"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserAgent(long userId, int isAgent)
         {
             return await _db.Updateable<UserInfoEntity>()
@@ -218,8 +208,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户代理了哪些人列表
         /// </summary>
-        /// <param name="getList"></param>
-        /// <returns></returns>
         public async Task<Result<List<UserAgentProactiveDto>>> GetUserAgentProactiveList(GetUserAgentProactiveList getList)
         {
             var list = await _db.Queryable<UserAgentEntity>()
@@ -244,8 +232,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询此用户被哪些人代理列表
         /// </summary>
-        /// <param name="substituteUserId"></param>
-        /// <returns></returns>
         public async Task<Result<List<UserAgentPassiveDto>>> GetUserAgentPassiveList(long substituteUserId)
         {
             var list = await _db.Queryable<UserAgentEntity>()
@@ -268,8 +254,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         }
 
         /// <summary>
-        /// 查询与指定时间段重叠、且涉及指定用户（被代理人或代理人任一角色）的代理关系
-        /// userIds 传 null 表示不限用户，用于取该时间段内全部被占用的人
+        /// 查询时间重叠的代理关系；用户范围为空时查询全部
         /// </summary>
         public async Task<List<UserTimeConflictDto>> GetOverlappingUserAgents(List<long?>? userIds, DateTime startTime, DateTime endTime)
         {

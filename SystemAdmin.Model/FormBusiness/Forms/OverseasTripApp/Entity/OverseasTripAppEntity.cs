@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Entity
         /// <summary>
         /// 出差单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FormId { get; set; }
 
         /// <summary>

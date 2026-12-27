@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace SystemAdmin.Model.ModelHelper.ModelConverter
 {
     /// <summary>
-    /// long / long? 类型转换为 string 类型的 JsonConverter
+    /// 将长整型及其可空类型转换为 JSON 字符串
     /// </summary>
     public class LongToStringConverter : JsonConverterFactory
     {
@@ -31,6 +31,9 @@ namespace SystemAdmin.Model.ModelHelper.ModelConverter
             throw new JsonException($"LongToStringConverter 不支持类型：{typeToConvert}");
         }
 
+        /// <summary>
+        /// 长整型 JSON 转换器
+        /// </summary>
         private class LongConverter : JsonConverter<long>
         {
             public override long Read(
@@ -67,6 +70,9 @@ namespace SystemAdmin.Model.ModelHelper.ModelConverter
             }
         }
 
+        /// <summary>
+        /// 可空长整型 JSON 转换器
+        /// </summary>
         private class NullableLongConverter : JsonConverter<long?>
         {
             public override long? Read(

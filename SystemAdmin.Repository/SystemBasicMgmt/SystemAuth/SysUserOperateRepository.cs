@@ -6,6 +6,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 用户认证数据访问类
+    /// </summary>
     public class SysUserOperateRepository
     {
         private readonly SqlSugarScope _db;
@@ -18,8 +21,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 用户登录前查询是否有效
         /// </summary>
-        /// <param name="sysLogin"></param>
-        /// <returns></returns>
         public async Task<UserInfoEntity> GetUserInfo(UserLogin sysLogin)
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -33,8 +34,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 查询用户锁定次数
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<UserLockEntity> GetUserLockErrorNumberNow(long userId)
         {
             return await _db.Queryable<UserLockEntity>()
@@ -46,8 +45,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 将用户设置为冻结状态
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserFreeze(long userId)
         {
             return await _db.Updateable<UserInfoEntity>()
@@ -59,8 +56,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 记录用户登录日志
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> AddUserLoginLogInfo(UserLogOutEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -69,8 +64,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 新增用户密码错误记录
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> AddUserLock(UserLockEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -79,9 +72,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 增加用户密码错误记录
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="numberErrors"></param>
-        /// <returns></returns>
         public async Task<int> AutoUserLockErrorNumber(long userId, int numberErrors)
         {
             return await _db.Updateable<UserLockEntity>()
@@ -93,8 +83,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 清空用户锁定记录
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> EmptyUserLock(long userId)
         {
             return await _db.Deleteable<UserLockEntity>()
@@ -105,8 +93,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 记录用户登出日志
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> AddUserLogOutInfo(UserLogOutEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -115,8 +101,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 登出前获取用户信息
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<UserInfoEntity> GetUserInfoForUserLogOut(long userId)
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -128,8 +112,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 查询用户信息
         /// </summary>
-        /// <param name="userNo"></param>
-        /// <returns></returns>
         public async Task<UserInfoEntity> GetUserInfo(string userNo)
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -141,10 +123,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 用户账号解锁
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="passWord"></param>
-        /// <param name="salt"></param>
-        /// <returns></returns>
         public async Task<int> UnlockUserFreeze(long userId, string passWord, string salt)
         {
             return await _db.Updateable<UserInfoEntity>()
@@ -160,8 +138,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 删除用户锁定信息
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> DeleleUserLockLog(long userId)
         {
             return await _db.Deleteable<UserLockEntity>()
@@ -172,8 +148,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 新增 RefreshToken
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> AddRefreshToken(RefreshTokenEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -182,8 +156,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 按哈希值查询 RefreshToken
         /// </summary>
-        /// <param name="tokenHash"></param>
-        /// <returns></returns>
         public async Task<RefreshTokenEntity> GetRefreshTokenByHash(string tokenHash)
         {
             return await _db.Queryable<RefreshTokenEntity>()
@@ -195,9 +167,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 撤销指定 RefreshToken，并记录轮换后的新Token
         /// </summary>
-        /// <param name="refreshId"></param>
-        /// <param name="replacedByTokenId"></param>
-        /// <returns></returns>
         public async Task<int> RevokeRefreshToken(long refreshId, long? replacedByTokenId)
         {
             return await _db.Updateable<RefreshTokenEntity>()
@@ -213,8 +182,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 按哈希值撤销 RefreshToken
         /// </summary>
-        /// <param name="tokenHash"></param>
-        /// <returns></returns>
         public async Task<int> RevokeRefreshTokenByHash(string tokenHash)
         {
             return await _db.Updateable<RefreshTokenEntity>()
@@ -226,8 +193,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 撤销用户名下所有有效 RefreshToken
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<int> RevokeAllUserRefreshTokens(long userId)
         {
             return await _db.Updateable<RefreshTokenEntity>()

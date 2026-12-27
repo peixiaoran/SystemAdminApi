@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.CustMat.SalesMgmt.Entity
         /// <summary>
         /// 用户Id（主键，关联用户信息）
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long SalesUserId { get; set; }
 
         /// <summary>

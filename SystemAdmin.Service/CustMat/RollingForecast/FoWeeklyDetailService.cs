@@ -16,6 +16,9 @@ using SystemAdmin.Repository.CustMat.RollingForecast;
 
 namespace SystemAdmin.Service.CustMat.RollingForecast
 {
+    /// <summary>
+    /// 预测周明细服务类
+    /// </summary>
     public class FoWeeklyDetailService
     {
         private readonly CurrentUser _loginuser;
@@ -54,8 +57,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 查询预测版本分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
             return await _foWeeklyDetailRepo.GetForecastVersionPage(getPage);
@@ -64,8 +65,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 查询预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail(string versionId)
         {
             var (version, periods, rows) = await BuildFoWeeklyDetailRows(long.Parse(versionId), withActualQty: true);
@@ -89,8 +88,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 查询当前登录人在指定版本锁定时归档的预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail(string versionId)
         {
             var archive = await _foWeeklyDetailRepo.GetForecastWeeklyArchive(long.Parse(versionId), _loginuser.UserId);
@@ -107,8 +104,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 导出预测周明细模板
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<(byte[] Bytes, string FileName)> GetFoWeeklyDetailTemplate(string versionId)
         {
             try
@@ -137,8 +132,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 导出预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<(byte[] Bytes, string FileName)> GetFoWeeklyDetailExcel(string versionId)
         {
             try
@@ -167,9 +160,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 拼接导出文件名，版本编码存在时追加为后缀
         /// </summary>
-        /// <param name="key"></param>
-        /// <param name="versionCode"></param>
-        /// <returns></returns>
         private string BuildExcelFileName(string key, string? versionCode)
         {
             var name = _localization.ReturnMsg($"{_thisExcel}{key}");
@@ -179,9 +169,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 导入预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<int>> ImportFoWeeklyDetail(string versionId, IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -387,11 +374,8 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         }
 
         /// <summary>
-        /// 查询指定版本的周期列与料号行，可选择是否填充实际预测数量
+        /// 查询预测周期和料号行，可选择填充实际数量或零值
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="withActualQty">true时按ForecastWeeklyDetail填充实际数量，false时数量固定为0</param>
-        /// <returns></returns>
         private async Task<(ForecastVersionEntity? version, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)> BuildFoWeeklyDetailRows(long versionId, bool withActualQty)
         {
             var version = await _foWeeklyDetailRepo.GetForecastVersion(versionId);
@@ -432,9 +416,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 按料号填充本周/上周合计及环比变化百分比
         /// </summary>
-        /// <param name="version"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private async Task FillQtyChangeRates(ForecastVersionEntity version, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             if (rows.Count == 0)
@@ -466,9 +447,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 用上一版本的预测数量按日期换算，预填充模板
         /// </summary>
-        /// <param name="version"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private async Task FillTemplateQtyFromPreviousVersion(ForecastVersionEntity version, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             if (rows.Count == 0)
@@ -510,9 +488,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 写入预测周明细模板工作表，列结构需与导入校验保持一致
         /// </summary>
-        /// <param name="ws"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private void WriteFoWeeklyDetailWorksheet(ExcelWorksheet ws, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             ws.Cells[1, 1].Value = _localization.ReturnMsg($"{_thisExcel}PartNumber");
@@ -577,9 +552,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 写入预测周明细导出工作表，含环比百分比
         /// </summary>
-        /// <param name="ws"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private void WriteFoWeeklyDetailExportWorksheet(ExcelWorksheet ws, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             const int exportFixedColumnCount = 7;
@@ -665,8 +637,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 按环比涨跌设置字体颜色：上涨为红色，下跌为绿色，持平不设置
         /// </summary>
-        /// <param name="cell"></param>
-        /// <param name="changeRate"></param>
         private static void SetChangeRateFontColor(ExcelRange cell, decimal changeRate)
         {
             if (changeRate > 0)
@@ -682,10 +652,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 判断列头是否匹配中文或英文名称
         /// </summary>
-        /// <param name="actual"></param>
-        /// <param name="zh"></param>
-        /// <param name="en"></param>
-        /// <returns></returns>
         private static bool IsHeaderMatch(string actual, string zh, string en)
         {
             var normalized = NormalizeHeader(actual);
@@ -695,8 +661,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 去除空白并转大写，用于列头比对
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static string NormalizeHeader(string? value)
         {
             if (string.IsNullOrEmpty(value))
@@ -708,8 +672,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 生成预测周明细的列，前21列按天，之后13列按周
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <returns></returns>
         private static List<FoWeeklyPeriodDto> BuildPeriods(DateTime startDate)
         {
             var periods = new List<FoWeeklyPeriodDto>(DayCount + WeekCount);
@@ -744,8 +706,6 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         /// <summary>
         /// 生成日期到列标识的映射
         /// </summary>
-        /// <param name="periods"></param>
-        /// <returns></returns>
         private static Dictionary<DateTime, string> BuildPeriodKeyOfDate(List<FoWeeklyPeriodDto> periods)
         {
             return periods.ToDictionary(period => period.StartDate, period => period.PeriodKey);

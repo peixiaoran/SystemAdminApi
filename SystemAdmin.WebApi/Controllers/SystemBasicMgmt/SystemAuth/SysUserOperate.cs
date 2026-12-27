@@ -7,6 +7,9 @@ using SystemAdmin.Service.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 用户认证接口
+    /// </summary>
     [Route("api/SystemBasicMgmt/SystemAuth/[controller]/[action]")]
     [ApiController]
     public class SysUserOperate : ControllerBase

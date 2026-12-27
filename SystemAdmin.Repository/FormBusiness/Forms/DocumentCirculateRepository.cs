@@ -9,6 +9,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
+    /// <summary>
+    /// 传签单数据访问类
+    /// </summary>
     public class DocumentCirculateRepository
     {
         private readonly SqlSugarScope _db;
@@ -25,8 +28,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 初始化传签表单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InitDocumentCirculate(DocumentCirculateEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -35,8 +36,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 保存传签表单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> SaveDocumentCirculate(DocumentCirculateEntity entity)
         {
             var count = await _db.Updateable(entity)
@@ -57,8 +56,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询传签单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<DocumentCirculateDto> GetDocumentCirculate(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()

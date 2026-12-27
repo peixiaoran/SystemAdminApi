@@ -3,6 +3,9 @@ using System.Reflection;
 
 namespace SystemAdmin.Common.EmailTemplates
 {
+    /// <summary>
+    /// 邮件模板加载工具类
+    /// </summary>
     public static class EmailTemplateLoader
     {
         private static readonly Assembly _assembly = typeof(EmailTemplateLoader).Assembly;

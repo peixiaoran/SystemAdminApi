@@ -11,6 +11,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemConfig;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 字典资料服务类
+    /// </summary>
     public class DictionaryInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -32,7 +35,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 模块下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<ModuleDropDto>>> GetModuleDrop()
         {
             var drop = await _dictionaryRepo.GetModuleDrop();
@@ -42,8 +44,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 字典类型下拉
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<Result<List<DicTypeDropDto>>> GetDicTypeDrop(string moduleId)
         {
             var drop = await _dictionaryRepo.GetDicTypeDrop(long.Parse(moduleId));
@@ -53,8 +53,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 新增字典信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertDictionaryInfo(DictionaryInfoUpsert upsert)
         {
             var dicTypeCodeExist = await _dictionaryRepo.GetDictionaryInfoIsExist(upsert.DicType, upsert.DicCode);
@@ -93,8 +91,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 删除字典信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteDictionaryInfo(DictionaryInfoUpsert upsert)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -112,8 +108,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 修改字典信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateDictionaryInfo(DictionaryInfoUpsert upsert)
         {
             var entity = new DictionaryInfoEntity()
@@ -144,8 +138,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询字典实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<Result<DictionaryInfoDto>> GetDictionaryInfoEntity(GetDictionaryInfoEntity getEntity)
         {
             var entity = await _dictionaryRepo.GetDictionaryInfoEntity(long.Parse(getEntity.DicId));
@@ -155,8 +147,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询字典分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<DictionaryInfoDto>> GetDictionaryInfoPage(GetDictionaryInfoPage getPage)
         {
             var page = await _dictionaryRepo.GetDictionaryInfoPage(getPage);

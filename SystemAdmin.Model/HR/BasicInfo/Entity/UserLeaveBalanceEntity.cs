@@ -2,6 +2,9 @@
 
 namespace SystemAdmin.Model.HR.BasicInfo.Entity
 {
+    /// <summary>
+    /// 用户假期余额实体类
+    /// </summary>
     [SugarTable("[Hr].[UserLeaveBalance]")]
     public class UserLeaveBalanceEntity
     {

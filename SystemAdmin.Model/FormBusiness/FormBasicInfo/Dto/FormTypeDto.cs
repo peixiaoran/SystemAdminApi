@@ -3,6 +3,9 @@ using SystemAdmin.Model.ModelHelper.ModelConverter;
 
 namespace SystemAdmin.Model.FormBusiness.FormBasicInfo.Dto
 {
+    /// <summary>
+    /// 表单类别数据
+    /// </summary>
     public class FormTypeDto
     {
         /// <summary>

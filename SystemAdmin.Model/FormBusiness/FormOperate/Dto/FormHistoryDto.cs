@@ -72,7 +72,7 @@ namespace SystemAdmin.Model.FormBusiness.FormOperate.Dto
         public long? CurrentStepId { get; set; }
 
         /// <summary>
-        /// 是否可撤回（与 FormPermissionChecker.CheckWithdraw 同口径：审批中，或已驳回但未退回申请人步骤）
+        /// 是否可撤回：审批中或已驳回且未退回申请人
         /// </summary>
         public bool CanWithdraw { get; set; }
     }

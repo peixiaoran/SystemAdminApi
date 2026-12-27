@@ -14,6 +14,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
 {
+    /// <summary>
+    /// 用户兼任服务类
+    /// </summary>
     public class UserPartTimeService
     {
         private readonly CurrentUser _loginuser;
@@ -36,7 +39,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 职业下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
         {
             var drop = await _userPartTimeRepo.GetLaborDrop();
@@ -46,7 +48,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 部门下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _userPartTimeRepo.GetDepartmentDrop();
@@ -56,7 +57,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
             var drop = await _userPartTimeRepo.GetPositionDrop();
@@ -66,8 +66,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户兼任分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserPartTimeDto>> GetUserPartTimePage(GetUserPartTimePage getPage)
         {
             return await _userPartTimeRepo.GetUserPartTimePage(getPage);
@@ -76,8 +74,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserPartTimeViewDto>> GetUserPartTimeView(GetUserInfoPage getPage)
         {
             return await _userPartTimeRepo.GetUserPartTimeView(getPage);
@@ -86,8 +82,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 新增用户兼任
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertUserPartTime(UserPartTimeInsert upsert)
         {
             long userId = long.Parse(upsert.UserId);
@@ -139,8 +133,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户兼任实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<Result<UserPartTimeDto>> GetUserPartTimeEntity(GetUserPartTimeEntity getEntity)
         {
             var entity = await _userPartTimeRepo.GetUserPartTimeList(getEntity);
@@ -150,8 +142,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 修改用户兼任
         /// </summary>
-        /// <param name="upsertdel"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateUserPartTime(UserPartTimeUpdateDel upsertdel)
         {
             long oldUserId = long.Parse(upsertdel.Old_UserId);

@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity
         /// <summary>
         /// 部门主键Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long DepartmentId { get; set; }
 
         /// <summary>
@@ -43,11 +43,6 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity
         /// 部门级别Id
         /// </summary>
         public long DepartmentLevelId { get; set; }
-
-        /// <summary>
-        /// 部门职能
-        /// </summary>
-        public string? DepartmentFunctions { get; set; }
 
         /// <summary>
         /// 部门描述

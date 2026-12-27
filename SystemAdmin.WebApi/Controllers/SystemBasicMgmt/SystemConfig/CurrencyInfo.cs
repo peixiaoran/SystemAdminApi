@@ -7,6 +7,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 币别资料接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/SystemBasicMgmt/SystemConfig/[controller]/[action]")]

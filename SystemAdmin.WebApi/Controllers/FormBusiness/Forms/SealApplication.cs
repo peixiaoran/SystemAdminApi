@@ -5,6 +5,9 @@ using SystemAdmin.Service.FormBusiness.Forms;
 
 namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
 {
+    /// <summary>
+    /// 用印申请单接口
+    /// </summary>
     [JwtAuthorize]
     [Route("api/FormBusiness/Forms/[controller]/[action]")]
     [ApiController]

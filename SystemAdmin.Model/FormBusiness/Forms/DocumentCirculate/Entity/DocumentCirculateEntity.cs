@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.DocumentCirculate.Entity
         /// <summary>
         /// 传签单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FormId { get; set; }
 
         /// <summary>

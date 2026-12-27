@@ -10,6 +10,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
 {
+    /// <summary>
+    /// 主菜单数据访问类
+    /// </summary>
     public class PMenuRepository
     {
         private readonly SqlSugarScope _db;
@@ -24,7 +27,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 模块下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<ModuleDropDto>> GetModuleDrop()
         {
             return await _db.Queryable<ModuleInfoEntity>()
@@ -42,8 +44,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增一级菜单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertPMenu(MenuInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -52,8 +52,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除一级菜单
         /// </summary>
-        /// <param name="menuId"></param>
-        /// <returns></returns>
         public async Task<int> DeletePMenu(long menuId)
         {
             return await _db.Deleteable<MenuInfoEntity>()
@@ -64,8 +62,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除一级菜单
         /// </summary>
-        /// <param name="menuId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRolePMenu(long menuId)
         {
             return await _db.Deleteable<RoleMenuEntity>()
@@ -76,8 +72,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询一级菜单子二级菜单Ids
         /// </summary>
-        /// <param name="menuId"></param>
-        /// <returns></returns>
         public async Task<List<long>> GetSMenuIds(long menuId)
         {
             return await _db.Queryable<MenuInfoEntity>()
@@ -90,8 +84,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除二级菜单
         /// </summary>
-        /// <param name="menuId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteSMenu(long menuId)
         {
             return await _db.Deleteable<MenuInfoEntity>()
@@ -102,8 +94,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色二级菜单
         /// </summary>
-        /// <param name="sMenuIds"></param>
-        /// <returns></returns>
         public async Task<int> DeleteRoleSMenu(List<long> sMenuIds)
         {
             if (sMenuIds.Count == 0) return 0;
@@ -116,8 +106,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改一级菜单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdatePMenu(MenuInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -134,8 +122,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询一级菜单实体
         /// </summary>
-        /// <param name="pmenuId"></param>
-        /// <returns></returns>
         public async Task<MenuInfoDto> GetPMenuEntity(long pmenuId)
         {
             var entity = await _db.Queryable<MenuInfoEntity>()
@@ -148,8 +134,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询一级菜单分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<MenuInfoDto>> GetPMenuPage(GetMenuInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;

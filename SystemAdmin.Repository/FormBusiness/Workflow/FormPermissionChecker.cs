@@ -31,9 +31,6 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 验证是否可以查看/审批
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="permissionType"></param>
-        /// <returns></returns>
         public async Task<bool> CanView(long formId, string permissionType)
         {
             if (permissionType == "Verification")
@@ -84,17 +81,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 验证是否可以审批
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public Task<bool> CanReview(long formId) => HasSelfPending(formId, null);
 
         /// <summary>
-        /// 页面所在步骤能否继续操作（重复提交、已撤回、已流转），须在 LockFormAsync 之后调用
+        /// 锁定单据后校验页面步骤是否仍可操作
         /// </summary>
-        /// <param name="formId">单据Id</param>
-        /// <param name="form">已加锁的单据状态</param>
-        /// <param name="pageStepId">页面打开时的当前步骤</param>
-        /// <returns>判定结果；仅流转到本人步骤时附带页面步骤名与当前步骤名，其余情况步骤名为 null</returns>
         public async Task<(ReviewStepCheck Result, string? PageStepName, string? NextStepName)> CheckReviewStepHandled(long formId, FormLockState form, long pageStepId)
         {
             bool samePageStep = form.CurrentStepId == pageStepId;
@@ -134,8 +125,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 本轮（最后一次撤回之后）登录用户是否签核 / 驳回过该步骤：
-        /// 本人操作，或本人是被代理人、或本人代理的人的身份已被处理
+        /// 检查登录用户及其代理身份本轮是否已处理该步骤
         /// </summary>
         private async Task<bool> HasSelfReviewRecord(long formId, long stepId)
         {
@@ -203,9 +193,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以作废：本人提交，且为待送审或已驳回到申请人
+        /// 检查本人单据是否可作废，返回 None 表示允许
         /// </summary>
-        /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckVoided(long formId)
         {
             var form = await LockFormAsync(formId);
@@ -229,9 +218,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以撤回：审批中或已驳回（非开始步骤）
+        /// 检查单据是否可撤回，返回 None 表示允许
         /// </summary>
-        /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckWithdraw(long formId)
         {
             var form = await LockFormAsync(formId);
@@ -258,9 +246,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以撤回并作废：仅本人提交，且为审批中或已驳回（未驳回到申请人）
+        /// 检查本人单据是否可撤回并作废，返回 None 表示允许
         /// </summary>
-        /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckWithdrawAndVoid(long formId)
         {
             var form = await LockFormAsync(formId);
@@ -284,9 +271,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 验证是否可以删除已作废单据：仅本人提交、且处于已作废的单据可删除
+        /// 检查本人已作废单据是否可删除，返回 None 表示允许
         /// </summary>
-        /// <returns>拒绝原因，None 表示允许</returns>
         public async Task<FormActionDeniedReason> CheckDeleteVoided(long formId)
         {
             var form = await LockFormAsync(formId);

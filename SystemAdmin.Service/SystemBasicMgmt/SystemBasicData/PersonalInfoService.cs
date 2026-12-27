@@ -11,6 +11,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 个人资料服务类
+    /// </summary>
     public class PersonalInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -34,7 +37,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职业下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
         {
             var drop = await _personalInfoRepo.GetLaborDrop();
@@ -44,7 +46,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _personalInfoRepo.GetDepartmentDrop();
@@ -54,7 +55,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 角色下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
         {
             var drop = await _personalInfoRepo.GetRoleDrop();
@@ -64,9 +64,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 上传用户头像
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<string>> UploadAvatar(string userId, IFormFile file)
         {
             // 1. 判空
@@ -98,7 +95,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询个人信息实体
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<PersonalInfoDto>> GetPersonalInfoEntity()
         {
             var entity = await _personalInfoRepo.GetPersonalInfoEntity(_loginuser.UserId);
@@ -108,8 +104,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改个人信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdatePersonalInfo(PersonalInfoUpsert upsert)
         {
             UserInfoEntity user = await _personalInfoRepo.GetUserPasswordAndSalt(_loginuser.UserId);
@@ -166,7 +160,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职级列表
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
             var drop = await _personalInfoRepo.GetPositionDrop();

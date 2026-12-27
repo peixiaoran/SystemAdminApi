@@ -12,7 +12,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto
         /// <summary>
         /// 部门主键Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         [JsonConverter(typeof(LongToStringConverter))]
         public long DepartmentId { get; set; }
 
@@ -49,9 +49,10 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto
         public long DepartmentLevelId { get; set; }
 
         /// <summary>
-        /// 部门职能
+        /// 部门职能编码
         /// </summary>
-        public string? DepartmentFunctions { get; set; }
+        [SugarColumn(IsIgnore = true)]
+        public List<string> DepartmentFunctions { get; set; } = new();
 
         /// <summary>
         /// 部门职能名称

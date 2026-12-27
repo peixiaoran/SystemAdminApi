@@ -9,15 +9,15 @@ namespace SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity
     public class PersonInChargeConfigEntity
     {
         /// <summary>
-        /// 单据类型：InforRequest=资讯需求单，SystemAccount=系统账号申请单
+        /// 单据类型：资讯需求单或系统账号申请单
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string Type { get; set; } = string.Empty;
 
         /// <summary>
         /// 系统
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string System { get; set; } = string.Empty;
 
         /// <summary>

@@ -14,6 +14,9 @@ using SystemAdmin.Repository.CustMat.CustMatBasicInfo;
 
 namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 客户资料服务类
+    /// </summary>
     public class CustomerInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -50,8 +53,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 新增客户信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertCustomer(CustomerInfoUpsert upsert)
         {
             var entity = new CustomerInfoEntity()
@@ -80,8 +81,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除客户信息
         /// </summary>
-        /// <param name="customerId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteCustomer(string customerId)
         {
             var id = long.Parse(customerId);
@@ -112,8 +111,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 修改客户信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateCustomer(CustomerInfoUpsert upsert)
         {
             var entity = new CustomerInfoEntity()
@@ -142,8 +139,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询客户信息实体
         /// </summary>
-        /// <param name="customerId"></param>
-        /// <returns></returns>
         public async Task<Result<CustomerInfoDto>> GetCustomerEntity(string customerId)
         {
             var entity = await _customerInfoRepository.GetCustomerEntity(long.Parse(customerId));
@@ -153,8 +148,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询客户信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CustomerInfoDto>> GetCustomerPage(GetCustomerPage getPage)
         {
             return await _customerInfoRepository.GetCustomerPage(getPage);
@@ -163,8 +156,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出客户信息
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<byte[]> GetCustomerExcel(GetCustomerPage getPage)
         {
             try
@@ -209,7 +200,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出客户信息导入模板
         /// </summary>
-        /// <returns></returns>
         public Task<byte[]> GetCustomerTemplate()
         {
             try
@@ -244,8 +234,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导入客户信息
         /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<int>> ImportCustomer(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -368,8 +356,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 归一化列名：去除空格等空白字符并转大写，用于宽松比对列名
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static string NormalizeHeader(string? value)
         {
             if (string.IsNullOrEmpty(value))

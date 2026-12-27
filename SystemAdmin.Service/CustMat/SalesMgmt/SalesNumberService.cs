@@ -6,6 +6,9 @@ using SystemAdmin.Repository.CustMat.SalesMgmt;
 
 namespace SystemAdmin.Service.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 业务负责料号服务类
+    /// </summary>
     public class SalesNumberService
     {
         private readonly CurrentUser _loginuser;
@@ -22,8 +25,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 查询业务负责料号分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage)
         {
             return await _salesNumberRepository.GetSalesNumberPage(getPage, _loginuser.UserId);
@@ -32,8 +33,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 根据公司料号查询详情
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<Result<CompanyNumberDetailDto>> GetPartNumberDetail(string partNumber)
         {
             var entity = await _salesNumberRepository.GetPartNumberDetail(partNumber);

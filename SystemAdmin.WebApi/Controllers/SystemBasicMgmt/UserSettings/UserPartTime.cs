@@ -9,6 +9,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.UserSettings
 {
+    /// <summary>
+    /// 用户兼任接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/SystemBasicMgmt/UserSettings/[controller]/[action]")]

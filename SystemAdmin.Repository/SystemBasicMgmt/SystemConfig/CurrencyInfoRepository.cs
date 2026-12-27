@@ -6,6 +6,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 币别资料数据访问类
+    /// </summary>
     public class CurrencyInfoRepository
     {
         private readonly SqlSugarScope _db;
@@ -18,8 +21,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 新增币别信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertCurrencyInfo(CurrencyInfoEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -28,8 +29,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 删除币别信息
         /// </summary>
-        /// <param name="currencyId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteCurrencyInfo(long currencyId)
         {
             return await _db.Deleteable<CurrencyInfoEntity>()
@@ -40,8 +39,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 修改币别信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateCurrencyInfo(CurrencyInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -57,8 +54,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询币别实体
         /// </summary>
-        /// <param name="currencyId"></param>
-        /// <returns></returns>
         public async Task<CurrencyInfoDto> GetCurrencyInfoEntity(long currencyId)
         {
             var entity = await _db.Queryable<CurrencyInfoEntity>()
@@ -71,8 +66,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询币别分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CurrencyInfoDto>> GetCurrencyInfoPage(GetCurrencyInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;

@@ -2,6 +2,9 @@ using SqlSugar;
 
 namespace SystemAdmin.Model.FormBusiness.CompreQuery.Queries
 {
+    /// <summary>
+    /// 表单综合查询分页查询条件
+    /// </summary>
     public class GetFormQueryPage : PageModel
     {
         /// <summary>

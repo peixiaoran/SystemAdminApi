@@ -6,6 +6,9 @@ using System.Globalization;
 
 namespace SystemAdmin.Common.Excel
 {
+    /// <summary>
+    /// Excel 样式工具类
+    /// </summary>
     public class ExcelStyleHelper
     {
         /// <summary>
@@ -21,11 +24,6 @@ namespace SystemAdmin.Common.Excel
         /// <summary>
         /// Excel表格数据填充-标准
         /// </summary>
-        /// <param name="ws">目标工作表</param>
-        /// <param name="dt">数据源，列名与 headers 的 key 一致</param>
-        /// <param name="headers">表头，key 为数据列名，value 为显示文案</param>
-        /// <param name="enableFilter">是否开启表头筛选</param>
-        /// <param name="columnConfigs">列格式与对齐配置，可为 null</param>
         public static void ApplyStandardStyle(ExcelWorksheet ws, DataTable dt, Dictionary<string, string> headers, bool enableFilter, Dictionary<string, ExcelColumnConfig>? columnConfigs)
         {
             ArgumentNullException.ThrowIfNull(ws);
@@ -232,8 +230,7 @@ namespace SystemAdmin.Common.Excel
         }
 
         /// <summary>
-        /// 估算文本显示宽度（列宽单位），与 AutoFit 保存后的实测结果对齐：
-        /// 微软雅黑 11 号全角字符约占 2.4 个单位（加粗约 2.5）、半角约占 1.35 个
+        /// 按字体和字符类型估算 Excel 列宽
         /// </summary>
         private static double MeasureText(string? text, bool bold = false)
         {
@@ -267,8 +264,7 @@ namespace SystemAdmin.Common.Excel
         }
 
         /// <summary>
-        /// 按列格式取显示文本，用于估算列宽；Excel 格式串与 .NET 格式串不完全等价
-        /// （如 mm 在 Excel 表示月份、在 .NET 表示分钟），这里只求宽度接近，不追求逐字一致
+        /// 按列格式近似生成用于估算列宽的显示文本
         /// </summary>
         private static string FormatValue(object value, string? format)
         {

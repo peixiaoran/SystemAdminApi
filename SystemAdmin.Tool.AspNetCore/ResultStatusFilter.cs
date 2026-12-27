@@ -5,8 +5,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace SystemAdmin.Tool.AspNetCore;
 
 /// <summary>
-/// 将 Result&lt;T&gt; / ResultPaged&lt;T&gt; 的 Code 映射为 HTTP 状态码，
-/// 控制器直接返回结果对象即可，无需逐个判断 Code 再转 StatusCode
+/// 将统一返回结果的 Code 映射为 HTTP 状态码
 /// </summary>
 public sealed class ResultStatusFilter : IAlwaysRunResultFilter
 {

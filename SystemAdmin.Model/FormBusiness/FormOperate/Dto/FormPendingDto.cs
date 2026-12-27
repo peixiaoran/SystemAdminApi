@@ -4,7 +4,7 @@ using SystemAdmin.Model.ModelHelper.ModelConverter;
 namespace SystemAdmin.Model.FormBusiness.FormOperate.Dto
 {
     /// <summary>
-    /// 待送审 & 审批表单Dto
+    /// 待送审 &amp; 审批表单Dto
     /// </summary>
     public class FormPendingDto
     {

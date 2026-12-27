@@ -12,7 +12,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Dto
         /// <summary>
         /// 菜单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         [JsonConverter(typeof(LongToStringConverter))]
         public long MenuId { get; set; }
 

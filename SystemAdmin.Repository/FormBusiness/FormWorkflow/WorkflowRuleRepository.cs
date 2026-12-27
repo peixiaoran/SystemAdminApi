@@ -10,6 +10,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
 {
+    /// <summary>
+    /// 流程规则数据访问类
+    /// </summary>
     public class WorkflowRuleRepository
     {
         private readonly SqlSugarScope _db;
@@ -24,7 +27,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -42,8 +44,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单类型下拉
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long formGroupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -62,7 +62,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PositionDropDto>> GetPositionDrop()
         {
             return await _db.Queryable<PositionInfoEntity>()
@@ -83,10 +82,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 规则是否重复配置
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <param name="positionId"></param>
-        /// <param name="guidance"></param>
-        /// <returns></returns>
         public async Task<bool> RuleIsRepeat(long formTypeId, long? positionId, string? guidance)
         {
             return await _db.Queryable<WorkflowRuleEntity>()
@@ -98,8 +93,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增规则
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowRule(WorkflowRuleEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -108,8 +101,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则是否有步骤配置
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<bool> GetWorkflowRuleStepIsExist(long ruleId)
         {
             return await _db.Queryable<WorkflowRuleStepEntity>()
@@ -121,8 +112,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除规则
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowRule(long ruleId)
         {
             return await _db.Deleteable<WorkflowRuleEntity>()
@@ -133,8 +122,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 修改规则
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateWorkflowRule(WorkflowRuleEntity entity)
         {
             return await _db.Updateable(entity)
@@ -150,8 +137,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则实体
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<WorkflowRuleDto> GetWorkflowRuleEntity(long ruleId)
         {
             var entity = await _db.Queryable<WorkflowRuleEntity>()
@@ -164,8 +149,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<WorkflowRuleDto>> GetWorkflowRulePage(GetWorkflowRulePage getPage)
         {
             RefAsync<int> totalCount = 0;

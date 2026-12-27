@@ -11,6 +11,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
 {
+    /// <summary>
+    /// 流程步骤数据访问类
+    /// </summary>
     public class WorkflowStepRepository
     {
         private readonly SqlSugarScope _db;
@@ -25,7 +28,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -43,8 +45,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单类型下拉
         /// </summary>
-        /// <param name="fromGroupId"></param>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long fromGroupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -63,7 +63,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 步骤指派规则下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<AssignmentDropDto>> GetAssignmentDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -82,7 +81,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 步骤审批方式下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<ReviewModeDropDto>> GetReviewModeDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -101,7 +99,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -121,7 +118,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 部门级别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentLevelDropDto>> GetDepartmentLevelDrop()
         {
             return await _db.Queryable<DepartmentLevelEntity>()
@@ -139,7 +135,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PositionDropDto>> GetPositionDrop()
         {
             return await _db.Queryable<PositionInfoEntity>()
@@ -157,8 +152,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserInfoDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -219,8 +212,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowStep(WorkflowStepEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -229,18 +220,14 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤-组织架构
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowStepOrg(WorkflowStepOrgEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
         }
 
         /// <summary>
-        ///  新增步骤-指定部门用户级别
+        /// 新增步骤-指定部门用户级别
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowStepDeptUser(WorkflowStepDeptUserEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -249,8 +236,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤-指定用户
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowStepUser(List<WorkflowStepUserEntity> entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -259,8 +244,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤-自定义逻辑
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowStepCustom(WorkflowStepCustomEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -269,20 +252,14 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤-加审规则
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowStepAddReview(WorkflowStepAddReviewEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
         }
 
         /// <summary>
-        /// 查询同一表单类型下是否已有其他加审步骤使用该加审顺序（撞号会导致两个步骤指向同一个加审人）
+        /// 检查同一表单类型的加审顺序是否重复，修改时排除自身
         /// </summary>
-        /// <param name="formTypeId">表单类型Id</param>
-        /// <param name="sortOrder">加审顺序</param>
-        /// <param name="excludeStepId">排除的步骤Id（修改时排除自身）</param>
-        /// <returns></returns>
         public async Task<bool> IsAddReviewSortOrderExist(long formTypeId, int sortOrder, long? excludeStepId = null)
         {
             return await _db.Queryable<WorkflowStepAddReviewEntity>()
@@ -297,8 +274,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤是否有规则配置
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<bool> GetWorkflowRuleStepIsExist(long stepId)
         {
             return await _db.Queryable<WorkflowRuleStepEntity>()
@@ -310,8 +285,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowStep(long stepId)
         {
             return await _db.Deleteable<WorkflowStepEntity>()
@@ -322,8 +295,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤-组织架构
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowStepOrg(long stepId)
         {
             return await _db.Deleteable<WorkflowStepOrgEntity>()
@@ -334,8 +305,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤-指定部门用户级别
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowStepDeptUser(long stepId)
         {
             return await _db.Deleteable<WorkflowStepDeptUserEntity>()
@@ -346,8 +315,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤-指定用户
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowStepUser(long stepId)
         {
             return await _db.Deleteable<WorkflowStepUserEntity>()
@@ -358,8 +325,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤-自定义逻辑
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowStepCustom(long stepId)
         {
             return await _db.Deleteable<WorkflowStepCustomEntity>()
@@ -370,8 +335,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤-加审规则
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowStepAddReview(long stepId)
         {
             return await _db.Deleteable<WorkflowStepAddReviewEntity>()
@@ -382,8 +345,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤字段权限
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteStepFieldPermission(long stepId)
         {
             return await _db.Deleteable<StepFieldPermissionEntity>()
@@ -394,8 +355,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 修改步骤
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateWorkflowStep(WorkflowStepEntity entity)
         {
             return await _db.Updateable(entity)
@@ -412,8 +371,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤列表
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<List<WorkflowStepListDto>>> GetWorkflowStepList(string formTypeId)
         {
             var list = await _db.Queryable<WorkflowStepEntity>()
@@ -440,8 +397,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<WorkflowStepDto> GetWorkflowStepEntity(long stepId)
         {
             var entity = await _db.Queryable<WorkflowStepEntity>()
@@ -455,8 +410,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤-组织架构实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<WorkflowStepOrgDto> GetWorkflowStepOrgEntity(long stepId)
         {
             var entity = await _db.Queryable<WorkflowStepOrgEntity>()
@@ -482,8 +435,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤-指定部门用户级别实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<WorkflowStepDeptUserDto> GetWorkflowStepDeptUserEntity(long stepId)
         {
             var entity = await _db.Queryable<WorkflowStepDeptUserEntity>()
@@ -496,8 +447,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤-指定用户实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<List<WorkflowStepUserDto>> GetWorkflowStepUserEntity(long stepId)
         {
             return await _db.Queryable<WorkflowStepUserEntity>()
@@ -518,8 +467,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤-自定义实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<WorkflowStepCustomDto> GetWorkflowStepCustomEntity(long stepId)
         {
             var entity = await _db.Queryable<WorkflowStepCustomEntity>()
@@ -532,8 +479,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤-加审规则实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<WorkflowStepAddReviewDto> GetWorkflowStepAddReviewEntity(long stepId)
         {
             var entity = await _db.Queryable<WorkflowStepAddReviewEntity>()
@@ -546,8 +491,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询表单类型下非开始步骤的步骤Id列表
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<List<long>> GetNonStartStepIds(long formTypeId)
         {
             return await _db.Queryable<WorkflowStepEntity>()
@@ -560,19 +503,14 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤栏位权限
         /// </summary>
-        /// <param name="list"></param>
-        /// <returns></returns>
         public async Task<int> InsertStepFieldPermission(List<StepFieldPermissionEntity> list)
         {
             return await _db.Insertable(list).ExecuteCommandAsync();
         }
 
         /// <summary>
-        /// 查询步骤栏位权限列表
+        /// 查询栏位权限：核验为只读，审批按当前步骤，其余合并已参与步骤权限
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<List<StepFieldPermissionDto>> GetStepFieldPermissionList(long formTypeId, long stepId)
         {
             var list = await _db.Queryable<FormTypeFieldEntity>()

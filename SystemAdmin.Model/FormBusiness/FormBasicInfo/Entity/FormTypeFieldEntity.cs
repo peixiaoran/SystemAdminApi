@@ -10,7 +10,7 @@ namespace SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity
         /// <summary>
         /// 栏位Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FieldId { get; set; }
 
         /// <summary>

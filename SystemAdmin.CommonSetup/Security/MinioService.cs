@@ -4,7 +4,9 @@ using Minio.DataModel.Args;
 
 namespace SystemAdmin.CommonSetup.Security
 {
-    /// <summary>Minio 对象存储</summary>
+    /// <summary>
+    /// Minio 对象存储
+    /// </summary>
     public class MinioService
     {
         private readonly IMinioClient _client;
@@ -16,7 +18,9 @@ namespace SystemAdmin.CommonSetup.Security
             _settings = options.Value;
         }
 
-        /// <summary>上传文件，按日期归档并生成唯一文件名，返回对象路径</summary>
+        /// <summary>
+        /// 上传文件，按日期归档并生成唯一文件名，返回对象路径
+        /// </summary>
         public async Task<string> UploadFile(string objectName, Stream data, string contentType = "application/octet-stream")
         {
             var now = DateTime.Now;
@@ -34,7 +38,9 @@ namespace SystemAdmin.CommonSetup.Security
             return $"/{newObjectName}";
         }
 
-        /// <summary>下载为内存流</summary>
+        /// <summary>
+        /// 下载为内存流
+        /// </summary>
         public async Task<MemoryStream> DownloadFile(string objectName)
         {
             var ms = new MemoryStream();
@@ -48,14 +54,18 @@ namespace SystemAdmin.CommonSetup.Security
             return ms;
         }
 
-        /// <summary>下载为字节数组</summary>
+        /// <summary>
+        /// 下载为字节数组
+        /// </summary>
         public async Task<byte[]> DownloadBytesAsync(string objectName)
         {
             using var ms = await DownloadFile(objectName);
             return ms.ToArray();
         }
 
-        /// <summary>下载到本地文件</summary>
+        /// <summary>
+        /// 下载到本地文件
+        /// </summary>
         public async Task DownloadToFileAsync(string objectName, string localFilePath)
         {
             await _client.GetObjectAsync(new GetObjectArgs()
@@ -64,7 +74,9 @@ namespace SystemAdmin.CommonSetup.Security
                 .WithFile(localFilePath));
         }
 
-        /// <summary>删除文件</summary>
+        /// <summary>
+        /// 删除文件
+        /// </summary>
         public async Task DeleteFile(string objectName)
         {
             await _client.RemoveObjectAsync(new RemoveObjectArgs()
@@ -72,7 +84,9 @@ namespace SystemAdmin.CommonSetup.Security
                 .WithObject(objectName));
         }
 
-        /// <summary>批量删除文件</summary>
+        /// <summary>
+        /// 批量删除文件
+        /// </summary>
         public async Task DeleteManyFile(IEnumerable<string> objectNames)
         {
             foreach (var name in objectNames)

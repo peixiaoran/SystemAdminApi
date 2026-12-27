@@ -36,9 +36,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 分页查询可交接人员
         /// </summary>
-        /// <param name="query"></param>
-        /// <param name="excludeUserId"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserInfoPageDto>> GetUserPage(GetWorkHandoverUserPage query, long excludeUserId)
         {
             RefAsync<int> totalCount = 0;
@@ -70,9 +67,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户当前有效的代理和兼任关系
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="now"></param>
-        /// <returns></returns>
         public async Task<List<WorkHandoverItemDto>> GetRelations(long userId, DateTime now)
         {
             var items = new List<WorkHandoverItemDto>();

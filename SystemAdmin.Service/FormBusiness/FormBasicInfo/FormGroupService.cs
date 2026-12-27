@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.FormBasicInfo;
 
 namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
 {
+    /// <summary>
+    /// 表单组别服务类
+    /// </summary>
     public class FormGroupService
     {
         private readonly CurrentUser _loginuser;
@@ -31,8 +34,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 新增表单组别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertFormGroupInfo(FormGroupUpsert upsert)
         {
             var entity = new FormGroupEntity()
@@ -60,8 +61,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 删除表单组别
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteFormGroupInfo(string formGroupId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -82,8 +81,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 修改表单组别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateFormGroupInfo(FormGroupUpsert upsert)
         {
             var entity = new FormGroupEntity()
@@ -111,8 +108,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单组别实体
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<Result<FormGroupDto>> GetFormGroupEntity(string formGroupId)
         {
             var entity = await _formGroupRepo.GetFormGroupEntity(long.Parse(formGroupId));
@@ -122,8 +117,6 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单组别分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<FormGroupDto>> GetFormGroupPage(GetFormGroupPage getPage)
         {
             return await _formGroupRepo.GetFormGroupPage(getPage);

@@ -12,6 +12,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
+    /// <summary>
+    /// 系统账号申请单数据访问类
+    /// </summary>
     public class SystemAccountRequestRepository
     {
         private readonly SqlSugarScope _db;
@@ -28,7 +31,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 厂区下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SiteDropDto>> GetSiteDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -47,7 +49,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -67,7 +68,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 国籍下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<NationalityDropDto>> GetNationalityDrop()
         {
             return await _db.Queryable<NationalityInfoEntity>()
@@ -84,7 +84,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 系统下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SystemDropDto>> GetSystemDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -103,9 +102,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 按系统和厂区查询权限下拉
         /// </summary>
-        /// <param name="system"></param>
-        /// <param name="site"></param>
-        /// <returns></returns>
         public async Task<List<PermissionsDropDto>> GetPermissionsDrop(string system, string site)
         {
             return await _db.Queryable<SystemPermissionsInfoEntity>()
@@ -127,8 +123,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 初始化系统账号申请单单头
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InitSystemAccountRequest(SystemAccountRequestEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -137,9 +131,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 保存系统账号申请单
         /// </summary>
-        /// <param name="header"></param>
-        /// <param name="entities"></param>
-        /// <returns></returns>
         public async Task<int> SaveSystemAccountRequest(SystemAccountRequestEntity header, List<SystemAccountRequestDetailsEntity> entities)
         {
             var formId = header.FormId;
@@ -196,8 +187,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询系统账号申请单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<SystemAccountRequestDto> GetSystemAccountRequest(long formId)
         {
             var form = await _db.Queryable<FormInstanceEntity>()
@@ -265,10 +254,8 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 查询打印用名称：部门、国籍、系统、厂区、权限的编码转当前语言名称，查不到时回退为原值
+        /// 将打印字段编码转换为当前语言名称，未匹配时保留原值
         /// </summary>
-        /// <param name="form"></param>
-        /// <returns></returns>
         public async Task<SystemAccountRequestPrintDto> GetSystemAccountRequestPrint(SystemAccountRequestDto form)
         {
             var print = new SystemAccountRequestPrintDto();

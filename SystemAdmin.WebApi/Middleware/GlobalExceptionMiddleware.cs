@@ -5,7 +5,9 @@ using SystemAdmin.Tool.AspNetCore;
 
 namespace SystemAdmin.WebApi.Middleware
 {
-    /// <summary>全局异常兜底：业务异常返回可读提示，系统异常只记日志并返回通用文案与错误编号，不泄露内部细节</summary>
+    /// <summary>
+    /// 统一处理异常，隐藏系统错误细节并记录日志
+    /// </summary>
     public sealed class GlobalExceptionMiddleware
     {
         private const string ErrorIdHeaderName = "X-Trace-Id";
@@ -108,7 +110,9 @@ namespace SystemAdmin.WebApi.Middleware
             await context.Response.WriteAsync(JsonSerializer.Serialize(result, JsonOptions), context.RequestAborted);
         }
 
-        /// <summary>将常见 SQL Server 约束错误映射为业务提示，无法识别时返回 false</summary>
+        /// <summary>
+        /// 将常见 SQL Server 约束错误映射为业务提示，无法识别时返回 false
+        /// </summary>
         private static bool TryMapDatabaseException(Exception ex, LocalizationService localization, out int code, out string message)
         {
             code = 0;

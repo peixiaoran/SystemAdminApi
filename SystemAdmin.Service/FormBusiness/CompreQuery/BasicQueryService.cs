@@ -5,6 +5,9 @@ using SystemAdmin.Repository.FormBusiness.CompreQuery;
 
 namespace SystemAdmin.Service.FormBusiness.CompreQuery
 {
+    /// <summary>
+    /// 表单综合查询服务类
+    /// </summary>
     public class BasicQueryService
     {
         private readonly ILogger<BasicQueryService> _logger;
@@ -19,7 +22,6 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _basicFormQueryRepo.GetFormGroupDrop();
@@ -29,7 +31,6 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _basicFormQueryRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -39,7 +40,6 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <summary>
         /// 表单状态下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormStatusDropDto>>> GetFormStatusDrop()
         {
             var drop = await _basicFormQueryRepo.GetFormStatusDrop();
@@ -49,7 +49,6 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <summary>
         /// 查询表单分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormQueryDto>> GetFormQueryPage(GetFormQueryPage getpage)
         {
             return await _basicFormQueryRepo.GetFormQueryPage(getpage);
@@ -58,8 +57,6 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
         /// <summary>
         /// 查询待审批人用户
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
             var list = await _basicFormQueryRepo.GetFormPendingUsers(long.Parse(formId));

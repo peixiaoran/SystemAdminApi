@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity
         /// <summary>
         /// 表单组别Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FormGroupId { get; set; }
 
         /// <summary>

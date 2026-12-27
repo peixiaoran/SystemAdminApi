@@ -7,6 +7,9 @@ using SystemAdmin.Model.FormBusiness.FormBasicInfo.Queries;
 
 namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
 {
+    /// <summary>
+    /// 表单栏位数据访问类
+    /// </summary>
     public class FormTypeFieldRepository
     {
         private readonly SqlSugarScope _db;
@@ -21,7 +24,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -39,7 +41,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long formGroupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -58,8 +59,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 新增表单栏位
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertFormTypeField(FormTypeFieldEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -68,8 +67,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 删除表单栏位
         /// </summary>
-        /// <param name="fieldId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteFormTypeField(long fieldId)
         {
             return await _db.Deleteable<FormTypeFieldEntity>()
@@ -80,8 +77,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 修改表单栏位
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateFormTypeField(FormTypeFieldEntity entity)
         {
             return await _db.Updateable(entity)
@@ -98,8 +93,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单栏位实体
         /// </summary>
-        /// <param name="fieldId"></param>
-        /// <returns></returns>
         public async Task<FormTypeFieldDto> GetFormTypeFieldEntity(long fieldId)
         {
             var entity = await _db.Queryable<FormTypeFieldEntity>()
@@ -112,7 +105,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormBasicInfo
         /// <summary>
         /// 查询表单栏位分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormTypeFieldDto>> GetFormTypeFieldPage(GetFormTypeFieldPage getPage)
         {
             RefAsync<int> totalCount = 0;

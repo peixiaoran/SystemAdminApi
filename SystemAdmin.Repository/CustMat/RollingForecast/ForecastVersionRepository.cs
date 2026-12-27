@@ -13,6 +13,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.RollingForecast
 {
+    /// <summary>
+    /// 预测版本数据访问类
+    /// </summary>
     public class ForecastVersionRepository
     {
         private readonly SqlSugarScope _db;
@@ -32,8 +35,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 新增预测版本
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertForecastVersion(ForecastVersionEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -42,8 +43,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 删除预测版本
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteForecastVersion(long versionId)
         {
             return await _db.Deleteable<ForecastVersionEntity>()
@@ -54,7 +53,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 将当前最新的预测版本标记清除
         /// </summary>
-        /// <returns></returns>
         public async Task<int> ClearLatestForecastVersion()
         {
             return await _db.Updateable<ForecastVersionEntity>()
@@ -66,8 +64,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 修改预测版本
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateForecastVersion(ForecastVersionEntity entity)
         {
             return await _db.Updateable(entity)
@@ -85,7 +81,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询状态不为锁定的预测版本编号（若存在多个，只取一个）
         /// </summary>
-        /// <returns></returns>
         public async Task<string?> GetNonLockedVersionCode()
         {
             var lockStatus = ForecastVersionStatus.Lock.ToEnumString();
@@ -97,12 +92,8 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         }
 
         /// <summary>
-        /// 指定时间范围内是否已存在重叠的预测版本
+        /// 检查预测版本时间是否重叠，修改时排除自身
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <param name="endDate"></param>
-        /// <param name="excludeVersionId">修改时排除自身</param>
-        /// <returns></returns>
         public async Task<bool> HasOverlappingForecastVersion(DateTime startDate, DateTime endDate, long? excludeVersionId)
         {
             return await _db.Queryable<ForecastVersionEntity>()
@@ -116,11 +107,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 修改预测版本状态
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="status"></param>
-        /// <param name="modifiedBy"></param>
-        /// <param name="modifiedDate"></param>
-        /// <returns></returns>
         public async Task<int> UpdateForecastVersionStatus(long versionId, string status, long modifiedBy, DateTime modifiedDate)
         {
             return await _db.Updateable<ForecastVersionEntity>()
@@ -132,7 +118,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询在职业务人员的邮箱地址及邮件通知语言（业务人员关联用户信息表）
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SalesUserEmailDto>> GetSalesUserEmails()
         {
             return await _db.Queryable<SalesUserEntity>()
@@ -151,8 +136,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询预测版本
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<ForecastVersionEntity?> GetForecastVersion(long versionId)
         {
             return await _db.Queryable<ForecastVersionEntity>()
@@ -164,8 +147,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询上一个已锁定预测版本，不存在时返回null
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <returns></returns>
         public async Task<ForecastVersionEntity?> GetPreviousVersion(DateTime startDate)
         {
             var lockStatus = ForecastVersionStatus.Lock.ToEnumString();
@@ -179,7 +160,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询全部业务人员负责的公司料号（含所属业务人员），用于最新版本归档
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FoWeeklyRowDto>> GetAllSalesPartNumbers()
         {
             return await _db.Queryable<NumberAssignEntity>()
@@ -200,8 +180,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询指定版本下全部业务人员导入时的公司料号（含所属业务人员），用于非最新版本归档
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<List<FoWeeklyRowDto>> GetAllImportedPartNumbers(long versionId)
         {
             // SELECT DISTINCT 时 ORDER BY 列必须与 SELECT 列表中的列完全一致，因此按 detail 表的列排序
@@ -225,9 +203,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询指定版本下给定公司料号的预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         public async Task<List<ForecastWeeklyDetailEntity>> GetForecastWeeklyDetails(long versionId, List<string> partNumbers)
         {
             return await _db.Queryable<ForecastWeeklyDetailEntity>()
@@ -239,8 +214,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询指定版本下已上传过预测周明细的公司料号（去重）
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<List<string>> GetUploadedPartNumbers(long versionId)
         {
             return await _db.Queryable<ForecastWeeklyDetailEntity>()
@@ -252,9 +225,8 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         }
 
         /// <summary>
-        /// 查询全部有效公司料号对应的客户名称（经客户料号对照表关联，一个公司料号可能对应多个客户）
+        /// 通过料号对照查询全部有效公司料号的客户名称
         /// </summary>
-        /// <returns></returns>
         public async Task<List<CompanyPartNumberCustomerDto>> GetCompanyPartNumberCustomers()
         {
             return await _db.Queryable<CompanyNumberEntity>()
@@ -276,7 +248,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 删除预测周明细归档
         /// </summary>
-        /// <returns></returns>
         public async Task<int> DeleteForecastWeeklyArchives(long versionId)
         {
             return await _db.Deleteable<ForecastWeeklyArchiveEntity>()
@@ -287,8 +258,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 批量新增预测周明细归档
         /// </summary>
-        /// <param name="list"></param>
-        /// <returns></returns>
         public async Task<int> InsertForecastWeeklyArchiveList(List<ForecastWeeklyArchiveEntity> list)
         {
             return await _db.Insertable(list).ExecuteCommandAsync();
@@ -297,8 +266,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询预测版本实体
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <returns></returns>
         public async Task<ForecastVersionDto> GetForecastVersionEntity(long versionId)
         {
             var entity = await _db.Queryable<ForecastVersionEntity>()
@@ -311,8 +278,6 @@ namespace SystemAdmin.Repository.CustMat.RollingForecast
         /// <summary>
         /// 查询预测版本分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
             var query = _db.Queryable<ForecastVersionEntity>()

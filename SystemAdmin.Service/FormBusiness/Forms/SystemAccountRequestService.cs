@@ -13,6 +13,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 系统账号申请单服务类
+    /// </summary>
     public class SystemAccountRequestService
     {
         private readonly CurrentUser _loginuser;
@@ -38,7 +41,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 厂区下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SiteDropDto>>> GetSiteDrop()
         {
             var list = await _systemAccountRequest.GetSiteDrop();
@@ -48,7 +50,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 部门下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _systemAccountRequest.GetDepartmentDrop();
@@ -58,7 +59,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 国籍下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<NationalityDropDto>>> GetNationalityDrop()
         {
             var drop = await _systemAccountRequest.GetNationalityDrop();
@@ -68,7 +68,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 系统下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SystemDropDto>>> GetSystemDrop()
         {
             var list = await _systemAccountRequest.GetSystemDrop();
@@ -78,9 +77,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 按系统和厂区查询权限下拉
         /// </summary>
-        /// <param name="system"></param>
-        /// <param name="site"></param>
-        /// <returns></returns>
         public async Task<Result<List<PermissionsDropDto>>> GetPermissionsDrop(string system, string site)
         {
             var list = await _systemAccountRequest.GetPermissionsDrop(system, site);
@@ -90,8 +86,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 初始化系统账号申请单
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<SystemAccountRequestDto>> InitSystemAccountRequest(string formTypeId)
         {
             var formId = await _db.ExecuteInTranAsync(async () =>
@@ -121,9 +115,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询系统账号申请单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
         public async Task<Result<SystemAccountRequestDto>> GetSystemAccountRequest(string formId, string type)
         {
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
@@ -143,8 +134,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 保存系统账号申请单
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<int>> SaveSystemAccountRequest(SystemAccountRequestSave save)
         {
             var formId = long.Parse(save.FormId);

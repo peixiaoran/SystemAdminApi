@@ -13,6 +13,9 @@ using System.Data;
 
 namespace SystemAdmin.Repository.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 签核记录数据访问类
+    /// </summary>
     public class ReviewHistoryRepository
     {
         private readonly SqlSugarScope _db;

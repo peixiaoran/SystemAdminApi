@@ -5,6 +5,9 @@ using SystemAdmin.Repository.FormBusiness.FormOperate;
 
 namespace SystemAdmin.Service.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 表单申请服务类
+    /// </summary>
     public class ApplyFormService
     {
         private readonly ILogger<ApplyFormService> _logger;
@@ -19,7 +22,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await applyFormRepo.GetFormGroupDrop();
@@ -29,8 +31,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询申请表单分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ApplyFormInfoDto>> GetApplyFormPage(getPage getPage)
         {
             return await applyFormRepo.GetApplyFormPage(getPage);

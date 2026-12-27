@@ -354,4 +354,7 @@
   <data name="UserInfoWorkHandoverConflict" xml:space="preserve">
     <value>交接后存在时间冲突的代理关系，请调整或取消相关项后重试</value>
   </data>
+  <data name="DeptInfoFunctionsInvalid" xml:space="preserve">
+    <value>部门职能包含无效选项，请重新选择</value>
+  </data>
 </root>

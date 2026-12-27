@@ -2,6 +2,9 @@ using SqlSugar;
 
 namespace SystemAdmin.Model.FormBusiness.FormOperate.Queries
 {
+    /// <summary>
+    /// 签核记录分页查询条件
+    /// </summary>
     public class GetReviewHistoryPage : PageModel
     {
         /// <summary>

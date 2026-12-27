@@ -5,6 +5,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 部门级别数据访问类
+    /// </summary>
     public class DepartmentLevelRepository
     {
         private readonly SqlSugarScope _db;
@@ -17,8 +20,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增部门级别信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertDepartmentLevel(DepartmentLevelEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -27,8 +28,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除部门级别信息
         /// </summary>
-        /// <param name="deptLevelId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteDepartmentLevel(long deptLevelId)
         {
             return await _db.Deleteable<DepartmentLevelEntity>()
@@ -39,8 +38,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改部门级别信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateDepartmentLevel(DepartmentLevelEntity entity)
         {
             return await _db.Updateable(entity)
@@ -56,8 +53,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门级别实体
         /// </summary>
-        /// <param name="deptLevelId"></param>
-        /// <returns></returns>
         public async Task<DepartmentLevelDto> GetDepartmentLevelEntity(long deptLevelId)
         {
             var entity = await _db.Queryable<DepartmentLevelEntity>()
@@ -70,7 +65,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门级别列表
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentLevelDto>> GetDepartmentLevelList()
         {
             var list = await _db.Queryable<DepartmentLevelEntity>()

@@ -10,6 +10,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 {
+    /// <summary>
+    /// 角色资料服务类
+    /// </summary>
     public class RoleService
     {
         private readonly CurrentUser _loginuser;
@@ -31,8 +34,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 新增角色
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertRole(RoleInfoUpsert upsert)
         {
             var entity = new RoleInfoEntity
@@ -61,8 +62,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 删除角色
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteRole(string roleId)
         {
             // 查询角色是否被使用
@@ -95,8 +94,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改角色
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateRole(RoleInfoUpsert upsert)
         {
             var entity = new RoleInfoEntity
@@ -125,8 +122,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色实体
         /// </summary>
-        /// <param name="roleId"></param>
-        /// <returns></returns>
         public async Task<Result<RoleInfoDto>> GetRoleEntity(string roleId)
         {
             var entity = await _roleRepo.GetRoleEntity(long.Parse(roleId));
@@ -136,8 +131,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<RoleInfoDto>> GetRolePage(GetRoleInfoPage getPage)
         {
             return await _roleRepo.GetRolePage(getPage);
@@ -146,8 +139,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 查询角色模块菜单权限配置
         /// </summary>
-        /// <param name="getConfig"></param>
-        /// <returns></returns>
         public async Task<Result<List<RoleModuleDto>>> GetRolePermissionConfig(GetRolePermissionConfig getConfig)
         {
             var list = await _roleRepo.GetRolePermissionConfig(long.Parse(getConfig.RoleId));
@@ -157,8 +148,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         /// <summary>
         /// 修改角色模块菜单权限配置
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateRolePermissionConfig(RolePermissionUpsert upsert)
         {
             var roleId = long.Parse(upsert.RoleId);

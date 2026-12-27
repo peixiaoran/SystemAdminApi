@@ -10,7 +10,7 @@ using System.Data;
 namespace SystemAdmin.Service.FormBusiness.FormExport
 {
     /// <summary>
-    /// 全部表单查询导出Excel（与 FormHistoryExcelService 区分：独立的数据来源、文案与列配置）
+    /// 全部表单查询结果导出 Excel
     /// </summary>
     public class FormQueryExcelService
     {

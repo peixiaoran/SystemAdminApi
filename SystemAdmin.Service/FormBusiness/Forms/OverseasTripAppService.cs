@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 出差申请单服务类
+    /// </summary>
     public class OverseasTripAppService
     {
         private readonly CurrentUser _loginuser;
@@ -35,7 +38,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 交通方式下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<TravelModeDropDto>>> GetTravelModeDrop()
         {
             var list = await _overseasTripApp.GetTravelModeDrop();
@@ -45,7 +47,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 厂区下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SiteDropDto>>> GetSiteDrop()
         {
             var list = await _overseasTripApp.GetSiteDrop();
@@ -55,8 +56,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 初始化出差单
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<OverseasTripAppDto>> InitOverseasTripApp(string formTypeId)
         {
             var formId = await _db.ExecuteInTranAsync(async () =>
@@ -96,9 +95,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询出差单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
         public async Task<Result<OverseasTripAppDto>> GetOverseasTripApp(string formId, string type)
         {
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
@@ -118,8 +114,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 出差单送审校验：申请人在本次出差期间是否已有时间冲突的出差单
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<bool>> ValidateOverseasTripApp(string formId)
         {
             // 查询当前表单出差信息
@@ -152,8 +146,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 保存出差单
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<int>> SaveOverseasTripApp(OverseasTripAppSave save)
         {
             var departureSite = await _overseasTripApp.GetApplicantSite(long.Parse(save.FormId));

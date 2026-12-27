@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Entity
         /// <summary>
         /// 需求类别
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public string System { get; set; } = string.Empty;
 
         /// <summary>

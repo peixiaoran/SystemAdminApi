@@ -11,6 +11,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
+    /// <summary>
+    /// 出差申请单数据访问类
+    /// </summary>
     public class OverseasTripAppRepository
     {
         private readonly SqlSugarScope _db;
@@ -27,7 +30,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 交通方式下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<TravelModeDropDto>> GetTravelModeDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -46,7 +48,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 厂区下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<SiteDropDto>> GetSiteDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -65,8 +66,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询表单申请人所在部门的厂区
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<string?> GetApplicantSite(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()
@@ -81,8 +80,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询表单申请人Id
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<long> GetApplicantUserId(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()
@@ -95,8 +92,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询当前出差单
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<OverseasTripAppEntity> GetCurrentOverseasTripApp(long formId)
         {
             return await _db.Queryable<OverseasTripAppEntity>()
@@ -108,11 +103,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询申请人名下与指定时间段重叠的出差单
         /// </summary>
-        /// <param name="applicantUserId"></param>
-        /// <param name="excludeFormId"></param>
-        /// <param name="startDate"></param>
-        /// <param name="endDate"></param>
-        /// <returns></returns>
         public async Task<List<TripConflictDto>> GetOverlappingTripConflicts(long applicantUserId, long excludeFormId, DateTime startDate, DateTime endDate)
         {
             return await _db.Queryable<OverseasTripAppEntity>()
@@ -133,8 +123,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 初始化出差单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InitOverseasTripApp(OverseasTripAppEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -143,8 +131,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 保存出差单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> SaveOverseasTripApp(OverseasTripAppEntity entity)
         {
             var count = await _db.Updateable(entity)
@@ -166,8 +152,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询出差单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<OverseasTripAppDto> GetOverseasTripApp(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()

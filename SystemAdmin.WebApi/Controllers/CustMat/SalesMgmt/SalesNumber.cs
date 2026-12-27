@@ -6,6 +6,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 业务负责料号接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/CustMat/SalesMgmt/[controller]/[action]")]

@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.CustMat.RollingForecast.Entity
         /// <summary>
         /// 版本Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long VersionId { get; set; }
 
         /// <summary>

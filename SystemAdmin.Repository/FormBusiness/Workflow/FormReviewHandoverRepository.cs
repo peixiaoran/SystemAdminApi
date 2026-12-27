@@ -8,6 +8,9 @@ using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.Workflow
 {
+    /// <summary>
+    /// 审批交接数据访问类
+    /// </summary>
     public class FormReviewHandoverRepository
     {
         /// <summary>

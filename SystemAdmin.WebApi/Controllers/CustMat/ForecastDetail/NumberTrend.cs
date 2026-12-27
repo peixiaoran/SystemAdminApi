@@ -7,6 +7,9 @@ using SalesUserDropDto = SystemAdmin.Model.CustMat.SalesMgmt.Dto.SalesUserDropDt
 
 namespace SystemAdmin.WebApi.Controllers.CustMat.ForecastDetail
 {
+    /// <summary>
+    /// 料号趋势接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/CustMat/ForecastDetail/[controller]/[action]")]

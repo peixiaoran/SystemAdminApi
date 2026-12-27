@@ -19,7 +19,7 @@ namespace SystemAdmin.Model.CustMat.RollingForecast.Entity
         public long SalesUserId { get; set; }
 
         /// <summary>
-        /// 周明细JSON（与 GetFoWeeklyDetail 接口返回的 FoWeeklyDetailDto 结构一致）
+        /// 预测周明细归档 JSON
         /// </summary>
         public string ForecastDetail { get; set; } = string.Empty;
 

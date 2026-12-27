@@ -11,7 +11,7 @@ namespace SystemAdmin.CommonSetup.Security
         /// <summary>
         /// 主键Id（雪花Id）
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long EmailId { get; set; }
 
         /// <summary>
@@ -45,7 +45,7 @@ namespace SystemAdmin.CommonSetup.Security
         public bool IsHtml { get; set; }
 
         /// <summary>
-        /// 附件 Minio 对象路径（多个以 ; 分隔）
+        /// 附件 Minio 对象路径
         /// </summary>
         public string? Attachments { get; set; }
 

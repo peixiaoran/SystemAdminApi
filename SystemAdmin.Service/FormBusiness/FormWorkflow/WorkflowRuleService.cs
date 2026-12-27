@@ -11,6 +11,9 @@ using SystemAdmin.Repository.FormBusiness.FormWorkflow;
 
 namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 {
+    /// <summary>
+    /// 流程规则服务类
+    /// </summary>
     public class WorkflowRuleService
     {
         private readonly CurrentUser _loginuser;
@@ -32,7 +35,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _workflowRuleRepo.GetFormGroupDrop();
@@ -42,8 +44,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _workflowRuleRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -53,7 +53,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
             var drop = await _workflowRuleRepo.GetPositionDrop();
@@ -63,8 +62,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增规则
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowRule(WorkflowRuleUpsert upsert)
         {
             // 规则是否重复配置
@@ -107,8 +104,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除规则
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteWorkflowRule(string ruleId)
         {
             var isExistStep = await _workflowRuleRepo.GetWorkflowRuleStepIsExist(long.Parse(ruleId));
@@ -134,8 +129,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 修改规则
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowRule(WorkflowRuleUpsert upsert)
         {
             var entity = new WorkflowRuleEntity()
@@ -169,8 +162,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则实体
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<Result<WorkflowRuleDto>> GetWorkflowRuleEntity(string ruleId)
         {
             var entity = await _workflowRuleRepo.GetWorkflowRuleEntity(long.Parse(ruleId));
@@ -180,8 +171,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<WorkflowRuleDto>> GetWorkflowRulePage(GetWorkflowRulePage getPage)
         {
             return await _workflowRuleRepo.GetWorkflowRulePage(getPage);

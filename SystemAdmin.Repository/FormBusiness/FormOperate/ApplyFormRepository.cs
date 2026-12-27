@@ -6,6 +6,9 @@ using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
 
 namespace SystemAdmin.Repository.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 表单申请数据访问类
+    /// </summary>
     public class ApplyFormRepository
     {
         private readonly SqlSugarScope _db;
@@ -20,7 +23,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -38,8 +40,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
         /// <summary>
         /// 查询申请表单分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ApplyFormInfoDto>> GetApplyFormPage(getPage getPage)
         {
             RefAsync<int> totalCount = 0;

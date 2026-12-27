@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.LeaveCancell.Entity
         /// <summary>
         /// 销假单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FormId { get; set; }
 
         /// <summary>

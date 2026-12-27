@@ -7,6 +7,9 @@ using SystemAdmin.Model.CustMat.CustMatBasicInfo.Queries;
 
 namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 客户料号数据访问类
+    /// </summary>
     public class CustomerNumberRepository
     {
         private readonly SqlSugarScope _db;
@@ -21,8 +24,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 新增客户料号信息
         /// </summary>
-        /// <param name="customerNumberEntity"></param>
-        /// <returns></returns>
         public async Task<int> InsertCustomerNumber(CustomerNumberEntity customerNumberEntity)
         {
             return await _db.Insertable(customerNumberEntity).ExecuteCommandAsync();
@@ -31,8 +32,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除客户料号信息
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteCustomerNumber(long partNumberId)
         {
             return await _db.Deleteable<CustomerNumberEntity>()
@@ -43,8 +42,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 修改客户料号信息
         /// </summary>
-        /// <param name="customerNumberEntity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateCustomerNumber(CustomerNumberEntity customerNumberEntity)
         {
             return await _db.Updateable(customerNumberEntity)
@@ -60,8 +57,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询客户料号实体
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<CustomerNumberDto> GetCustomerNumberEntity(long partNumberId)
         {
             var entity = await _db.Queryable<CustomerNumberEntity>()
@@ -74,8 +69,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询客户料号分页
         /// </summary>
-        /// <param name="getCustomerNumberPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CustomerNumberDto>> GetCustomerNumberPage(GetCustomerNumberPage getCustomerNumberPage)
         {
             var query = _db.Queryable<CustomerNumberEntity>()
@@ -130,8 +123,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 按查询条件查询客户料号信息列表
         /// </summary>
-        /// <param name="getCustomerNumberPage"></param>
-        /// <returns></returns>
         public async Task<List<CustomerNumberDto>> GetCustomerNumberList(GetCustomerNumberPage getCustomerNumberPage)
         {
             var query = _db.Queryable<CustomerNumberEntity>()
@@ -184,8 +175,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 批量新增客户料号信息列表
         /// </summary>
-        /// <param name="customerNumberList"></param>
-        /// <returns></returns>
         public async Task<int> InsertCustomerNumberList(List<CustomerNumberEntity> customerNumberList)
         {
             return await _db.Insertable(customerNumberList).ExecuteCommandAsync();
@@ -194,8 +183,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 客户料号是否已存在
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<bool> ExistsCustomerNumber(string partNumber)
         {
             return await _db.Queryable<CustomerNumberEntity>()
@@ -205,10 +192,8 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         }
 
         /// <summary>
-        /// 一次性查询给定客户料号列表中，数据库已存在的客户料号（用于导入校验，避免逐行查询）
+        /// 批量查询已存在的客户料号，用于导入校验
         /// </summary>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         public async Task<List<string>> GetExistingCustomerNumbers(List<string> partNumbers)
         {
             return await _db.Queryable<CustomerNumberEntity>()
@@ -219,10 +204,8 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         }
 
         /// <summary>
-        /// 查询指定客户编码下的全部客户料号（客户被删除时，用于联动清理其下客户料号及料号对照）
+        /// 查询客户名下全部料号，用于删除时联动清理
         /// </summary>
-        /// <param name="customerCode"></param>
-        /// <returns></returns>
         public async Task<List<string>> GetPartNumbersByCustomerCode(string customerCode)
         {
             return await _db.Queryable<CustomerNumberEntity>()
@@ -235,8 +218,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除指定客户编码下的全部客户料号（客户被删除时联动清理）
         /// </summary>
-        /// <param name="customerCode"></param>
-        /// <returns></returns>
         public async Task<int> DeleteCustomerNumbersByCustomerCode(string customerCode)
         {
             return await _db.Deleteable<CustomerNumberEntity>()
@@ -247,7 +228,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 客户下拉（配合客户料号选择所属客户使用）
         /// </summary>
-        /// <returns></returns>
         public async Task<List<CustomerDropDto>> GetCustomerDrop()
         {
             return await _db.Queryable<CustomerInfoEntity>()

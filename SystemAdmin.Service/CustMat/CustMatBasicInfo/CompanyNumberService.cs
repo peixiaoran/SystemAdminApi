@@ -15,6 +15,9 @@ using SystemAdmin.Repository.CustMat.CustMatBasicInfo;
 
 namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 公司料号服务类
+    /// </summary>
     public class CompanyNumberService
     {
         private readonly CurrentUser _loginuser;
@@ -59,8 +62,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 新增料号信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertCompanyNumber(CompanyNumberUpsert upsert)
         {
             var exists = await _companyNumberRepository.ExistsCompanyNumber(upsert.PartNumber);
@@ -102,8 +103,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除料号信息
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteCompanyNumber(string partNumberId)
         {
             var id = long.Parse(partNumberId);
@@ -127,8 +126,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 修改料号信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateCompanyNumber(CompanyNumberUpsert upsert)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -171,8 +168,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号信息实体
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<Result<CompanyNumberDto>> GetCompanyNumberEntity(string partNumberId)
         {
             var entity = await _companyNumberRepository.GetCompanyNumberEntity(long.Parse(partNumberId));
@@ -182,8 +177,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CompanyNumberDto>> GetCompanyNumberPage(GetCompanyNumberPage getPage)
         {
             return await _companyNumberRepository.GetCompanyNumberPage(getPage);
@@ -192,8 +185,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出料号信息
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<byte[]> GetCompanyNumberExcel(GetCompanyNumberPage getPage)
         {
             try
@@ -251,7 +242,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号类型下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PartTypeDropDto>>> GetPartTypeDrop()
         {
             var drop = await _companyNumberRepository.GetPartTypeDrop();
@@ -261,7 +251,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询物料分类下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PartCategoryDropDto>>> GetCategoryDrop()
         {
             var drop = await _companyNumberRepository.GetCategoryDrop();
@@ -271,7 +260,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询来源类型下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PartSourceTypeDropDto>>> GetSourceTypeDrop()
         {
             var drop = await _companyNumberRepository.GetSourceTypeDrop();
@@ -281,7 +269,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出料号导入模板
         /// </summary>
-        /// <returns></returns>
         public Task<byte[]> GetCompanyNumberTemplate()
         {
             try
@@ -316,8 +303,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导入料号信息
         /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<int>> ImportCompanyNumber(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -469,8 +454,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 归一化列名：去除空格等空白字符并转大写，用于宽松比对列名
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static string NormalizeHeader(string? value)
         {
             if (string.IsNullOrEmpty(value))
@@ -482,9 +465,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 按编码/中文名称/英文名称匹配字典编码
         /// </summary>
-        /// <param name="dictList"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static string? MatchDictCode(List<DictionaryInfoEntity> dictList, string value)
         {
             var matched = dictList.FirstOrDefault(dic =>
@@ -497,8 +477,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 解析是否类文本为bool（中文：是/否，英文：Yes/No）
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static bool ParseBoolText(string value)
         {
             return value.Trim().ToUpperInvariant() switch
@@ -511,8 +489,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 解析是否类文本为状态值（中文：是/否，英文：Yes/No，对应 1/0）
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static int ParseStatusText(string value)
         {
             return value.Trim().ToUpperInvariant() switch

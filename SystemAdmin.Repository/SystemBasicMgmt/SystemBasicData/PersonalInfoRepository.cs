@@ -11,6 +11,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 个人资料数据访问类
+    /// </summary>
     public class PersonalInfoRepository
     {
         private readonly SqlSugarScope _db;
@@ -25,7 +28,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职业下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<UserLaborDropDto>> GetLaborDrop()
         {
             var query = _db.Queryable<UserLaborEntity>().With(SqlWith.NoLock);
@@ -50,7 +52,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -70,7 +71,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PositionDropDto>> GetPositionDrop()
         {
             return await _db.Queryable<PositionInfoEntity>()
@@ -88,7 +88,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 角色下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<RoleInfoDropDto>> GetRoleDrop()
         {
             return await _db.Queryable<RoleInfoEntity>()
@@ -105,8 +104,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询个人信息实体
         /// </summary>
-        /// <param name="loginUserId"></param>
-        /// <returns></returns>
         public async Task<PersonalInfoDto> GetPersonalInfoEntity(long loginUserId)
         {
             return await _db.Queryable<UserInfoEntity>()
@@ -149,9 +146,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 个人信息修改
         /// </summary>
-        /// <param name="loginUserId"></param>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdatePersonalInfo(long loginUserId, UserInfoEntity entity)
         {
             return await _db.Updateable(entity)
@@ -172,9 +166,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改头像
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="userAvatar"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserAvatar(long userId, string userAvatar)
         {
             return await _db.Updateable<UserInfoEntity>()
@@ -190,8 +181,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 验证密码是否符合规范（必须为8-16位，包含小写、大写、数字和特殊字符）
         /// </summary>
-        /// <param name="password"></param>
-        /// <returns></returns>
         public bool ValidatePassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8 || password.Length > 16)
@@ -204,8 +193,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 生成安全随机盐（16字节）
         /// </summary>
-        /// <param name="length"></param>
-        /// <returns></returns>
         public byte[] GenerateSalt(int length = 16)
         {
             byte[] salt = new byte[length];
@@ -216,9 +203,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 用户密码加密（Argon2id）
         /// </summary>
-        /// <param name="password"></param>
-        /// <param name="salt"></param>
-        /// <returns></returns>
         public string HashPasswordWithArgon2id(string password, byte[] salt)
         {
             byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
@@ -246,8 +230,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户密码
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<UserInfoEntity> GetUserPasswordAndSalt(long userId)
         {
             return await _db.Queryable<UserInfoEntity>()

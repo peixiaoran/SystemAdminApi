@@ -6,7 +6,9 @@ using SystemAdmin.Localization.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.CommonSetup.Security
 {
-    /// <summary>多语言消息服务：按 {ModulePath}.{ResxKey} 定位资源并返回文案</summary>
+    /// <summary>
+    /// 按模块路径和资源键读取多语言文案
+    /// </summary>
     public class LocalizationService
     {
         // 以任意一个强类型 Messages 类定位 Localization 程序集
@@ -21,11 +23,15 @@ namespace SystemAdmin.CommonSetup.Security
             _language = language;
         }
 
-        /// <summary>按当前请求语言获取文案，缺失时返回 fullKey</summary>
+        /// <summary>
+        /// 按当前请求语言获取文案，缺失时返回 fullKey
+        /// </summary>
         public string ReturnMsg(string fullKey, params object?[] args)
             => GetMessage(fullKey, _language.Culture, args);
 
-        /// <summary>按指定语言获取文案，语言无效时回退请求语言</summary>
+        /// <summary>
+        /// 按指定语言获取文案，语言无效时回退请求语言
+        /// </summary>
         public string ReturnMsg(string fullKey, string language, params object?[] args)
             => GetMessage(fullKey, Language.ToCulture(language) ?? _language.Culture, args);
 
@@ -62,7 +68,9 @@ namespace SystemAdmin.CommonSetup.Security
             }
         }
 
-        /// <summary>拆分为模块路径与资源键；无模块路径时整体当作资源键</summary>
+        /// <summary>
+        /// 拆分为模块路径与资源键；无模块路径时整体当作资源键
+        /// </summary>
         private static (string ModulePath, string ResxKey) SplitKey(string fullKey)
         {
             var lastDot = fullKey.LastIndexOf('.');

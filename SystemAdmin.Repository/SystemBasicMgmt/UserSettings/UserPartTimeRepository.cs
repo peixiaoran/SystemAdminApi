@@ -11,6 +11,9 @@ using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
 {
+    /// <summary>
+    /// 用户兼任数据访问类
+    /// </summary>
     public class UserPartTimeRepository
     {
         private readonly SqlSugarScope _db;
@@ -22,10 +25,9 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             _lang = lang;
         }
 
-        // <summary>
+        /// <summary>
         /// 职业下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<UserLaborDropDto>> GetLaborDrop()
         {
             var query = _db.Queryable<UserLaborEntity>().With(SqlWith.NoLock);
@@ -50,7 +52,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -70,7 +71,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PositionDropDto>> GetPositionDrop()
         {
             return await _db.Queryable<PositionInfoEntity>()
@@ -88,8 +88,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户兼任分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserPartTimeDto>> GetUserPartTimePage(GetUserPartTimePage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -165,8 +163,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户兼任职业分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserPartTimeViewDto>> GetUserPartTimeView(GetUserInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -257,8 +253,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 新增用户兼任
         /// </summary>
-        /// <param name="userPartTimeEntity"></param>
-        /// <returns></returns>
         public async Task<int> InsertUserPartTime(UserPartTimeEntity userPartTimeEntity)
         {
             return await _db.Insertable(userPartTimeEntity).ExecuteCommandAsync();
@@ -267,8 +261,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 删除用户兼任
         /// </summary>
-        /// <param name="upsertdel"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserPartTime(UserPartTimeUpdateDel upsertdel)
         {
             return await _db.Deleteable<UserPartTimeEntity>()
@@ -279,8 +271,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户是否还有兼任
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<bool> GetUserPartTimeIsExist(long userId)
         {
             return await _db.Queryable<UserPartTimeEntity>()
@@ -291,9 +281,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 修改用户兼任状态
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="isPartTime"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserPartTime(long userId, int isPartTime)
         {
             return await _db.Updateable<UserInfoEntity>()
@@ -305,10 +292,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户兼任是否有重复（按照用户Id、兼任部门、兼任职级）
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="partTimeDeptId"></param>
-        /// <param name="partTimePositionId"></param>
-        /// <returns></returns>
         public async Task<bool> GetUserPartTimeCount(long userId, long partTimeDeptId, long partTimePositionId)
         {
             return await _db.Queryable<UserPartTimeEntity>()
@@ -319,8 +302,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 查询用户兼任实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<UserPartTimeDto> GetUserPartTimeList(GetUserPartTimeEntity getEntity)
         {
             var entity = await _db.Queryable<UserPartTimeEntity>()
@@ -333,9 +314,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 修改用户兼任
         /// </summary>
-        /// <param name="upsertdel"></param>
-        /// <param name="userPartTimeEntity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserPartTime(UserPartTimeUpdateDel upsertdel, UserPartTimeEntity userPartTimeEntity)
         {
             return await _db.Updateable(userPartTimeEntity)

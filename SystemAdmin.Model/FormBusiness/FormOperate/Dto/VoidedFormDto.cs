@@ -3,6 +3,9 @@ using SystemAdmin.Model.ModelHelper.ModelConverter;
 
 namespace SystemAdmin.Model.FormBusiness.FormOperate.Dto
 {
+    /// <summary>
+    /// 作废表单数据
+    /// </summary>
     public class VoidedFormDto
     {
         /// <summary>

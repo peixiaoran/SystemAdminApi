@@ -10,6 +10,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.FormOperate
 {
+    /// <summary>
+    /// 待审表单服务类
+    /// </summary>
     public class FormPendingService
     {
         private readonly CurrentUser _loginuser;
@@ -35,7 +38,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _formPendingRepo.GetFormGroupDrop();
@@ -45,7 +47,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _formPendingRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -55,7 +56,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询待送审分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormPendingDto>> GetPendingSubmitPage(GetFormPendingPage getpage)
         {
             return await _formPendingRepo.GetPendingSubmitPage(getpage, _loginuser.UserId);
@@ -64,7 +64,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询待审批分页
         /// </summary>
-        /// <returns></returns>
         public async Task<ResultPaged<FormPendingDto>> GetPendingReviewPage(GetFormPendingPage getpage)
         {
             return await _formPendingRepo.GetPendingReviewPage(getpage, _loginuser.UserId);
@@ -73,8 +72,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 查询待审批人用户
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers(string formId)
         {
             var list = await _formPendingRepo.GetFormPendingUsers(long.Parse(formId));
@@ -84,7 +81,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         /// <summary>
         /// 表单作废
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<int>> VoidedForm(string formId)
         {
             var count = await _db.ExecuteInTranAsync(async () =>

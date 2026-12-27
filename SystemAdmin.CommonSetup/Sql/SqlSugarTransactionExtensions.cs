@@ -2,7 +2,9 @@ using SqlSugar;
 
 namespace SystemAdmin.CommonSetup.Sql
 {
-    /// <summary>SqlSugar 事务封装：自动开启/提交，异常时回滚后原样抛出</summary>
+    /// <summary>
+    /// SqlSugar 事务封装：自动开启/提交，异常时回滚后原样抛出
+    /// </summary>
     public static class SqlSugarTransactionExtensions
     {
         public static async Task<T> ExecuteInTranAsync<T>(this SqlSugarScope db, Func<Task<T>> action)

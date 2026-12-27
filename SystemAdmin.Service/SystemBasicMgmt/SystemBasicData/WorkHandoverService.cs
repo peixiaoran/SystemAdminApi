@@ -34,8 +34,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询可交接人员分页
         /// </summary>
-        /// <param name="query"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserInfoPageDto>> GetUserPage(GetWorkHandoverUserPage query)
         {
             if (!long.TryParse(query.SourceUserId, out long sourceUserId) || sourceUserId <= 0)
@@ -47,8 +45,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询用户当前有效的代理和兼任关系
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<Result<List<WorkHandoverItemDto>>> GetRelations(string userId)
         {
             if (!long.TryParse(userId, out long id) || id <= 0)
@@ -61,8 +57,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 执行工作交接
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> Execute(WorkHandoverUpsert upsert)
         {
             if (!long.TryParse(upsert.SourceUserId, out long sourceId) || sourceId <= 0 ||

@@ -396,7 +396,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 处理完成：匹配登录人（或其代理人）配置的负责类别，写入处理人与结束时间；重新完成时清空评分
+        /// 按负责类别记录处理人与结束时间，重新完成时清空评分
         /// </summary>
         public async Task<Result<bool>> InforRequestProcessEnd(long formId)
         {
@@ -724,7 +724,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 按当前系统负责人同步每人一笔的结果，返回 负责人 -> 处理人Id
+        /// 按当前系统负责人同步每人一笔的结果，返回 负责人 -&gt; 处理人Id
         /// </summary>
         private async Task<(int Affected, Dictionary<long, long?> RowOfOwner)> SyncSystemAccountResults(long formId)
         {

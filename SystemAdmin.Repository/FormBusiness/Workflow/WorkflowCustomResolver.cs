@@ -44,10 +44,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 按 guidance(方法名) 分发到对应取人方法。结果为「部门 + 职级」角色或点名人员(UserIds)，
-        /// 具体由谁审批（身份优先级、降级兜底）交给 FormReviewFlow / FormReviewAction
+        /// 按导向获取角色或点名人员，找不到时返回 null
         /// </summary>
-        /// <returns>找不到角色或人员时返回 null，步骤跳过</returns>
         public async Task<CustomUser?> Resolve(string guidance, long formId)
         {
             if (string.IsNullOrWhiteSpace(guidance) || !_registry.TryGetValue(guidance, out var handler))
@@ -134,7 +132,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 人资经理角色：该厂区人力资源(HumanResources)部门 + 职级 S06
+        /// 获取申请厂区人资部门的 S06 审批角色
         /// </summary>
         private async Task<CustomUser?> ResolveSiteHRManagerRole(string? site)
         {
@@ -145,7 +143,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             var dept = await _db.Queryable<DepartmentInfoEntity>()
                                 .With(SqlWith.NoLock)
-                                .Where(dept => dept.Site == site && dept.DepartmentFunctions == "HumanResources")
+                                .Where(dept => dept.Site == site && SqlFunc.Subqueryable<DepartmentFunctionEntity>()
+                                    .Where(link => link.DepartmentId == dept.DepartmentId && link.FunctionCode == "HumanResources").Any())
                                 .FirstAsync();
 
             return await ResolveRole(dept, "S06");
@@ -258,7 +257,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
         #region 用印申请单
         /// <summary>
-        /// 保管人：按用印申请单的用印单位查询 LegalAffairs.SealCustodian 对应保管人
+        /// 按用印单位查询印章保管人
         /// </summary>
         public async Task<CustomUser?> SealCustodian(long formId)
         {

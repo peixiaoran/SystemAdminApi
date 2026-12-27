@@ -14,12 +14,12 @@ namespace SystemAdmin.Common.Enums.FormBusiness
 
         /// <summary>
         /// 兼
-        /// </summary
+        /// </summary>
         Concurrent = 2,
 
         /// <summary>
         /// 代
-        /// </summary
+        /// </summary>
         Agent = 3,
 
         /// <summary>
@@ -29,22 +29,22 @@ namespace SystemAdmin.Common.Enums.FormBusiness
 
         /// <summary>
         /// 自动指派 - 实
-        /// </summary
+        /// </summary>
         AutoActual = 5,
 
         /// <summary>
         /// 自动指派 - 兼
-        /// </summary
+        /// </summary>
         AutoConcurrent = 6,
 
         /// <summary>
         /// 自动指派 - 代
-        /// </summary
+        /// </summary>
         AutoAgent = 7,
 
         /// <summary>
         /// 自动指派 - 兼 - 代
-        /// </summary
+        /// </summary>
         AutoConcurrentAgent = 8,
     }
 

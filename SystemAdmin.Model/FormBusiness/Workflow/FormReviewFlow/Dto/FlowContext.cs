@@ -38,7 +38,14 @@ namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewFlow.Dto
         /// </summary>
         public Dictionary<long, WorkflowStepOrgEntity> OrgConfigMap { get; set; } = new Dictionary<long, WorkflowStepOrgEntity>();
 
+        /// <summary>
+        /// 职能指派配置
+        /// </summary>
         public Dictionary<long, WorkflowStepOrgFunctionEntity> OrgFunctionConfigMap { get; set; } = new();
+
+        /// <summary>
+        /// 职能指派候选部门
+        /// </summary>
         public Dictionary<long, List<long>> OrgFunctionDepartments { get; set; } = new();
 
         /// <summary>
@@ -77,7 +84,7 @@ namespace SystemAdmin.Model.FormBusiness.Workflow.FormReviewFlow.Dto
         public Dictionary<int, List<long>> FormAddReviewMap { get; set; } = new Dictionary<int, List<long>>();
 
         /// <summary>
-        /// 部门级别排序 (DepartmentLevelId -&gt; SortOrder)
+        /// 部门级别 Id 与排序映射
         /// </summary>
         public Dictionary<long, int> DeptLevelSortMap { get; set; } = new Dictionary<long, int>();
 

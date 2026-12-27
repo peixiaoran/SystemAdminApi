@@ -3,6 +3,9 @@ using SystemAdmin.Model.ModelHelper.ModelConverter;
 
 namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
 {
+    /// <summary>
+    /// 用户资料数据
+    /// </summary>
     public class UserInfoDto
     {
         /// <summary>

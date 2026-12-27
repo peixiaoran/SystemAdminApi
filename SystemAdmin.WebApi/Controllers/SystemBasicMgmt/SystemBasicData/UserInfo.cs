@@ -9,6 +9,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 用户资料接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/SystemBasicMgmt/SystemBasicData/[controller]/[action]")]

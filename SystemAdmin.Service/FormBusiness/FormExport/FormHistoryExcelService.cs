@@ -78,7 +78,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         }
 
         /// <summary>
-        /// 组装历史记录Excel（申请/审批共用列，字段参考 FormHistoryDto）
+        /// 组装申请与审批历史记录 Excel
         /// </summary>
         private MemoryStream BuildFormHistoryExcel(DataTable dt, string sheetName)
         {

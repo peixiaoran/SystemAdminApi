@@ -5,6 +5,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 模块菜单权限服务类
+    /// </summary>
     public class SysModuleMenuService
     {
         private readonly CurrentUser _loginuser;
@@ -21,7 +24,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 查询模块列表
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SysModuleInfoDto>>> GetModuleList()
         {
             var moduleList = await _sysModuleMenuRepo.GetModuleList(_loginuser.UserId);
@@ -31,8 +33,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 查询菜单树
         /// </summary>
-        /// <param name="moduleId"></param>
-        /// <returns></returns>
         public async Task<Result<List<SysMenuInfoDto>>> GetMenuTreeList(string moduleId)
         {
             var menuTree = await _sysModuleMenuRepo.GetMenuTreeList(long.Parse(moduleId), _loginuser.UserId);

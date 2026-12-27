@@ -8,6 +8,9 @@ using SystemAdmin.Service.FormBusiness.FormBasicInfo;
 
 namespace SystemAdmin.Service.FormBusiness.FormAudit
 {
+    /// <summary>
+    /// 表单编号序列服务类
+    /// </summary>
     public class FormSequenceService
     {
         private readonly ILogger<FormTypeService> _logger;
@@ -22,8 +25,6 @@ namespace SystemAdmin.Service.FormBusiness.FormAudit
         /// <summary>
         /// 查询表单计数信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<FormSequenceDto>> GetFormCountingPage(GetFormSequencePage getPage)
         {
             return await _formSequenceRepo.GetFormCountingPage(getPage);

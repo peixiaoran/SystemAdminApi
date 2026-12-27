@@ -13,6 +13,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
+    /// <summary>
+    /// 销假单数据访问类
+    /// </summary>
     public class LeaveCancellRepository
     {
         private readonly SqlSugarScope _db;
@@ -29,8 +32,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 初始化销假表单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InitLeaveCancell(LeaveCancellEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -39,8 +40,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 保存销假表单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> SaveLeaveCancell(LeaveCancellEntity entity)
         {
             var count = await _db.Updateable(entity)
@@ -70,8 +69,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询销假单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<LeaveCancellDto> GetLeaveCancell(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()
@@ -109,10 +106,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询用户已审批请假单
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <param name="userId"></param>
-        /// <param name="yearStart"></param>
-        /// <returns></returns>
         public async Task<List<LeaveRequestDto>> GetUserApprovedLeaveRequests(GetLeaveRequestPage getPage, long userId, DateTime yearStart)
         {
             var query = _db.Queryable<FormInstanceEntity>()
@@ -160,8 +153,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询请假单已绑定的销假单
         /// </summary>
-        /// <param name="leaveRequestId"></param>
-        /// <returns></returns>
         public async Task<List<LeaveCancellEntity>> GetBoundLeaveCancells(long leaveRequestId)
         {
             return await _db.Queryable<LeaveCancellEntity>()
@@ -176,8 +167,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询申请人名下已绑定请假单的销假单
         /// </summary>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         public async Task<List<LeaveCancellEntity>> GetUserBoundLeaveCancells(long userId)
         {
             return await _db.Queryable<LeaveCancellEntity>()
@@ -193,8 +182,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询请假单号
         /// </summary>
-        /// <param name="leaveRequestId"></param>
-        /// <returns></returns>
         public async Task<string> GetLeaveRequestNo(long leaveRequestId)
         {
             return await _db.Queryable<FormInstanceEntity>()
@@ -207,8 +194,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询请假单明细
         /// </summary>
-        /// <param name="leaveRequestId"></param>
-        /// <returns></returns>
         public async Task<LeaveRequestDetailDto?> GetLeaveRequestDetail(long leaveRequestId)
         {
             return await _db.Queryable<FormInstanceEntity>()
@@ -233,8 +218,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询请假单实体
         /// </summary>
-        /// <param name="leaveRequestId"></param>
-        /// <returns></returns>
         public async Task<LeaveRequestEntity?> GetLeaveRequest(long leaveRequestId)
         {
             return await _db.Queryable<LeaveRequestEntity>()

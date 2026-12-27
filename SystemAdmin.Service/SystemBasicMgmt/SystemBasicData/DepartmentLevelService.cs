@@ -9,6 +9,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 部门级别服务类
+    /// </summary>
     public class DepartmentLevelService
     {
         private readonly CurrentUser _loginuser;
@@ -30,8 +33,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增部门级别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertDepartmentLevel(DepartmentLevelUpsert upsert)
         {
             var entity = new DepartmentLevelEntity()
@@ -61,8 +62,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除部门级别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteDepartmentLevel(string deptlevelId)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -80,8 +79,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改部门级别
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateDepartmentLevel(DepartmentLevelUpsert upsert)
         {
             var entity = new DepartmentLevelEntity()
@@ -111,8 +108,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门级别实体
         /// </summary>
-        /// <param name="deptlevelId"></param>
-        /// <returns></returns>
         public async Task<Result<DepartmentLevelDto>> GetDepartmentLevelEntity(string deptlevelId)
         {
             var entity = await _deptLevelRepo.GetDepartmentLevelEntity(long.Parse(deptlevelId));
@@ -122,7 +117,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门级别列表
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentLevelDto>>> GetDepartmentLevelList()
         {
             var list = await _deptLevelRepo.GetDepartmentLevelList();

@@ -9,6 +9,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 料号对照接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/CustMat/CustMatBasicInfo/[controller]/[action]")]

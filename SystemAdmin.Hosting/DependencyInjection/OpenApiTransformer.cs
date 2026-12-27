@@ -6,7 +6,9 @@ using System.Text.Json.Nodes;
 
 namespace SystemAdmin.Hosting.DependencyInjection
 {
-    /// <summary>OpenAPI 文档转换器：添加 JWT Bearer 安全方案、Accept-Language 与 X-Requested-With 公共参数</summary>
+    /// <summary>
+    /// 配置 OpenAPI 的 JWT 安全方案和公共请求头
+    /// </summary>
     public sealed class OpenApiTransformer(IAuthenticationSchemeProvider schemeProvider) : IOpenApiDocumentTransformer
     {
         private const string SchemeKey = "Bearer";
@@ -73,7 +75,7 @@ namespace SystemAdmin.Hosting.DependencyInjection
         }
 
         /// <summary>
-        /// 防 CSRF 自定义头：JwtAuthorize 对非 GET/HEAD 请求强制校验 X-Requested-With: XMLHttpRequest，缺失即 403
+        /// 声明非 GET/HEAD 请求必需的防 CSRF 请求头
         /// </summary>
         private static void AddCsrfHeaderParameter(OpenApiDocument document)
         {

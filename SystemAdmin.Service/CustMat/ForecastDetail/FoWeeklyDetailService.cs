@@ -14,6 +14,9 @@ using SystemAdmin.Repository.CustMat.ForecastDetail;
 
 namespace SystemAdmin.Service.CustMat.ForecastDetail
 {
+    /// <summary>
+    /// 预测周明细服务类
+    /// </summary>
     public class FoWeeklyDetailService
     {
         private readonly ILogger<FoWeeklyDetailService> _logger;
@@ -50,8 +53,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 查询预测版本分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage(GetForecastVersionPage getPage)
         {
             return await _foWeeklyDetailRepo.GetForecastVersionPage(getPage);
@@ -60,7 +61,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 业务人员下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
         {
             var list = await _foWeeklyDetailRepo.GetSalesUserDrop();
@@ -70,9 +70,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 查询预测周明细
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail(string versionId, string? salesUserId)
         {
             var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
@@ -124,9 +121,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 导出预测周明细，可按业务人员Id筛选
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="salesUserId"></param>
-        /// <returns></returns>
         public async Task<(byte[] Bytes, string FileName)> GetFoWeeklyDetailExcel(string versionId, string? salesUserId)
         {
             try
@@ -153,9 +147,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 拼接导出文件名，版本编码存在时追加为后缀
         /// </summary>
-        /// <param name="key"></param>
-        /// <param name="versionCode"></param>
-        /// <returns></returns>
         private string BuildExcelFileName(string key, string? versionCode)
         {
             var name = _localization.ReturnMsg($"{_thisExcel}{key}");
@@ -163,11 +154,8 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         }
 
         /// <summary>
-        /// 查询指定版本锁定时归档的预测周明细，可按业务人员Id筛选；不筛选时合并所有业务人员的归档行
+        /// 查询锁定版本的归档周明细，未指定业务人员时合并全部
         /// </summary>
-        /// <param name="versionId"></param>
-        /// <param name="salesUserId">为空时查询全部业务人员</param>
-        /// <returns></returns>
         public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail(string versionId, string? salesUserId)
         {
             long? salesUserIdValue = string.IsNullOrEmpty(salesUserId) ? null : long.Parse(salesUserId);
@@ -202,9 +190,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 按料号填充本版本/上个版本合计及环比变化百分比
         /// </summary>
-        /// <param name="version"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private async Task FillTotalsAndChangeRates(ForecastVersionEntity version, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             if (rows.Count == 0)
@@ -237,9 +222,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 写入预测周明细导出工作表，含环比百分比
         /// </summary>
-        /// <param name="ws"></param>
-        /// <param name="periods"></param>
-        /// <param name="rows"></param>
         private void WriteFoWeeklyDetailWorksheet(ExcelWorksheet ws, List<FoWeeklyPeriodDto> periods, List<FoWeeklyRowDto> rows)
         {
             const int exportFixedColumnCount = 7;
@@ -325,8 +307,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 按环比涨跌设置字体颜色：上涨为红色，下跌为绿色，持平不设置
         /// </summary>
-        /// <param name="cell"></param>
-        /// <param name="changeRate"></param>
         private static void SetChangeRateFontColor(ExcelRange cell, decimal changeRate)
         {
             if (changeRate > 0)
@@ -342,8 +322,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 生成预测周明细的列，前21列按天，之后13列按周
         /// </summary>
-        /// <param name="startDate"></param>
-        /// <returns></returns>
         private static List<FoWeeklyPeriodDto> BuildPeriods(DateTime startDate)
         {
             var periods = new List<FoWeeklyPeriodDto>(DayCount + WeekCount);

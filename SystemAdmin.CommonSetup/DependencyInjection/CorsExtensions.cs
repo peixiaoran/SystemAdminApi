@@ -6,12 +6,16 @@ using SystemAdmin.CommonSetup.Security;
 
 namespace SystemAdmin.CommonSetup.DependencyInjection
 {
-    /// <summary>CORS 注册与中间件扩展</summary>
+    /// <summary>
+    /// CORS 注册与中间件扩展
+    /// </summary>
     public static class CorsExtensions
     {
         private const string SectionName = "Cors";
 
-        /// <summary>按 Cors 配置注册跨域策略</summary>
+        /// <summary>
+        /// 按 Cors 配置注册跨域策略
+        /// </summary>
         public static IServiceCollection AddCorsSetup(this IServiceCollection services, IConfiguration configuration)
         {
             var section = configuration.GetSection(SectionName);
@@ -44,7 +48,9 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
             return services;
         }
 
-        /// <summary>启用已注册的跨域策略</summary>
+        /// <summary>
+        /// 启用已注册的跨域策略
+        /// </summary>
         public static IApplicationBuilder UseCorsSetup(this IApplicationBuilder app)
         {
             var policyName = app.ApplicationServices.GetRequiredService<IOptions<CorsOptions>>().Value.PolicyName;

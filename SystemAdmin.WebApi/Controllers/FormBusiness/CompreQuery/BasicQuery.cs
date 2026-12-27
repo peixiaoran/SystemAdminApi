@@ -7,6 +7,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.FormBusiness.CompreQuery
 {
+    /// <summary>
+    /// 表单综合查询接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/FormBusiness/CompreQuery/[controller]/[action]")]

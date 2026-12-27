@@ -2,6 +2,9 @@ using SqlSugar;
 
 namespace SystemAdmin.Model.CustMat.CustMatBasicInfo.Queries
 {
+    /// <summary>
+    /// 公司料号分页查询条件
+    /// </summary>
     public class GetCompanyNumberPage : PageModel
     {
         /// <summary>

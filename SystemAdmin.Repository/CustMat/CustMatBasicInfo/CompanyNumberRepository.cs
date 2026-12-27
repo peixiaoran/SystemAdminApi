@@ -8,6 +8,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 公司料号数据访问类
+    /// </summary>
     public class CompanyNumberRepository
     {
         private readonly SqlSugarScope _db;
@@ -22,8 +25,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 新增料号信息
         /// </summary>
-        /// <param name="companyNumberEntity"></param>
-        /// <returns></returns>
         public async Task<int> InsertCompanyNumber(CompanyNumberEntity companyNumberEntity)
         {
             return await _db.Insertable(companyNumberEntity).ExecuteCommandAsync();
@@ -32,8 +33,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除料号信息
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteCompanyNumber(long partNumberId)
         {
             return await _db.Deleteable<CompanyNumberEntity>()
@@ -44,8 +43,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 修改料号信息
         /// </summary>
-        /// <param name="companyNumberEntity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateCompanyNumber(CompanyNumberEntity companyNumberEntity)
         {
             return await _db.Updateable(companyNumberEntity)
@@ -61,8 +58,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号实体
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<CompanyNumberDto> GetCompanyNumberEntity(long partNumberId)
         {
             var entity = await _db.Queryable<CompanyNumberEntity>()
@@ -75,8 +70,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询料号分页
         /// </summary>
-        /// <param name="getCompanyNumberPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CompanyNumberDto>> GetCompanyNumberPage(GetCompanyNumberPage getCompanyNumberPage)
         {
             var query = _db.Queryable<CompanyNumberEntity>()
@@ -174,8 +167,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 按查询条件查询料号信息列表
         /// </summary>
-        /// <param name="getCompanyNumberPage"></param>
-        /// <returns></returns>
         public async Task<List<CompanyNumberDto>> GetCompanyNumberList(GetCompanyNumberPage getCompanyNumberPage)
         {
             var query = _db.Queryable<CompanyNumberEntity>()
@@ -271,8 +262,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 批量新增料号信息列表
         /// </summary>
-        /// <param name="companyNumberList"></param>
-        /// <returns></returns>
         public async Task<int> InsertCompanyNumberList(List<CompanyNumberEntity> companyNumberList)
         {
             return await _db.Insertable(companyNumberList).ExecuteCommandAsync();
@@ -281,7 +270,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 料号类型下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PartTypeDropDto>> GetPartTypeDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -300,7 +288,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 物料分类下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PartCategoryDropDto>> GetCategoryDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -319,7 +306,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 来源类型下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<PartSourceTypeDropDto>> GetSourceTypeDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -338,8 +324,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 按字典类型查询字典原始数据（用于导入校验，需同时比对中英文名称与编码）
         /// </summary>
-        /// <param name="dicType"></param>
-        /// <returns></returns>
         public async Task<List<DictionaryInfoEntity>> GetDictionaryByType(string dicType)
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -351,8 +335,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 一次性按多个字典类型查询字典原始数据（用于导入校验，避免多次往返查询）
         /// </summary>
-        /// <param name="dicTypes"></param>
-        /// <returns></returns>
         public async Task<List<DictionaryInfoEntity>> GetDictionaryByTypes(List<string> dicTypes)
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -364,8 +346,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 料号是否已存在
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<bool> ExistsCompanyNumber(string partNumber)
         {
             return await _db.Queryable<CompanyNumberEntity>()
@@ -377,8 +357,6 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// <summary>
         /// 一次性查询给定料号列表中，数据库已存在的料号（用于导入校验，避免逐行查询）
         /// </summary>
-        /// <param name="partNumbers"></param>
-        /// <returns></returns>
         public async Task<List<string>> GetExistingCompanyNumbers(List<string> partNumbers)
         {
             return await _db.Queryable<CompanyNumberEntity>()

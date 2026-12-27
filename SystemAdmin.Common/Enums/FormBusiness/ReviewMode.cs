@@ -12,12 +12,12 @@
 
         /// <summary>
         /// 会审
-        /// </summary
+        /// </summary>
         AndReview = 2,
 
         /// <summary>
         /// 或审
-        /// </summary
+        /// </summary>
         OrReview = 3,
     }
 }

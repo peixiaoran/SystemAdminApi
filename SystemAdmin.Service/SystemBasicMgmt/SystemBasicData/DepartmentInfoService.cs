@@ -10,6 +10,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 部门资料服务类
+    /// </summary>
     public class DepartmentInfoService
     {
         private readonly CurrentUser _loginuser;
@@ -31,7 +34,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _deptInfoRepo.GetDepartmentDrop();
@@ -41,7 +43,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 厂区下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SiteDropDto>>> GetSiteDrop()
         {
             var drop = await _deptInfoRepo.GetSiteDrop();
@@ -51,7 +52,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门职能下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentFunctionsDropDto>>> GetDepartmentFunctionsDrop()
         {
             var drop = await _deptInfoRepo.GetDepartmentFunctionsDrop();
@@ -61,7 +61,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 部门级别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentLevelDropDto>>> GetDepartmentLevelDrop()
         {
             var drop = await _deptInfoRepo.GetDepartmentLevelDrop();
@@ -71,10 +70,12 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增部门
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertDepartmentInfo(DepartmentInfoUpsert upsert)
         {
+            var functions = await NormalizeDepartmentFunctions(upsert.DepartmentFunctions);
+            if (functions == null)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}FunctionsInvalid"));
+
             var entity = new DepartmentInfoEntity()
             {
                 DepartmentId = SnowFlakeSingle.Instance.NextId(),
@@ -84,7 +85,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 ParentId = long.TryParse(upsert.ParentId, out var iParentId) ? iParentId : null,
                 Site = upsert.Site,
                 DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
-                DepartmentFunctions = upsert.DepartmentFunctions,
                 SortOrder = upsert.SortOrder,
                 Landline = upsert.Landline,
                 Email = upsert.Email,
@@ -97,6 +97,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
                 int count = await _deptInfoRepo.InsertDepartmentInfo(entity);
+                if (count > 0)
+                    await _deptInfoRepo.ReplaceDepartmentFunctions(entity.DepartmentId, functions, _loginuser.UserId, entity.CreatedDate);
                 return new { count };
             });
             var count = txResult.count;
@@ -110,8 +112,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除部门
         /// </summary>
-        /// <param name="deptId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteDepartmentInfo(string deptId)
         {
             var userList = await _deptInfoRepo.GetUserInfoList();
@@ -163,10 +163,12 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改部门
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateDepartmentInfo(DepartmentInfoUpsert upsert)
         {
+            var functions = await NormalizeDepartmentFunctions(upsert.DepartmentFunctions);
+            if (functions == null)
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}FunctionsInvalid"));
+
             var entity = new DepartmentInfoEntity()
             {
                 DepartmentId = long.Parse(upsert.DepartmentId),
@@ -176,7 +178,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 ParentId = long.TryParse(upsert.ParentId, out var iParentId) ? iParentId : null,
                 Site = upsert.Site,
                 DepartmentLevelId = long.Parse(upsert.DepartmentLevelId),
-                DepartmentFunctions = upsert.DepartmentFunctions,
                 SortOrder = upsert.SortOrder,
                 Landline = upsert.Landline,
                 Email = upsert.Email,
@@ -189,6 +190,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
                 int count = await _deptInfoRepo.UpdateDepartmentInfo(entity);
+                if (count > 0)
+                    await _deptInfoRepo.ReplaceDepartmentFunctions(entity.DepartmentId, functions, _loginuser.UserId, entity.ModifiedDate!.Value);
                 return new { count };
             });
             var count = txResult.count;
@@ -199,10 +202,23 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         }
 
         /// <summary>
+        /// 校验并去重职能编码
+        /// </summary>
+        private async Task<List<string>?> NormalizeDepartmentFunctions(List<string>? functions)
+        {
+            var codes = (functions ?? []).Where(code => !string.IsNullOrWhiteSpace(code))
+                .Select(code => code.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (codes.Count == 0) return new();
+
+            var dictionary = (await _deptInfoRepo.GetDepartmentFunctionsDrop())
+                .ToDictionary(item => item.DepartmentFunctions, StringComparer.OrdinalIgnoreCase);
+            if (codes.Any(code => !dictionary.ContainsKey(code))) return null;
+            return codes.Select(code => dictionary[code].DepartmentFunctions).ToList();
+        }
+
+        /// <summary>
         /// 查询部门实体
         /// </summary>
-        /// <param name="deptId"></param>
-        /// <returns></returns>
         public async Task<Result<DepartmentInfoDto>> GetDepartmentInfoEntity(string deptId)
         {
             var entity = await _deptInfoRepo.GetDepartmentInfoEntity(long.Parse(deptId));
@@ -212,8 +228,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门树
         /// </summary>
-        /// <param name="getTree"></param>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentInfoDto>>> GetDepartmentInfoTree(GetDepartmentTree getTree)
         {
             var tree = await _deptInfoRepo.GetDepartmentInfoTree(getTree);

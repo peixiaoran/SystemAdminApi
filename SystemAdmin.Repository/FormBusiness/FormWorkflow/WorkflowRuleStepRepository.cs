@@ -8,6 +8,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
 {
+    /// <summary>
+    /// 规则步骤数据访问类
+    /// </summary>
     public class WorkflowRuleStepRepository
     {
         private readonly SqlSugarScope _db;
@@ -22,7 +25,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<FormGroupDropDto>> GetFormGroupDrop()
         {
             return await _db.Queryable<FormGroupEntity>()
@@ -40,8 +42,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单类型下拉
         /// </summary>
-        /// <param name="groupId"></param>
-        /// <returns></returns>
         public async Task<List<FormTypeDropDto>> GetFormTypeDrop(long groupId)
         {
             return await _db.Queryable<FormTypeEntity>()
@@ -60,8 +60,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 规则下拉
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<List<WorkflowRuleDropDto>> GetWorkflowRuleDrop(long formTypeId)
         {
             return await _db.Queryable<WorkflowRuleEntity>()
@@ -85,7 +83,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 步骤下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<WorkflowStepDropDto>> GetWorkflowStepDrop(long formTypeId)
         {
             return await _db.Queryable<WorkflowStepEntity>()
@@ -104,10 +101,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 规则步骤是否重复配置
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <param name="currentStepId"></param>
-        /// <param name="nextStepId"></param>
-        /// <returns></returns>
         public async Task<bool> RuleStepIsRepeat(long ruleId, long currentStepId, long? nextStepId)
         {
             return await _db.Queryable<WorkflowRuleStepEntity>()
@@ -119,8 +112,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增规则步骤
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertWorkflowRuleStep(WorkflowRuleStepEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -129,9 +120,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除规则步骤
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <param name="currentStepId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteWorkflowRuleStep(long ruleId, long currentStepId)
         {
             return await _db.Deleteable<WorkflowRuleStepEntity>()
@@ -142,8 +130,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 修改规则步骤
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateWorkflowRuleStep(WorkflowRuleStepEntity entity)
         {
             return await _db.Updateable(entity)
@@ -158,9 +144,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则步骤实体
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <param name="currentStepId"></param>
-        /// <returns></returns>
         public async Task<WorkflowRuleStepDto> GetWorkflowRuleStepEntity(long ruleId, long currentStepId)
         {
             var entity = await _db.Queryable<WorkflowRuleStepEntity>()
@@ -173,8 +156,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则步骤列表
         /// </summary>
-        /// <param name="ruleId"></param>
-        /// <returns></returns>
         public async Task<Result<List<WorkflowRuleStepDto>>> GetWorkflowRuleStepList(long ruleId)
         {
             var list = await _db.Queryable<WorkflowRuleStepEntity>()

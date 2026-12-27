@@ -15,6 +15,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 请假单服务类
+    /// </summary>
     public class LeaveRequestService
     {
         private readonly CurrentUser _loginuser;
@@ -44,7 +47,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 请假类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<LeaveTypeDropDto>>> GetLeaveTypeDrop()
         {
             var drop = await _leaveRequest.GetLeaveTypeDrop();
@@ -54,7 +56,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 部门下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _leaveRequest.GetDepartmentDrop();
@@ -64,8 +65,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询可代理用户
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView(GetAgentUserPage getPage)
         {
             return await _leaveRequest.GetUserInfoAgentView(getPage);
@@ -114,8 +113,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 初始化请假单
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<LeaveRequestDto>> InitLeaveRequest(string formTypeId)
         {
             var formId = await _db.ExecuteInTranAsync(async () =>
@@ -151,8 +148,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询请假单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<LeaveRequestDto>> GetLeaveRequest(string formId, string type)
         {
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
@@ -171,8 +166,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 保存请假单
         /// </summary>
-        /// <param name="save"></param>
-        /// <returns></returns>
         public async Task<Result<int>> SaveLeaveRequest(LeaveRequestSave save)
         {
             var count = await _db.ExecuteInTranAsync(async () =>

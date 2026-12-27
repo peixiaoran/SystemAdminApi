@@ -2,6 +2,7 @@
 
 namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity
 {
+    /// <summary>
     /// 用户实体类
     /// </summary>
     [SugarTable("[Basic].[UserInfo]")]
@@ -10,7 +11,7 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity
         /// <summary>
         /// 用户Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long UserId { get; set; }
 
         /// <summary>

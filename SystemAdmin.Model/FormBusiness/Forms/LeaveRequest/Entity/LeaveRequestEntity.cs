@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.LeaveRequest.Entity
         /// <summary>
         /// 请假单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FormId { get; set; }
 
         /// <summary>

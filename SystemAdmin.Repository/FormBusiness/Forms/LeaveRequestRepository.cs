@@ -14,6 +14,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Repository.FormBusiness.Forms
 {
+    /// <summary>
+    /// 请假单数据访问类
+    /// </summary>
     public class LeaveRequestRepository
     {
         private readonly SqlSugarScope _db;
@@ -30,7 +33,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 请假类别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<LeaveTypeDropDto>> GetLeaveTypeDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -47,7 +49,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<DepartmentDropDto>> GetDepartmentDrop()
         {
             return await _db.Queryable<DepartmentInfoEntity>()
@@ -67,8 +68,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询可代理用户
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView(GetAgentUserPage getPage)
         {
             var applyUserId = _db.Queryable<FormInstanceEntity>()
@@ -165,7 +164,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 查询申请人名下占用假期余额的请假单：审批中、已驳回（已批准的已直接扣减余额表），排除指定表单
+        /// 查询占用假期余额的审批中或已驳回单据，排除指定单据
         /// </summary>
         public async Task<List<LeaveRequestEntity>> GetApplicantPendingLeaves(long applicantUserId, long formId)
         {
@@ -185,8 +184,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 查询与指定时间段重叠、且涉及指定用户（申请人或代理人任一角色）的审批中、已驳回请假单
-        /// userIds 传 null 表示不限用户
+        /// 查询时间重叠的审批中或已驳回请假单，可按相关用户筛选
         /// </summary>
         public async Task<List<LeaveTimeConflictDto>> GetOverlappingPendingLeaves(List<long?>? userIds, long? excludeFormId, DateTime startTime, DateTime endTime)
         {
@@ -236,8 +234,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 初始化请假表单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InitLeaveRequest(LeaveRequestEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -246,8 +242,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 保存请假表单
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> SaveLeaveRequest(LeaveRequestEntity entity)
         {
             var count = await _db.Updateable(entity)
@@ -273,8 +267,6 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询请假单明细
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<LeaveRequestDto> GetLeaveRequest(long formId)
         {
             return await _db.Queryable<FormInstanceEntity>()

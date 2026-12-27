@@ -6,6 +6,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemConfig;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 邮件发件箱服务类
+    /// </summary>
     public class EmailOutboxService
     {
         private readonly ILogger<EmailOutboxService> _logger;
@@ -29,8 +32,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询邮件发送记录分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<EmailOutboxDto>> GetEmailOutboxPage(GetEmailOutboxPage getPage)
         {
             var page = await _emailOutboxRepo.GetEmailOutboxPage(getPage);
@@ -40,7 +41,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 邮件发送状态下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<EmailOutboxStatusDropDto>>> GetStatusDrop()
         {
             var drop = await _emailOutboxRepo.GetStatusDrop();
@@ -50,8 +50,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询邮件发送记录详情
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<Result<EmailOutboxDetailDto?>> GetEmailOutboxEntity(GetEmailOutboxEntity getEntity)
         {
             var entity = await _emailOutboxRepo.GetEmailOutboxEntity(long.Parse(getEntity.EmailId));
@@ -61,8 +59,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 下载邮件附件
         /// </summary>
-        /// <param name="request"></param>
-        /// <returns></returns>
         public async Task<Result<EmailAttachmentFileDto>> DownloadAttachment(DownloadEmailAttachment request)
         {
             if (string.IsNullOrWhiteSpace(request.AttachmentPath))
@@ -102,8 +98,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 统一对象路径格式：去掉 minio:// 前缀和前导 /
         /// </summary>
-        /// <param name="path"></param>
-        /// <returns></returns>
         private static string NormalizeObjectPath(string path)
         {
             path = path.Trim();

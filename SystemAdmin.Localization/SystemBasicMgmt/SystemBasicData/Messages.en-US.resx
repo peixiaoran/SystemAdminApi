@@ -354,4 +354,7 @@
   <data name="UserInfoWorkHandoverConflict" xml:space="preserve">
     <value>The handover conflicts with existing agent arrangements. Adjust or deselect the conflicting items and try again</value>
   </data>
+  <data name="DeptInfoFunctionsInvalid" xml:space="preserve">
+    <value>The selected department functions contain an invalid option. Please select again</value>
+  </data>
 </root>

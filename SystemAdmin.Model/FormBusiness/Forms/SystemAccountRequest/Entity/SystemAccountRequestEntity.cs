@@ -11,7 +11,7 @@ namespace SystemAdmin.Model.FormBusiness.Forms.SystemAccountRequest.Entity
         /// <summary>
         /// 系统账号申请单Id
         /// </summary>
-        [SugarColumn(IsPrimaryKey = true, ColumnDescription = "Primary Key")]
+        [SugarColumn(IsPrimaryKey = true)]
         public long FormId { get; set; }
 
         /// <summary>

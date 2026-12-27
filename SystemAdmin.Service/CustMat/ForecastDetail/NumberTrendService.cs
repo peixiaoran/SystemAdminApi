@@ -9,6 +9,9 @@ using SalesUserDropDto = SystemAdmin.Model.CustMat.SalesMgmt.Dto.SalesUserDropDt
 
 namespace SystemAdmin.Service.CustMat.ForecastDetail
 {
+    /// <summary>
+    /// 料号趋势服务类
+    /// </summary>
     public class NumberTrendService
     {
         private readonly ILogger<NumberTrendService> _logger;
@@ -23,8 +26,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 按业务人员Id查询料号分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage(GetSalesNumberPage getPage)
         {
             var salesUserId = long.Parse(getPage.SalesUserId);
@@ -34,7 +35,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 业务人员下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
         {
             var list = await _numberTrendRepo.GetSalesUserDrop();
@@ -44,7 +44,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 版本下拉框
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<ForecastVersionDropDto>>> GetForecastVersionDrop()
         {
             var list = await _numberTrendRepo.GetForecastVersionDrop();
@@ -54,8 +53,6 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         /// <summary>
         /// 按料号统计各版本用量
         /// </summary>
-        /// <param name="query"></param>
-        /// <returns></returns>
         public async Task<Result<NumberTrendDto>> GetNumberTrend(GetNumberTrend query)
         {
             if (string.IsNullOrEmpty(query.PartNumber) || query.VersionIds == null || query.VersionIds.Count == 0)

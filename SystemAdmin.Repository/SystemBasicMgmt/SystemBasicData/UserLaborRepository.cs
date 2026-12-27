@@ -6,6 +6,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
 {
+    /// <summary>
+    /// 职业资料数据访问类
+    /// </summary>
     public class UserLaborRepository
     {
         private readonly SqlSugarScope _db;
@@ -18,8 +21,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 新增职业
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertUserLabor(UserLaborEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -28,8 +29,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 删除职业
         /// </summary>
-        /// <param name="userLaborId"></param>
-        /// <returns></returns>
         public async Task<int> DeleteUserLabor(long userLaborId)
         {
             return await _db.Deleteable<UserLaborEntity>()
@@ -40,8 +39,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 修改职业
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateUserLabor(UserLaborEntity entity)
         {
             return await _db.Updateable(entity)
@@ -57,8 +54,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职业实体
         /// </summary>
-        /// <param name="laborId"></param>
-        /// <returns></returns>
         public async Task<UserLaborDto> GetUserLaborEntity(long laborId)
         {
             var entity = await _db.Queryable<UserLaborEntity>()
@@ -71,8 +66,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询职业分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserLaborDto>> GetUserLaborPage(GetUserLaborPage getPage)
         {
             RefAsync<int> totalCount = 0;

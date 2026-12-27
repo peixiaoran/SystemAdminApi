@@ -4,6 +4,9 @@ using SystemAdmin.Repository.SystemBasicMgmt.SystemAuth;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
 {
+    /// <summary>
+    /// 系统权限校验服务类
+    /// </summary>
     public class SysPerVerifyService
     {
         private readonly ILogger<SysPerVerifyService> _logger;
@@ -18,9 +21,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// <summary>
         /// 验证是否有权限访问接口
         /// </summary>
-        /// <param name="userId"></param>
-        /// <param name="routePath"></param>
-        /// <returns></returns>
         public async Task<bool> HasPermission(long userId, string routePath)
         {
             try

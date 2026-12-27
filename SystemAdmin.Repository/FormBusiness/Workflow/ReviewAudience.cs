@@ -12,7 +12,9 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     /// </summary>
     internal static class ReviewAudience
     {
-        /// <summary>待签归属人本人操作只记本人身份；代理人仅取得自己代理的身份。</summary>
+        /// <summary>
+        /// 待签归属人本人操作只记本人身份；代理人仅取得自己代理的身份
+        /// </summary>
         internal static List<UserAppointment> FromPending(IEnumerable<PendingReviewEntity> pending,
             List<UserAgentEntity> agents, long? reviewUserId)
         {

@@ -16,6 +16,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Entity;
 
 namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 {
+    /// <summary>
+    /// 流程步骤服务类
+    /// </summary>
     public class WorkflowStepService
     {
         private readonly CurrentUser _loginuser;
@@ -38,7 +41,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单组别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
         {
             var drop = await _workflowStepRepo.GetFormGroupDrop();
@@ -48,8 +50,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 表单类别下拉
         /// </summary>
-        /// <param name="formGroupId"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop(string formGroupId)
         {
             var drop = await _workflowStepRepo.GetFormTypeDrop(long.Parse(formGroupId));
@@ -59,7 +59,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 步骤指派规则下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<AssignmentDropDto>>> GetAssignmentDrop()
         {
             var drop = await _workflowStepRepo.GetAssignmentDrop();
@@ -69,7 +68,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 步骤审批方式下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<ReviewModeDropDto>>> GetReviewModeDrop()
         {
             var drop = await _workflowStepRepo.GetReviewModeDrop();
@@ -79,7 +77,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 部门级别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentLevelDropDto>>> GetDepartmentLevelDrop()
         {
             var drop = await _workflowStepRepo.GetDepartmentLevelDrop();
@@ -89,7 +86,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 职级下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
         {
             var drop = await _workflowStepRepo.GetPositionDrop();
@@ -99,7 +95,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _workflowStepRepo.GetDepartmentDrop();
@@ -109,8 +104,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询用户信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<UserInfoDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
             var page = await _workflowStepRepo.GetUserInfoPage(getPage);
@@ -179,8 +172,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 新增步骤
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertWorkflowStep(WorkflowStepUpsert upsert)
         {
             if (!await IsValidOrgFunction(upsert))
@@ -306,8 +297,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 删除步骤
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteWorkflowStep(string stepId)
         {
             var isExist = await _workflowStepRepo.GetWorkflowRuleStepIsExist(long.Parse(stepId));
@@ -340,8 +329,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 修改步骤
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateWorkflowStep(WorkflowStepUpsert upsert)
         {
             if (!await IsValidOrgFunction(upsert))
@@ -473,8 +460,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤列表
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <returns></returns>
         public async Task<Result<List<WorkflowStepListDto>>> GetWorkflowStepList(string formTypeId)
         {
             return await _workflowStepRepo.GetWorkflowStepList(formTypeId);
@@ -483,8 +468,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询步骤实体
         /// </summary>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<Result<WorkflowStepDto>> GetWorkflowStepEntity(string stepId)
         {
             var entity = await _workflowStepRepo.GetWorkflowStepEntity(long.Parse(stepId));
@@ -503,8 +486,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 更新步骤栏位权限
         /// </summary>
-        /// <param name="list"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateStepFieldPermission(List<StepFieldPermissionUpsert> list)
         {
             var insertList = list.Select(fieldper => new StepFieldPermissionEntity
@@ -530,9 +511,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 覆盖表单类型下全部步骤的栏位权限
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <param name="list"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateAllStepFieldPermission(string formTypeId, List<StepFieldPermissionUpsert> list)
         {
             var stepIds = await _workflowStepRepo.GetNonStartStepIds(long.Parse(formTypeId));
@@ -572,11 +550,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         }
 
         /// <summary>
-        /// 查询步骤栏位权限列表
+        /// 查询栏位权限：核验为只读，审批按当前步骤，其余合并已参与步骤权限
         /// </summary>
-        /// <param name="formTypeId"></param>
-        /// <param name="stepId"></param>
-        /// <returns></returns>
         public async Task<Result<List<StepFieldPermissionDto>>> GetStepFieldPermissionList(string formTypeId, string stepId)
         {
             var list = await _workflowStepRepo.GetStepFieldPermissionList(long.Parse(formTypeId), long.Parse(stepId));

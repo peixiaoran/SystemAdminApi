@@ -258,11 +258,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 保存表单检索文本（按 FormId 新增或修改）
+        /// 新增或更新表单检索文本，将字典编码转换为中英文名称
         /// </summary>
-        /// <param name="formId">表单Id</param>
-        /// <param name="detailValues">明细表字段值</param>
-        /// <param name="dictionaries">关联字典的字段：(DicType, DicCode)，会换成 DicNameCn / DicNameEn 后写入</param>
         public async Task<int> SaveFormSearch(long formId, List<string?> detailValues, List<(string DicType, string? DicCode)>? dictionaries = null)
         {
             var texts = detailValues.ToList();
@@ -670,9 +667,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 查询步骤栏位权限列表
+        /// 查询栏位权限：核验为只读，审批按当前步骤，其余合并已参与步骤权限
         /// </summary>
-        /// <param name="type">Verification=全部可见且禁用；Review=按当前步骤；其余（含 PDF）=按已参与步骤取最大权限</param>
         public async Task<List<StepFieldPermissionDto>> GetStepFieldPermissionList(long formId, long loginUserId, string type = "View")
         {
             var fields = await _db.Queryable<FormInstanceEntity>()
@@ -753,7 +749,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 表单当前步骤Id：仅当该用户确实是当前步骤的待审批人（或其代理人）时才返回，否则视为无权限
+        /// 仅向当前待签人及其代理人返回当前步骤 Id
         /// </summary>
         private async Task<List<long>> GetCurrentStepIdIfOwnedByUser(long formId, long loginUserId)
         {

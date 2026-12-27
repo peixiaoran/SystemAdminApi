@@ -7,6 +7,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 汇率资料数据访问类
+    /// </summary>
     public class ExchangeRateRepository
     {
         private readonly SqlSugarScope _db;
@@ -21,7 +24,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 币别下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<CurrencyInfoDropDto>> GetCurrencyInfoDrop()
         {
             return await _db.Queryable<CurrencyInfoEntity>()
@@ -39,8 +41,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 新增汇率信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> InsertExchangeRate(ExchangeRateEntity entity)
         {
             return await _db.Insertable(entity).ExecuteCommandAsync();
@@ -49,10 +49,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 删除汇率信息
         /// </summary>
-        /// <param name="currencyCode"></param>
-        /// <param name="exchangeCurrencyCode"></param>
-        /// <param name="yearMonth"></param>
-        /// <returns></returns>
         public async Task<int> DeleteExchangeRate(string currencyCode, string exchangeCurrencyCode, string yearMonth)
         {
             return await _db.Deleteable<ExchangeRateEntity>()
@@ -63,8 +59,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 修改汇率信息
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         public async Task<int> UpdateExchangeRate(ExchangeRateEntity entity)
         {
             return await _db.Updateable(entity)
@@ -79,8 +73,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询汇率对照信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<ExchangeRateDto>> GetExchangeRatePage(GetExchangeRatePage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -108,8 +100,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询汇率对照信息实体
         /// </summary>
-        /// <param name="getEntity"></param>
-        /// <returns></returns>
         public async Task<ExchangeRateDto> GetExchangeRateEntity(GetExchangeRateEntity getEntity)
         {
             var entity = await _db.Queryable<ExchangeRateEntity>()
@@ -122,10 +112,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询汇率对照是否存在
         /// </summary>
-        /// <param name="currencyCode"></param>
-        /// <param name="exchangeCurrencyCode"></param>
-        /// <param name="yearMonth"></param>
-        /// <returns></returns>
         public async Task<bool> GetExchangeRateIsExist(string currencyCode, string exchangeCurrencyCode, string yearMonth)
         {
             return await _db.Queryable<ExchangeRateEntity>()

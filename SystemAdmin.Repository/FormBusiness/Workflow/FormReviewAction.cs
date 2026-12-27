@@ -42,9 +42,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         #region 表单核准
 
         /// <summary>
-        /// 表单核准
+        /// 核准表单；成功且 Data=false 时需当前用户继续手动签核
         /// </summary>
-        /// <returns>Code=200 时 Data=false 表示核准后停在含当前操作人且未自动签核的步骤，需再次手动签核；否则为 true</returns>
         public async Task<Result<bool>> FromApprove(ApproveForm approveForm)
         {
             long formId = long.Parse(approveForm.FormId);
@@ -89,9 +88,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 手动核准
+        /// 手动核准；成功且 Data=true 时本步骤仍有待签人
         /// </summary>
-        /// <returns>Code=200 时 Data=true 表示当前步骤还有剩余待审批人</returns>
         public async Task<Result<bool>> ProcessApprove(long formId, WorkflowStepEntity stepInfo, ReviewType reviewType, string? comment)
         {
             var selfAppointments = await GetSelfReviewAppointments(formId, stepInfo);
@@ -130,11 +128,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 自动核准后续步骤
+        /// 自动核准后续步骤；Data=false 时需当前用户手动签核
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="historyAutomatic">上一步是否开启历史自动审批（1是 0否）</param>
-        /// <returns>Data=false 表示当前操作人仍需手动签核</returns>
         public async Task<Result<bool>> AutoApprove(long formId, int historyAutomatic)
         {
             while (true)
@@ -151,9 +146,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 var currentRuleStep = await GetNextStep(ruleId, stepInfo.StepId);
 
                 bool hasReviewers = await EnsurePendingReviewExists(formId, stepInfo.StepId, stepInfo);
-                bool shouldSkip = stepInfo.Assignment == Assignment.OrgFunction.ToEnumString()
-                    ? !hasReviewers
-                    : await ShouldSkipStep(formId, stepInfo);
+                bool shouldSkip = await ShouldSkipStep(formId, stepInfo, hasReviewers);
 
                 if (shouldSkip)
                 {
@@ -225,9 +218,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 历史自动审批：待签人与本轮人工核准记录有交集（含代理人）则自动签核
+        /// 按本轮人工记录自动核准；Data=true 时本步骤已无待签
         /// </summary>
-        /// <returns>Data=true 表示本步骤已无待签</returns>
         private async Task<Result<bool>> HistoryAutoApprove(long formId, WorkflowStepEntity stepInfo)
         {
             var pendings = await _db.Queryable<PendingReviewEntity>()
@@ -452,7 +444,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 取本人签核身份；已生成待签时由 GetStepReviewUser 统一按待签解析。
+        /// 优先按现有待签解析本人签核身份
         /// </summary>
         private Task<List<UserAppointment>> GetSelfReviewAppointments(long formId, WorkflowStepEntity stepInfo)
             => GetStepReviewUser(formId, stepInfo, _loginuser.UserId);
@@ -494,9 +486,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 一次消费本人及全部可代理身份的待签
+        /// 消费本人及代理待签：null 为无待签，空列表为已处理，否则返回本次待签
         /// </summary>
-        /// <returns>null 该步骤无任何待签（历史数据，按规则放行）；空 有待签但无本人的（已被签掉）；否则为本次消费的待签</returns>
         private async Task<List<PendingReviewEntity>?> ClaimPendingReview(long formId, long stepId)
         {
             var stepPendings = await _db.Queryable<PendingReviewEntity>()
@@ -623,6 +614,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                        .With(SqlWith.NoLock)
                                        .Where(steporg => steporg.StepId == stepInfo.StepId)
                                        .FirstAsync();
+                if (orgInfo == null) return new List<UserAppointment>();
                 var applyParentDept = await _db.Queryable<DepartmentInfoEntity>()
                                                .With(SqlWith.NoLock)
                                                .ToParentListAsync(dept => dept.ParentId, formDetail.DeptId);
@@ -636,7 +628,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 var candidates = await OrgFunctionResolver.Resolve(_db, formDetail.DeptId, [config]);
                 result = new List<UserAppointment>();
-                if (candidates.TryGetValue(stepInfo.StepId, out var departmentIds))
+                if (candidates.TryGetValue(stepInfo.StepId, out var departmentIds) && departmentIds.Count > 0)
                 {
                     foreach (var departmentId in departmentIds)
                     {
@@ -674,6 +666,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                                           .With(SqlWith.NoLock)
                                           .Where(stepcustom => stepcustom.StepId == stepInfo.StepId)
                                           .FirstAsync();
+                if (customInfo == null) return new List<UserAppointment>();
                 result = await GetCustomReviewUserCore(formDetail.FormId, customInfo.Guidance, stepInfo.ReviewMode, withAgent);
             }
             else if (stepInfo.Assignment == Assignment.AddReview.ToEnumString())
@@ -978,8 +971,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 查询自定义点名人员身份：每人取身份优先级最高一笔（实 &gt; 代 &gt; 兼 &gt; 兼代），
-        /// 单审再从中取优先级最高的一人，或审/会审取全部；点名指派查不到即略过、不降级、不校验审批权限
+        /// 查询点名人员的优先身份；不校验审批权限，无人时跳过
         /// </summary>
         private async Task<List<UserAppointment>> GetCustomUserAppointments(List<long> userIds, string reviewMode, bool withAgent)
         {
@@ -1083,66 +1075,33 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 检查当前步骤是否应跳过
         /// </summary>
-        public async Task<bool> ShouldSkipStep(long formId, WorkflowStepEntity stepInfo)
+        public async Task<bool> ShouldSkipStep(long formId, WorkflowStepEntity stepInfo, bool? hasReviewers = null)
         {
-            if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
-            {
-                return (await GetStepReviewUser(formId, stepInfo)).Count == 0;
-            }
-
-            // 加审步骤
-            if (stepInfo.Assignment == Assignment.AddReview.ToEnumString())
-            {
-                int? addReviewSortOrder = await GetAddReviewSortOrder(stepInfo.StepId);
-
-                if (addReviewSortOrder == null)
-                {
-                    return true;
-                }
-
-                var reviewUsers = await GetAddReviewAppointments(formId, addReviewSortOrder.Value, withAgent: true);
-
-                // 找不到人即跳过
-                return !reviewUsers.Any();
-            }
-
-            // 自定义审批人
-            if (stepInfo.Assignment == Assignment.Custom.ToEnumString())
-            {
-                var customInfo = await _db.Queryable<WorkflowStepCustomEntity>()
-                                          .With(SqlWith.NoLock)
-                                          .Where(custom => custom.StepId == stepInfo.StepId)
-                                          .FirstAsync();
-
-                var reviewUsers = await GetCustomReviewUser(formId, customInfo.Guidance, stepInfo.ReviewMode);
-
-                // 找不到人即跳过
-                return !reviewUsers.Any();
-            }
-
-            // 组织架构：申请人部门层级不足即跳过
-            if (stepInfo.Assignment != Assignment.Org.ToEnumString())
+            if (stepInfo.IsStartStep == 1)
             {
                 return false;
             }
 
-            int applicantDeptLevelSort = await _db.Queryable<FormInstanceEntity>()
-                                                  .With(SqlWith.NoLock)
-                                                  .InnerJoin<UserInfoEntity>((instance, user) => instance.ApplicantUserId == user.UserId)
-                                                  .InnerJoin<DepartmentInfoEntity>((instance, user, dept) => user.DepartmentId == dept.DepartmentId)
-                                                  .InnerJoin<DepartmentLevelEntity>((instance, user, dept, deptlevel) => dept.DepartmentLevelId == deptlevel.DepartmentLevelId)
-                                                  .Where((instance, user, dept, deptlevel) => instance.FormId == formId)
-                                                  .Select((instance, user, dept, deptlevel) => deptlevel.SortOrder)
-                                                  .FirstAsync();
+            if (stepInfo.Assignment == Assignment.Org.ToEnumString())
+            {
+                int applicantDeptLevelSort = await _db.Queryable<FormInstanceEntity>()
+                    .With(SqlWith.NoLock)
+                    .InnerJoin<UserInfoEntity>((instance, user) => instance.ApplicantUserId == user.UserId)
+                    .InnerJoin<DepartmentInfoEntity>((instance, user, dept) => user.DepartmentId == dept.DepartmentId)
+                    .InnerJoin<DepartmentLevelEntity>((instance, user, dept, level) => dept.DepartmentLevelId == level.DepartmentLevelId)
+                    .Where((instance, user, dept, level) => instance.FormId == formId)
+                    .Select((instance, user, dept, level) => level.SortOrder).FirstAsync();
+                int configDeptLevelSort = await _db.Queryable<WorkflowStepOrgEntity>()
+                    .With(SqlWith.NoLock)
+                    .InnerJoin<DepartmentLevelEntity>((org, level) => org.DeptLeaveId == level.DepartmentLevelId)
+                    .Where((org, level) => org.StepId == stepInfo.StepId)
+                    .Select((org, level) => level.SortOrder).FirstAsync();
+                if (applicantDeptLevelSort < configDeptLevelSort) return true;
+            }
 
-            int configDeptLevelSort = await _db.Queryable<WorkflowStepOrgEntity>()
-                                               .With(SqlWith.NoLock)
-                                               .InnerJoin<DepartmentLevelEntity>((steporg, deptlevel) => steporg.DeptLeaveId == deptlevel.DepartmentLevelId)
-                                               .Where((steporg, deptlevel) => steporg.StepId == stepInfo.StepId)
-                                               .Select((steporg, deptlevel) => deptlevel.SortOrder)
-                                               .FirstAsync();
-
-            return applicantDeptLevelSort < configDeptLevelSort;
+            return hasReviewers.HasValue
+                ? !hasReviewers.Value
+                : (await GetStepReviewUser(formId, stepInfo)).Count == 0;
         }
 
         /// <summary>
@@ -1223,7 +1182,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 执行当前步骤的过程导向 Guidance：每有一人完成签核即执行，不等待会签其余人员
+        /// 每人签核后执行过程导向，不等待会签完成
         /// </summary>
         public async Task<Result<bool>> ExecuteStepProcessGuidance(long formId)
         {
@@ -1257,9 +1216,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         #region 表单驳回
 
         /// <summary>
-        /// 表单驳回（仅执行数据库流程，不发送邮件）
+        /// 驳回表单；目标步骤由调用方解析，不发送邮件
         /// </summary>
-        /// <param name="rejectStepId">已解析的步骤Id，解析由调用方负责</param>
         public async Task<Result<bool>> FromReject(RejectForm rejectForm, long rejectStepId)
         {
             long formId = long.Parse(rejectForm.FormId);

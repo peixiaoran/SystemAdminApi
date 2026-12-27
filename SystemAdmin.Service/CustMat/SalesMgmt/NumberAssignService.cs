@@ -13,6 +13,9 @@ using SystemAdmin.Repository.CustMat.SalesMgmt;
 
 namespace SystemAdmin.Service.CustMat.SalesMgmt
 {
+    /// <summary>
+    /// 料号分配服务类
+    /// </summary>
     public class NumberAssignService
     {
         private readonly CurrentUser _loginuser;
@@ -35,8 +38,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 新增料号分配
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertNumberAssign(NumberAssignUpsert upsert)
         {
             var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
@@ -65,8 +66,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 删除料号分配
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteNumberAssign(string partNumber)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -84,8 +83,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 修改料号分配
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateNumberAssign(NumberAssignUpsert upsert)
         {
             var originalPartNumber = string.IsNullOrEmpty(upsert.OriginalPartNumber) ? upsert.PartNumber : upsert.OriginalPartNumber;
@@ -120,8 +117,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 批量修改料号分配
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> BatchUpsertNumberAssign(NumberAssignBatchUpsert upsert)
         {
             var salesUserId = long.Parse(upsert.SalesUserId);
@@ -177,8 +172,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 查询料号分配实体
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<Result<NumberAssignDto>> GetNumberAssignEntity(string partNumber)
         {
             var entity = await _numberAssignRepository.GetNumberAssignEntity(partNumber);
@@ -188,8 +181,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 查询料号分配分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<NumberAssignDto>> GetNumberAssignPage(GetNumberAssignPage getPage)
         {
             return await _numberAssignRepository.GetNumberAssignPage(getPage);
@@ -198,8 +189,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 导出料号分配Excel表格
         /// </summary>
-        /// <param name="getExcel"></param>
-        /// <returns></returns>
         public async Task<byte[]> GetNumberAssignExcel(GetNumberAssignExcel getExcel)
         {
             try
@@ -240,7 +229,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 业务人员下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
         {
             var drop = await _numberAssignRepository.GetSalesUserDrop();
@@ -250,8 +238,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 公司料号下拉
         /// </summary>
-        /// <param name="keyword"></param>
-        /// <returns></returns>
         public async Task<Result<List<CompanyNumberDropDto>>> GetCompanyNumberDrop(string keyword)
         {
             var drop = await _numberAssignRepository.GetCompanyNumberDrop(keyword);
@@ -261,7 +247,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 客户信息下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<CustomerDropDto>>> GetCustomerDrop()
         {
             var drop = await _numberAssignRepository.GetCustomerDrop();
@@ -271,8 +256,6 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         /// <summary>
         /// 根据公司料号查询详情
         /// </summary>
-        /// <param name="partNumber"></param>
-        /// <returns></returns>
         public async Task<Result<CompanyNumberDetailDto>> GetPartNumberDetail(string partNumber)
         {
             var entity = await _numberAssignRepository.GetPartNumberDetail(partNumber);

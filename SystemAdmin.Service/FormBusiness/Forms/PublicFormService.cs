@@ -28,6 +28,9 @@ using SystemAdmin.Repository.FormBusiness.Workflow;
 
 namespace SystemAdmin.Service.FormBusiness.Forms
 {
+    /// <summary>
+    /// 表单公共操作服务类
+    /// </summary>
     public class PublicFormService
     {
         private readonly CurrentUser _loginuser;
@@ -66,9 +69,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询表单通知Token信息
         /// </summary>
-        /// <param name="httpResponse"></param>
-        /// <param name="token"></param>
-        /// <returns></returns>
         public async Task<Result<FormNotifyReturnDto>> GetFormNotifyToken(HttpResponse httpResponse, string token)
         {
             var entity = await _formmanger.GetFormNotifyTokenWithUser(token);
@@ -101,9 +101,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 上传附件
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="attachments"></param>
-        /// <returns></returns>
         public async Task<Result<List<FormAttachmentDto>>> UploadAttachment(string formId, List<IFormFile> attachments)
         {
             if (attachments == null || attachments.Count == 0)
@@ -163,9 +160,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 删除附件
         /// </summary>
-        /// <param name="attachmentId"></param>
-        /// <param name="attachmentPath"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteAttachment(string attachmentId, string attachmentPath)
         {
             if (string.IsNullOrEmpty(attachmentId))
@@ -189,7 +183,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 部门树下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
         {
             var drop = await _formmanger.GetDepartmentDrop();
@@ -199,8 +192,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询加审用户分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<AddReviewUserDto>> GetAddReviewUserPage(GetAddReviewUserPage getPage)
         {
             return await _formmanger.GetAddReviewUserPage(getPage);
@@ -209,8 +200,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 新增加审人
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertFormAddReview(FormAddReviewUpsert upsert)
         {
             long formId = long.Parse(upsert.FormId);
@@ -248,8 +237,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 覆盖加审
         /// </summary>
-        /// <param name="upserts"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateFormAddReview(List<FormAddReviewUpsert> upserts)
         {
             if (upserts == null || upserts.Count == 0)
@@ -286,10 +273,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 删除加审人
         /// </summary>
-        /// <param name="formId"></param>
-        /// <param name="userId"></param>
-        /// <param name="sortOrder"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteFormAddReview(string formId, string userId, int sortOrder)
         {
             long formIdValue = long.Parse(formId);
@@ -313,7 +296,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询驳回步骤下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<RejectStepDrop>>> GetRejectStepDrop(string formId)
         {
             var drop = await _formflow.GetRejectStepDrop(long.Parse(formId));
@@ -323,8 +305,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询完整审批流程
         /// </summary>
-        /// <param name="formId"></param>
-        /// <returns></returns>
         public async Task<Result<FormReview>> GetFullReviewFlow(string formId)
         {
             var fullflow = await _formflow.GetFullReviewFlow(long.Parse(formId));
@@ -334,10 +314,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         #region 核准与驳回
 
         /// <summary>
-        /// 表单核准
+        /// 核准表单；成功且 Data=false 时需当前用户继续手动签核
         /// </summary>
-        /// <param name="reviewForm"></param>
-        /// <returns></returns>
         public async Task<Result<ReviewResultDto>> FromApprove(ApproveForm reviewForm) =>
             ToReviewResult(await ExecuteReviewAsync(
                 reviewForm.FormId,
@@ -348,8 +326,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 表单驳回
         /// </summary>
-        /// <param name="rejectForm"></param>
-        /// <returns></returns>
         public async Task<Result<ReviewResultDto>> FromReject(RejectForm rejectForm)
         {
             // 解析失败按 400 返回，不能落到仓储层抛异常成 500
@@ -385,9 +361,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
 
         /// <summary>
-        /// 统一执行签核或驳回
+        /// 统一执行签核或驳回，传入页面步骤时校验重复操作
         /// </summary>
-        /// <param name="pageStepId">页面打开时的当前步骤，未传（旧前端）则不做重复操作判断</param>
         private async Task<Result<bool>> ExecuteReviewAsync(string formId, string? pageStepId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, long? rejectStepId = null)
         {
             long formIdValue = long.Parse(formId);
@@ -482,8 +457,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         }
 
         /// <summary>
-        /// 单据状态是否允许签核/驳回：待送审（起始步骤提交）、审批中、已驳回（退回后重审）可审；
-        /// 已作废与已批准为终态，不可再动
+        /// 检查单据状态是否允许签核或驳回
         /// </summary>
         private static bool CanBeReviewed(string? formStatus)
         {
@@ -888,6 +862,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private static string FormatHandoverPeriod(DateTime start, DateTime end) =>
             $"{start:yyyy-MM-dd} ~ {end:yyyy-MM-dd}";
 
+        /// <summary>
+        /// 交接通知单据信息
+        /// </summary>
         private sealed class HandoverNoticeForm
         {
             public string FormNo { get; set; } = string.Empty;
@@ -899,6 +876,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             public string StepNameEn { get; set; } = string.Empty;
         }
 
+        /// <summary>
+        /// 交接通知代理信息
+        /// </summary>
         private sealed class HandoverNoticeAgent
         {
             public bool Passive { get; set; }
@@ -909,6 +889,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             public DateTime EndTime { get; set; }
         }
 
+        /// <summary>
+        /// 交接通知兼任信息
+        /// </summary>
         private sealed class HandoverNoticePartTime
         {
             public string DepartmentNameCn { get; set; } = string.Empty;

@@ -6,6 +6,9 @@ using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
 
 namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
 {
+    /// <summary>
+    /// 邮件发件箱数据访问类
+    /// </summary>
     public class EmailOutboxRepository
     {
         private readonly SqlSugarScope _db;
@@ -23,7 +26,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 邮件发送状态下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<List<EmailOutboxStatusDropDto>> GetStatusDrop()
         {
             return await _db.Queryable<DictionaryInfoEntity>()
@@ -42,8 +44,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询邮件发送记录分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<EmailOutboxDto>> GetEmailOutboxPage(GetEmailOutboxPage getPage)
         {
             RefAsync<int> totalCount = 0;
@@ -103,8 +103,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询邮件发送记录详情
         /// </summary>
-        /// <param name="emailId"></param>
-        /// <returns></returns>
         public async Task<EmailOutboxDetailDto?> GetEmailOutboxEntity(long emailId)
         {
             var entity = await _db.Queryable<EmailOutboxEntity>()
@@ -139,8 +137,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 查询邮件附件字段
         /// </summary>
-        /// <param name="emailId"></param>
-        /// <returns></returns>
         public async Task<string?> GetEmailAttachments(long emailId)
         {
             return await _db.Queryable<EmailOutboxEntity>()
@@ -153,8 +149,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemConfig
         /// <summary>
         /// 获取邮件状态名称
         /// </summary>
-        /// <param name="status"></param>
-        /// <returns></returns>
         private string GetStatusName(string status)
         {
             return status switch

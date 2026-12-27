@@ -14,6 +14,9 @@ using SystemAdmin.Repository.CustMat.CustMatBasicInfo;
 
 namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 {
+    /// <summary>
+    /// 客户料号服务类
+    /// </summary>
     public class CustomerNumberService
     {
         private readonly CurrentUser _loginuser;
@@ -51,8 +54,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 新增客户料号信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> InsertCustomerNumber(CustomerNumberUpsert upsert)
         {
             var exists = await _customerNumberRepository.ExistsCustomerNumber(upsert.PartNumber);
@@ -87,8 +88,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 删除客户料号信息
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<Result<int>> DeleteCustomerNumber(string partNumberId)
         {
             var id = long.Parse(partNumberId);
@@ -112,8 +111,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 修改客户料号信息
         /// </summary>
-        /// <param name="upsert"></param>
-        /// <returns></returns>
         public async Task<Result<int>> UpdateCustomerNumber(CustomerNumberUpsert upsert)
         {
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -149,8 +146,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询客户料号信息实体
         /// </summary>
-        /// <param name="partNumberId"></param>
-        /// <returns></returns>
         public async Task<Result<CustomerNumberDto>> GetCustomerNumberEntity(string partNumberId)
         {
             var entity = await _customerNumberRepository.GetCustomerNumberEntity(long.Parse(partNumberId));
@@ -160,8 +155,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 查询客户料号信息分页
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<ResultPaged<CustomerNumberDto>> GetCustomerNumberPage(GetCustomerNumberPage getPage)
         {
             return await _customerNumberRepository.GetCustomerNumberPage(getPage);
@@ -170,8 +163,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出客户料号信息
         /// </summary>
-        /// <param name="getPage"></param>
-        /// <returns></returns>
         public async Task<byte[]> GetCustomerNumberExcel(GetCustomerNumberPage getPage)
         {
             try
@@ -222,7 +213,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导出客户料号导入模板
         /// </summary>
-        /// <returns></returns>
         public Task<byte[]> GetCustomerNumberTemplate()
         {
             try
@@ -257,8 +247,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 导入客户料号信息
         /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
         public async Task<Result<int>> ImportCustomerNumber(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -384,7 +372,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 客户下拉
         /// </summary>
-        /// <returns></returns>
         public async Task<Result<List<CustomerDropDto>>> GetCustomerDrop()
         {
             var drop = await _customerNumberRepository.GetCustomerDrop();
@@ -394,8 +381,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 归一化列名：去除空格等空白字符并转大写，用于宽松比对列名
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static string NormalizeHeader(string? value)
         {
             if (string.IsNullOrEmpty(value))
@@ -407,8 +392,6 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         /// <summary>
         /// 解析是否类文本为状态值（中文：是/否，英文：Yes/No，对应 1/0）
         /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
         private static int ParseStatusText(string value)
         {
             return value.Trim().ToUpperInvariant() switch

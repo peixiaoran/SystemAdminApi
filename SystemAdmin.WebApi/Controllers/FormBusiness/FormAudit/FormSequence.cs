@@ -6,6 +6,9 @@ using SystemAdmin.WebApi.Attributes;
 
 namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormAudit
 {
+    /// <summary>
+    /// 表单编号序列接口
+    /// </summary>
     [JwtAuthorize]
     [RoutingAuthorize]
     [Route("api/FormBusiness/FormBasicInfo/[controller]/[action]")]
