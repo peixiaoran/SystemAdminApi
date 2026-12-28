@@ -389,7 +389,6 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                                                      ? dic.DicNameCn
                                                      : dic.DicNameEn,
                                     IsStartStep = stepinfo.IsStartStep,
-                                    SortOrder = stepinfo.SortOrder,
                                 }).ToListAsync();
             return Result<List<WorkflowStepListDto>>.Ok(list.Adapt<List<WorkflowStepListDto>>());
         }

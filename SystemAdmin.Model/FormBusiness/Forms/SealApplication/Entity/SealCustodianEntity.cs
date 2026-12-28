@@ -19,11 +19,6 @@ namespace SystemAdmin.Model.FormBusiness.Forms.SealApplication.Entity
         public string SealCompany { get; set; } = string.Empty;
 
         /// <summary>
-        /// 用印单位名称
-        /// </summary>
-        public string SealCompanyName { get; set; } = string.Empty;
-
-        /// <summary>
         /// 保管人用户Id
         /// </summary>
         public long UserId { get; set; }

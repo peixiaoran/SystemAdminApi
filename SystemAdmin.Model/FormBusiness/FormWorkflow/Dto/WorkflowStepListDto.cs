@@ -45,9 +45,5 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         /// </summary>
         public int IsStartStep { get; set; }
 
-        /// <summary>
-        /// 排序
-        /// </summary>
-        public int SortOrder { get; set; }
     }
 }
