@@ -421,7 +421,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 int deptLevelSort = context.DeptLevelSort(orgInfo.DeptLeaveId);
                 int positionSort = context.PositionSort(orgInfo.PositionId);
 
-                if (formDetail.DeptLevelSort < deptLevelSort)
+                if (formDetail.PositionSort <= positionSort)
                 {
                     stepReview.Skip = 1;
                     return request;
@@ -730,10 +730,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     ? applicantDeptIds
                     : await GetParentDeptIds(request.DepartmentId, deptChainCache);
 
-                string cacheKey = $"{parentDeptIds}|{request.PositionSort}|{request.DeptLevelSort}|{request.IsReview}";
+                string cacheKey = $"{parentDeptIds}|{request.PositionSort}|{request.DeptLevelSort}|{request.IsReview}|{request.Filter}";
                 if (!downgradeCache.TryGetValue(cacheKey, out var downgradeUsers))
                 {
-                    downgradeUsers = await FindDowngradeReviewUsers(parentDeptIds, request.PositionSort, request.DeptLevelSort, request.IsReview);
+                    downgradeUsers = await FindDowngradeReviewUsers(parentDeptIds, request.PositionSort, request.DeptLevelSort, request.IsReview, departmentFirst: request.Filter == ReviewUserFilter.Org);
                     downgradeCache[cacheKey] = downgradeUsers;
                 }
 
@@ -981,12 +981,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 自动降级查询审批人：职级自高向低、部门级别自内向外取第一个有人的组合
+        /// 查询自动指派人员，组织架构优先提高职级，再提高部门级别
         /// </summary>
-        private async Task<List<UserReview>> FindDowngradeReviewUsers(string parentDeptIds, int fromPositionSort, int fromDeptLevelSort, bool isReview)
+        private async Task<List<UserReview>> FindDowngradeReviewUsers(string parentDeptIds, int fromPositionSort, int fromDeptLevelSort, bool isReview, bool departmentFirst = false)
         {
-            // 降级从低一级职级开始
-            int maxPositionSort = fromPositionSort - 1;
+            // 组织架构在提高部门级别后，从配置职级重新查找。
+            int maxPositionSort = departmentFirst ? fromPositionSort : fromPositionSort - 1;
             if (maxPositionSort < 1 || fromDeptLevelSort < 1 || string.IsNullOrEmpty(parentDeptIds))
             {
                 return new List<UserReview>();
@@ -998,7 +998,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 Projection,
                 parentDeptIds,
                 topN: isReview ? "TOP 1" : "",
-                orderBy: ReviewUserSql.BuildOrderBy(isReview, isAuto: true));
+                orderBy: ReviewUserSql.BuildOrderBy(isReview, isAuto: true), departmentFirst: departmentFirst);
 
             var result = await _db.Ado.SqlQueryAsync<UserReview>(sql, new[]
             {

@@ -144,10 +144,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 自动降级查询：取上级部门链内职级最高、部门级别最内的一组人
+        /// 按指派方式选择部门与职级的查找顺序
         /// </summary>
-        internal static string AutoRankedSql(ReviewUserProjection projection, string parentDeptIds, string topN, string orderBy)
+        internal static string AutoRankedSql(ReviewUserProjection projection, string parentDeptIds, string topN, string orderBy, bool departmentFirst = false)
         {
+            string rankOrder = departmentFirst
+                ? "candidate.DeptLevelSort DESC, candidate.PositionSort DESC"
+                : "candidate.PositionSort DESC, candidate.DeptLevelSort DESC";
             string where = $@"dept.DepartmentId IN ({parentDeptIds})
                   AND position.SortOrder BETWEEN 1 AND @MaxPositionSort
                   AND deptlevel.SortOrder BETWEEN 1 AND @MaxDeptLevelSort";
@@ -155,13 +158,13 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             string fullTimeBranch = Branch(projection, partTime: false, joinOrg: true, where, isAuto: true, withSortColumns: true);
             string partTimeBranch = Branch(projection, partTime: true, joinOrg: true, where, isAuto: true, withSortColumns: true);
 
-            // 排名第一即首个命中的 (职级, 部门级别)
+            // 取查找顺序中首个有人的组合。
             return $@"
             SELECT {topN}
                 {OuterColumns(projection)}
             FROM (
                 SELECT candidate.*,
-                       DENSE_RANK() OVER (ORDER BY candidate.PositionSort DESC, candidate.DeptLevelSort DESC) AS DowngradeRank
+                       DENSE_RANK() OVER (ORDER BY {rankOrder}) AS DowngradeRank
                 FROM (
                     {fullTimeBranch}
                     UNION ALL

@@ -854,7 +854,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return exactResult;
             }
 
-            return await FindDowngradeAppointments(parentDeptIds, positionSort, deptLevelSort, isReview, withAgent);
+            return await FindDowngradeAppointments(parentDeptIds, positionSort, deptLevelSort, isReview, withAgent, departmentFirst: true);
         }
 
         /// <summary>
@@ -1030,12 +1030,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
-        /// 自动降级查询审批人身份：职级自高向低、部门级别自内向外取第一个有人的组合
+        /// 查询自动指派身份，组织架构优先提高职级，再提高部门级别
         /// </summary>
-        private async Task<List<UserAppointment>> FindDowngradeAppointments(string parentDeptIds, int fromPositionSort, int fromDeptLevelSort, bool isReview, bool withAgent)
+        private async Task<List<UserAppointment>> FindDowngradeAppointments(string parentDeptIds, int fromPositionSort, int fromDeptLevelSort, bool isReview, bool withAgent, bool departmentFirst = false)
         {
-            // 降级从低一级职级开始
-            int maxPositionSort = fromPositionSort - 1;
+            // 组织架构在提高部门级别后，从配置职级重新查找。
+            int maxPositionSort = departmentFirst ? fromPositionSort : fromPositionSort - 1;
             if (maxPositionSort < 1 || fromDeptLevelSort < 1 || string.IsNullOrEmpty(parentDeptIds))
             {
                 return new List<UserAppointment>();
@@ -1048,7 +1048,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 projection,
                 parentDeptIds,
                 topN: isReview ? "TOP 1" : "",
-                orderBy: ReviewUserSql.BuildOrderBy(isReview, isAuto: true));
+                orderBy: ReviewUserSql.BuildOrderBy(isReview, isAuto: true), departmentFirst: departmentFirst);
 
             var parameters = new List<SugarParameter>
             {
@@ -1084,19 +1084,18 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (stepInfo.Assignment == Assignment.Org.ToEnumString())
             {
-                int applicantDeptLevelSort = await _db.Queryable<FormInstanceEntity>()
-                    .With(SqlWith.NoLock)
-                    .InnerJoin<UserInfoEntity>((instance, user) => instance.ApplicantUserId == user.UserId)
-                    .InnerJoin<DepartmentInfoEntity>((instance, user, dept) => user.DepartmentId == dept.DepartmentId)
-                    .InnerJoin<DepartmentLevelEntity>((instance, user, dept, level) => dept.DepartmentLevelId == level.DepartmentLevelId)
-                    .Where((instance, user, dept, level) => instance.FormId == formId)
-                    .Select((instance, user, dept, level) => level.SortOrder).FirstAsync();
-                int configDeptLevelSort = await _db.Queryable<WorkflowStepOrgEntity>()
-                    .With(SqlWith.NoLock)
-                    .InnerJoin<DepartmentLevelEntity>((org, level) => org.DeptLeaveId == level.DepartmentLevelId)
-                    .Where((org, level) => org.StepId == stepInfo.StepId)
-                    .Select((org, level) => level.SortOrder).FirstAsync();
-                if (applicantDeptLevelSort < configDeptLevelSort) return true;
+                var ranks = await _db.Queryable<FormInstanceEntity>()
+                    .InnerJoin<UserInfoEntity>((form, user) => form.ApplicantUserId == user.UserId)
+                    .InnerJoin<PositionInfoEntity>((form, user, applicant) => user.PositionId == applicant.PositionId)
+                    .InnerJoin<WorkflowStepOrgEntity>((form, user, applicant, org) => org.StepId == stepInfo.StepId)
+                    .InnerJoin<PositionInfoEntity>((form, user, applicant, org, configured) => org.PositionId == configured.PositionId)
+                    .Where((form, user, applicant, org, configured) => form.FormId == formId)
+                    .Select((form, user, applicant, org, configured) => new
+                    {
+                        ApplicantSort = applicant.SortOrder,
+                        ConfiguredSort = configured.SortOrder
+                    }).FirstAsync();
+                if (ranks != null && ranks.ApplicantSort <= ranks.ConfiguredSort) return true;
             }
 
             return hasReviewers.HasValue
