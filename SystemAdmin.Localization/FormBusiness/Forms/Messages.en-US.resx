@@ -687,4 +687,40 @@
   <data name="PdfContractPriceTotal" xml:space="preserve">
     <value>Total Amount</value>
   </data>
+  <data name="SealContractSubjectRequired" xml:space="preserve">
+    <value>Please enter the contract subject</value>
+  </data>
+  <data name="SealContractYearsRequired" xml:space="preserve">
+    <value>Please enter the contract term in years</value>
+  </data>
+  <data name="SealContractPeriodRequired" xml:space="preserve">
+    <value>Please select both contract start and end dates</value>
+  </data>
+  <data name="SealContractQuantityRequired" xml:space="preserve">
+    <value>Please enter the contract quantity</value>
+  </data>
+  <data name="SealContractPriceTypeRequired" xml:space="preserve">
+    <value>Please select the contract price type</value>
+  </data>
+  <data name="SealAmountExclTaxRequired" xml:space="preserve">
+    <value>Please enter the amount excluding tax</value>
+  </data>
+  <data name="SealAmountInclTaxRequired" xml:space="preserve">
+    <value>Please enter the amount including tax</value>
+  </data>
+  <data name="SealGuaranteeRequired" xml:space="preserve">
+    <value>Please enter the guarantee</value>
+  </data>
+  <data name="SealAcceptanceDefinedRequired" xml:space="preserve">
+    <value>Please select whether the equipment contract acceptance requirements are defined</value>
+  </data>
+  <data name="SealRequiredDocsRequired" xml:space="preserve">
+    <value>Please select at least one required document</value>
+  </data>
+  <data name="SealCounterpartyRequired" xml:space="preserve">
+    <value>Please enter the recipient</value>
+  </data>
+  <data name="SealReasonRequired" xml:space="preserve">
+    <value>Please enter the reason</value>
+  </data>
 </root>

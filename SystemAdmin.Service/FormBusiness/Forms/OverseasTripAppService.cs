@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Commands;
@@ -16,7 +15,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
     public class OverseasTripAppService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<OverseasTripAppService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
         private readonly OverseasTripAppRepository _overseasTripApp;
@@ -24,10 +22,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public OverseasTripAppService(CurrentUser loginuser, ILogger<OverseasTripAppService> logger, SqlSugarScope db, FormPermissionChecker formchecker, OverseasTripAppRepository overseasTripApp, FormManager formmanger, LocalizationService localization)
+        public OverseasTripAppService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, OverseasTripAppRepository overseasTripApp, FormManager formmanger, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formChecker = formchecker;
             _overseasTripApp = overseasTripApp;

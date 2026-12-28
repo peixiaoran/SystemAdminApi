@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <Copyright>Copyright (c) 2026 Xiaoran</Copyright>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -20,6 +22,10 @@
   <ItemGroup>
     <ProjectReference Include="..\SystemAdmin.Localization\SystemAdmin.Localization.csproj" />
     <ProjectReference Include="..\SystemAdmin.Tool\SystemAdmin.Tool.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\LICENSE" Link="LICENSE" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

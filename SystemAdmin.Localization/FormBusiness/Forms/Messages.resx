@@ -609,4 +609,40 @@
   <data name="PdfContractPriceTotal" xml:space="preserve">
     <value>总金额</value>
   </data>
+  <data name="SealContractSubjectRequired" xml:space="preserve">
+    <value>请输入合同标的物</value>
+  </data>
+  <data name="SealContractYearsRequired" xml:space="preserve">
+    <value>请输入合同年限</value>
+  </data>
+  <data name="SealContractPeriodRequired" xml:space="preserve">
+    <value>请选择完整的合同起止日期</value>
+  </data>
+  <data name="SealContractQuantityRequired" xml:space="preserve">
+    <value>请输入合同数量</value>
+  </data>
+  <data name="SealContractPriceTypeRequired" xml:space="preserve">
+    <value>请选择合同价款类型</value>
+  </data>
+  <data name="SealAmountExclTaxRequired" xml:space="preserve">
+    <value>请输入未税金额</value>
+  </data>
+  <data name="SealAmountInclTaxRequired" xml:space="preserve">
+    <value>请输入含税金额</value>
+  </data>
+  <data name="SealGuaranteeRequired" xml:space="preserve">
+    <value>请输入保证</value>
+  </data>
+  <data name="SealAcceptanceDefinedRequired" xml:space="preserve">
+    <value>请选择设备合同验收要求是否明确</value>
+  </data>
+  <data name="SealRequiredDocsRequired" xml:space="preserve">
+    <value>请至少勾选一项需检附资料</value>
+  </data>
+  <data name="SealCounterpartyRequired" xml:space="preserve">
+    <value>请输入对象</value>
+  </data>
+  <data name="SealReasonRequired" xml:space="preserve">
+    <value>请输入事由</value>
+  </data>
 </root>

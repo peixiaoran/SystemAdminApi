@@ -393,12 +393,40 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 return Fail("SealCompanyRequired");
             if (string.IsNullOrWhiteSpace(save.SealDocName))
                 return Fail("SealDocNameRequired");
+            if (string.IsNullOrWhiteSpace(save.Counterparty))
+                return Fail("SealCounterpartyRequired");
+            if (string.IsNullOrWhiteSpace(save.SealReason))
+                return Fail("SealReasonRequired");
             if (save.SealOther && string.IsNullOrWhiteSpace(save.SealOtherDesc))
                 return Fail("SealOtherDescRequired");
             if (save.IsContract == null)
                 return Fail("SealIsContractRequired");
             if (save.IsContract == true && string.IsNullOrWhiteSpace(save.Currency))
                 return Fail("SealCurrencyRequired");
+
+            if (save.IsContract == true)
+            {
+                if (string.IsNullOrWhiteSpace(save.ContractSubject))
+                    return Fail("SealContractSubjectRequired");
+                if (string.IsNullOrWhiteSpace(save.ContractYears))
+                    return Fail("SealContractYearsRequired");
+                if (!save.ContractStartDate.HasValue || !save.ContractEndDate.HasValue)
+                    return Fail("SealContractPeriodRequired");
+                if (!save.ContractQuantity.HasValue)
+                    return Fail("SealContractQuantityRequired");
+                if (string.IsNullOrWhiteSpace(save.ContractPriceType))
+                    return Fail("SealContractPriceTypeRequired");
+                if (!save.AmountExclTax.HasValue)
+                    return Fail("SealAmountExclTaxRequired");
+                if (!save.AmountInclTax.HasValue)
+                    return Fail("SealAmountInclTaxRequired");
+                if (string.IsNullOrWhiteSpace(save.Guarantee))
+                    return Fail("SealGuaranteeRequired");
+                if (!save.AcceptanceDefined.HasValue)
+                    return Fail("SealAcceptanceDefinedRequired");
+            }
+            if (!save.ReqDocContract && !save.ReqDocSpec && !save.ReqDocQuotation && !save.ReqDocAcceptance && !save.ReqDocOther)
+                return Fail("SealRequiredDocsRequired");
 
             return Result<bool>.Ok(true);
         }
