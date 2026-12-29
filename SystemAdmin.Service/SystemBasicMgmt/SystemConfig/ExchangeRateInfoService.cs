@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Commands;
@@ -16,16 +15,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
     public class ExchangeRateService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<ExchangeRateService> _logger;
         private readonly SqlSugarScope _db;
         private readonly ExchangeRateRepository _exchangeRateRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemConfig.ExchangeRate";
 
-        public ExchangeRateService(CurrentUser loginuser, ILogger<ExchangeRateService> logger, SqlSugarScope db, ExchangeRateRepository ExchangeRateRepo, LocalizationService localization)
+        public ExchangeRateService(CurrentUser loginuser, SqlSugarScope db, ExchangeRateRepository ExchangeRateRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _exchangeRateRepo = ExchangeRateRepo;
             _localization = localization;

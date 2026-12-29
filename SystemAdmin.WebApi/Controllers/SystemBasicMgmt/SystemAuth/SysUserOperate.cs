@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Commands;
@@ -34,6 +35,7 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
         [Tags("系统基础管理-Auth")]
         [EndpointSummary("[身份验证] 解锁-发送验证码")]
         [AllowAnonymous]
+        [EnableRateLimiting("Unlock")]
         public async Task<Result<string>> UnLockSendCode([FromForm] string userNo)
         {
             return await _sysUserOperateService.UnLockSendCode(userNo);
@@ -43,6 +45,7 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
         [Tags("系统基础管理-Auth")]
         [EndpointSummary("[身份验证] 账号解锁")]
         [AllowAnonymous]
+        [EnableRateLimiting("Unlock")]
         public async Task<Result<int>> UserUnlock([FromBody] UserUnlock unlock)
         {
             return await _sysUserOperateService.UserUnLock(unlock);

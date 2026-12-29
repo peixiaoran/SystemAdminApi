@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
@@ -15,16 +14,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
     public class ModuleInfoService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<ModuleInfoService> _logger;
         private readonly SqlSugarScope _db;
         private readonly ModuleRepository _moduleRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemMgmt.Module";
 
-        public ModuleInfoService(CurrentUser loginuser, ILogger<ModuleInfoService> logger, SqlSugarScope db, ModuleRepository moduleRepo, LocalizationService localization)
+        public ModuleInfoService(CurrentUser loginuser, SqlSugarScope db, ModuleRepository moduleRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _moduleRepo = moduleRepo;
             _localization = localization;

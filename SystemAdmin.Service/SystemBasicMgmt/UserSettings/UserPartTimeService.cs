@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
@@ -20,16 +19,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
     public class UserPartTimeService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<UserPartTimeService> _logger;
         private readonly SqlSugarScope _db;
         private readonly UserPartTimeRepository _userPartTimeRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.UserSettings.UserPartTime";
 
-        public UserPartTimeService(CurrentUser loginuser, ILogger<UserPartTimeService> logger, SqlSugarScope db, UserPartTimeRepository userPartTimeRepo, LocalizationService localization)
+        public UserPartTimeService(CurrentUser loginuser, SqlSugarScope db, UserPartTimeRepository userPartTimeRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _userPartTimeRepo = userPartTimeRepo;
             _localization = localization;

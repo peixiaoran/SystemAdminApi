@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.CommonSetup.Security;
+﻿using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
 using SystemAdmin.Repository.FormBusiness.FormOperate;
@@ -12,13 +11,11 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
     public class ReviewHistoryService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<FormPendingService> _logger;
         private readonly ReviewHistoryRepository _reviewHistoryRepo;
 
-        public ReviewHistoryService(CurrentUser loginuser, ILogger<FormPendingService> logger, ReviewHistoryRepository reviewHistoryRepo)
+        public ReviewHistoryService(CurrentUser loginuser, ReviewHistoryRepository reviewHistoryRepo)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _reviewHistoryRepo = reviewHistoryRepo;
         }
 

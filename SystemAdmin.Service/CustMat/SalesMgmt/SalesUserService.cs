@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.CustMat.SalesMgmt.Commands;
@@ -18,16 +17,14 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
     public class SalesUserService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<SalesUserService> _logger;
         private readonly SqlSugarScope _db;
         private readonly SalesUserRepository _salesUserRepository;
         private readonly LocalizationService _localization;
         private readonly string _this = "CustMat.Sales.SalesUser";
 
-        public SalesUserService(CurrentUser loginuser, ILogger<SalesUserService> logger, SqlSugarScope db, SalesUserRepository salesUserRepository, LocalizationService localization)
+        public SalesUserService(CurrentUser loginuser, SqlSugarScope db, SalesUserRepository salesUserRepository, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _salesUserRepository = salesUserRepository;
             _localization = localization;

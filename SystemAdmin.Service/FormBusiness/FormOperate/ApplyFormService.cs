@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
+﻿using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
 using SystemAdmin.Repository.FormBusiness.FormOperate;
 
@@ -10,12 +9,10 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
     /// </summary>
     public class ApplyFormService
     {
-        private readonly ILogger<ApplyFormService> _logger;
         private readonly ApplyFormRepository applyFormRepo;
 
-        public ApplyFormService(ILogger<ApplyFormService> logger, ApplyFormRepository applyFormRepo)
+        public ApplyFormService(ApplyFormRepository applyFormRepo)
         {
-            _logger = logger;
             this.applyFormRepo = applyFormRepo;
         }
 

@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
@@ -18,17 +17,15 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
     {
         private readonly CurrentUser _loginuser;
         private readonly MinioService _minioService;
-        private readonly ILogger<PersonalInfoService> _logger;
         private readonly SqlSugarScope _db;
         private readonly PersonalInfoRepository _personalInfoRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.Personal";
 
-        public PersonalInfoService(CurrentUser loginuser, MinioService minioService, ILogger<PersonalInfoService> logger, SqlSugarScope db, PersonalInfoRepository personalInfoRepo, LocalizationService localization)
+        public PersonalInfoService(CurrentUser loginuser, MinioService minioService, SqlSugarScope db, PersonalInfoRepository personalInfoRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _minioService = minioService;
-            _logger = logger;
             _db = db;
             _personalInfoRepo = personalInfoRepo;
             _localization = localization;

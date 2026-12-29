@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
+﻿using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
 using SystemAdmin.Repository.SystemBasicMgmt.SystemConfig;
 
@@ -10,12 +9,10 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
     /// </summary>
     public class UserLoginLogService
     {
-        private readonly ILogger<UserLoginLogService> _logger;
         private readonly UserLoginLogRepository _userLoginLogRepo;
 
-        public UserLoginLogService(ILogger<UserLoginLogService> logger, UserLoginLogRepository userLoginLogRepo)
+        public UserLoginLogService(UserLoginLogRepository userLoginLogRepo)
         {
-            _logger = logger;
             _userLoginLogRepo = userLoginLogRepo;
         }
 

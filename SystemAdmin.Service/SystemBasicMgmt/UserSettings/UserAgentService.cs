@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
@@ -20,16 +19,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
     public class UserAgentService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<UserAgentService> _logger;
         private readonly SqlSugarScope _db;
         private readonly UserAgentRepository _userAgentRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.UserSettings.UserAgent";
 
-        public UserAgentService(CurrentUser loginuser, ILogger<UserAgentService> logger, SqlSugarScope db, UserAgentRepository userAgentRepo, LocalizationService localization)
+        public UserAgentService(CurrentUser loginuser, SqlSugarScope db, UserAgentRepository userAgentRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _userAgentRepo = userAgentRepo;
             _localization = localization;

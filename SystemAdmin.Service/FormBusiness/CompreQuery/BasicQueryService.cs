@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.Model.FormBusiness.CompreQuery.Dto;
+﻿using SystemAdmin.Model.FormBusiness.CompreQuery.Dto;
 using SystemAdmin.Model.FormBusiness.CompreQuery.Queries;
 using SystemAdmin.Repository.FormBusiness.CompreQuery;
 
@@ -10,12 +9,10 @@ namespace SystemAdmin.Service.FormBusiness.CompreQuery
     /// </summary>
     public class BasicQueryService
     {
-        private readonly ILogger<BasicQueryService> _logger;
         private readonly BasicQueryRepository _basicFormQueryRepo;
 
-        public BasicQueryService(ILogger<BasicQueryService> logger, BasicQueryRepository basicFormQueryRepo)
+        public BasicQueryService(BasicQueryRepository basicFormQueryRepo)
         {
-            _logger = logger;
             _basicFormQueryRepo = basicFormQueryRepo;
         }
 

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SqlSugar;
 using System.Text.RegularExpressions;
@@ -22,7 +21,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
     public class SealApplicationService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<SealApplicationService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
         private readonly SealApplicationRepository _sealApplication;
@@ -37,10 +35,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private const string REGEX_CODE_WITH_CHINESE = @"^[A-Za-z0-9\u4e00-\u9fa5]+$";
         private const string REGEX_PO_NO = @"^[A-Za-z0-9\u4e00-\u9fa5\s-]+$";
 
-        public SealApplicationService(CurrentUser loginuser, ILogger<SealApplicationService> logger, SqlSugarScope db, FormPermissionChecker formchecker, SealApplicationRepository sealApplication, FormManager formmanger, LocalizationService localization, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService)
+        public SealApplicationService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, SealApplicationRepository sealApplication, FormManager formmanger, LocalizationService localization, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formChecker = formchecker;
             _sealApplication = sealApplication;

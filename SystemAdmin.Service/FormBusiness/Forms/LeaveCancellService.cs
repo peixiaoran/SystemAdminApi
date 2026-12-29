@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
@@ -18,7 +17,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
     public class LeaveCancellService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<LeaveCancellService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
         private readonly LeaveCancellRepository _leaveCancell;
@@ -27,10 +25,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly LeaveValidator _leaveValidator;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public LeaveCancellService(CurrentUser loginuser, ILogger<LeaveCancellService> logger, SqlSugarScope db, FormPermissionChecker formchecker, LeaveCancellRepository leaveCancell, FormManager formmanger, LocalizationService localization, LeaveValidator leaveValidator)
+        public LeaveCancellService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, LeaveCancellRepository leaveCancell, FormManager formmanger, LocalizationService localization, LeaveValidator leaveValidator)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formChecker = formchecker;
             _leaveCancell = leaveCancell;

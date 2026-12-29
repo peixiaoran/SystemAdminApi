@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using HtmlAgilityPack;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
@@ -16,7 +16,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
     public class DocumentCirculateService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<DocumentCirculateService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
         private readonly DocumentCirculateRepository _documentCirculate;
@@ -24,10 +23,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public DocumentCirculateService(CurrentUser loginuser, ILogger<DocumentCirculateService> logger, SqlSugarScope db, FormPermissionChecker formchecker, DocumentCirculateRepository documentCirculate, FormManager formmanger, LocalizationService localization)
+        public DocumentCirculateService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, DocumentCirculateRepository documentCirculate, FormManager formmanger, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formChecker = formchecker;
             _documentCirculate = documentCirculate;
@@ -79,11 +77,33 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             }
 
             var form = await _documentCirculate.GetDocumentCirculate(long.Parse(formId));
+            form.ContentSummary = SanitizeContent(form.ContentSummary);
             form.Attachment = await _formmanger.GetAttachmentList(long.Parse(formId));
             form.AddReview = await _formmanger.GetAddReviewList(long.Parse(formId));
             form.ReviewRecord = await _formmanger.GetReviewRecordList(long.Parse(formId));
             form.StepFieldPermission = await _formmanger.GetStepFieldPermissionList(form.FormId, _loginuser.UserId, type);
             return Result<DocumentCirculateDto>.Ok(form);
+        }
+
+        private static string? SanitizeContent(string? html)
+        {
+            if (string.IsNullOrEmpty(html)) return html;
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "p", "br", "strong", "b", "em", "i", "s", "u", "mark", "span", "div",
+                "ul", "ol", "li", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6",
+                "table", "tbody", "thead", "tfoot", "tr", "th", "td", "colgroup", "col", "hr"
+            };
+            var document = new HtmlDocument();
+            document.LoadHtml(html);
+            foreach (var node in document.DocumentNode.Descendants().ToList())
+            {
+                if (node.NodeType == HtmlNodeType.Comment) { node.Remove(); continue; }
+                if (node.NodeType != HtmlNodeType.Element) continue;
+                if (!allowed.Contains(node.Name)) { node.Remove(); continue; }
+                foreach (var attribute in node.Attributes.ToList()) node.Attributes.Remove(attribute);
+            }
+            return document.DocumentNode.InnerHtml;
         }
 
         /// <summary>
@@ -96,7 +116,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 FormId = long.Parse(save.FormId),
                 IssueDept = save.IssueDept,
                 CirculationPurpose = save.CirculationPurpose,
-                ContentSummary = save.ContentSummary,
+                ContentSummary = SanitizeContent(save.ContentSummary),
                 ModifiedBy = _loginuser.UserId,
                 ModifiedDate = DateTime.Now
             };

@@ -1,7 +1,6 @@
 ﻿using Konscious.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.Logging;
 using SqlSugar;
 using System.Net;
 using System.Security.Cryptography;
@@ -25,7 +24,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
     /// </summary>
     public class SysUserOperateService
     {
-        private readonly ILogger<SysUserOperateService> _logger;
         private readonly CurrentUser _loginuser;
         private readonly JwtTokenService _jwt;
         private readonly SqlSugarScope _db;
@@ -35,14 +33,12 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         private readonly HybridCache _cache;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly string _this = "SystemBasicMgmt.SystemAuth.SysUserOperate";
-        private const int CodeLength = 6;
-        private static readonly Random _random = new Random();
+        private static readonly SemaphoreSlim UnlockLock = new(1, 1);
 
-        public SysUserOperateService(CurrentUser loginuser, JwtTokenService jwt, ILogger<SysUserOperateService> logger, SqlSugarScope db, SysUserOperateRepository sysUserOperateRepo, EmailQueue email, LocalizationService localization, HybridCache cache, IHttpContextAccessor httpContextAccessor)
+        public SysUserOperateService(CurrentUser loginuser, JwtTokenService jwt, SqlSugarScope db, SysUserOperateRepository sysUserOperateRepo, EmailQueue email, LocalizationService localization, HybridCache cache, IHttpContextAccessor httpContextAccessor)
         {
             _loginuser = loginuser;
             _jwt = jwt;
-            _logger = logger;
             _db = db;
             _sysUserOperateRepo = sysUserOperateRepo;
             _email = email;
@@ -303,37 +299,47 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// </summary>
         public async Task<Result<string>> UnLockSendCode(string userNo)
         {
-            var user = await _sysUserOperateRepo.GetUserInfo(userNo);
-
-            // 判断用户是否在职
-            if (user == null || string.IsNullOrWhiteSpace(user.Email))
+            await UnlockLock.WaitAsync();
+            try
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}EmailNotFound"));
+                var sendKey = $"unlock:send:{userNo?.Trim().ToUpperInvariant()}";
+                if (await _cache.GetOrCreateAsync(sendKey, _ => new ValueTask<string>(string.Empty)) == "1")
+                    return Result<string>.Failure(429, _localization.ReturnMsg($"{_this}SendCodeTooFrequently"));
+                var user = await _sysUserOperateRepo.GetUserInfo(userNo);
+
+                // 判断用户是否在职
+                if (user == null || string.IsNullOrWhiteSpace(user.Email))
+                {
+                    return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}EmailNotFound"));
+                }
+
+                // 判断用户是否被冻结
+                if (user.IsFreeze == 0)
+                {
+                    return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFreeze"));
+                }
+
+                // 先清除旧缓存（HybridCache 不支持直接覆盖）
+                await _cache.RemoveAsync($"unlock:code:{userNo.Trim().ToUpperInvariant()}");
+
+                // 正常发送验证码流程
+                var code = GenerateRandomCode();
+                await _cache.SetAsync($"unlock:code:{userNo.Trim().ToUpperInvariant()}", code);
+                await _cache.RemoveAsync(sendKey);
+                await _cache.SetAsync(sendKey, "1", new HybridCacheEntryOptions { Expiration = TimeSpan.FromMinutes(1) });
+
+                // 发送邮件
+                EmailMessage emailMsg = new EmailMessage
+                {
+                    To = new List<string> { user.Email },
+                    Subject = _localization.ReturnMsg($"{_this}EmailAccountUnlock"),
+                    Body = _localization.ReturnMsg($"{_this}UnlockSendVcCodeBody", (object)code)
+                };
+                await _email.EnqueueAsync(emailMsg);
+
+                return Result<string>.Ok("1", _localization.ReturnMsg($"{_this}SendVcCodeSuccess"));
             }
-
-            // 判断用户是否被冻结
-            if (user.IsFreeze == 0)
-            {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFreeze"));
-            }
-
-            // 先清除旧缓存（HybridCache 不支持直接覆盖）
-            await _cache.RemoveAsync(userNo);
-
-            // 正常发送验证码流程
-            var code = GenerateRandomCode();
-            await _cache.SetAsync(userNo, code);
-
-            // 发送邮件
-            EmailMessage emailMsg = new EmailMessage
-            {
-                To = new List<string> { user.Email },
-                Subject = _localization.ReturnMsg($"{_this}EmailAccountUnlock"),
-                Body = _localization.ReturnMsg($"{_this}UnlockSendVcCodeBody", (object)code)
-            };
-            await _email.EnqueueAsync(emailMsg);
-
-            return Result<string>.Ok("1", _localization.ReturnMsg($"{_this}SendVcCodeSuccess"));
+            finally { UnlockLock.Release(); }
         }
 
         /// <summary>
@@ -341,56 +347,67 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// </summary>
         public async Task<Result<int>> UserUnLock(UserUnlock unlock)
         {
-            var cacheCode = await _cache.GetOrCreateAsync(
-                  unlock.UserNo,
-                  ct => new ValueTask<string>("")
-            );
-            if (string.IsNullOrEmpty(unlock.VerificationCode))
+            await UnlockLock.WaitAsync();
+            try
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VcCodeExpired"));
+                var account = unlock.UserNo?.Trim().ToUpperInvariant() ?? string.Empty;
+                var codeKey = $"unlock:code:{account}";
+                var attemptsKey = $"unlock:attempts:{account}";
+                var attempts = await _cache.GetOrCreateAsync(attemptsKey, _ => new ValueTask<int>(0));
+                if (attempts >= 5)
+                    return Result<int>.Failure(429, _localization.ReturnMsg($"{_this}TooManyCodeAttempts"));
+                var cacheCode = await _cache.GetOrCreateAsync(codeKey, _ => new ValueTask<string>(string.Empty));
+                if (string.IsNullOrEmpty(unlock.VerificationCode))
+                {
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VcCodeExpired"));
+                }
+
+                if (!string.Equals(cacheCode, unlock.VerificationCode, StringComparison.Ordinal))
+                {
+                    await _cache.RemoveAsync(attemptsKey);
+                    await _cache.SetAsync(attemptsKey, attempts + 1);
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VcCodeError"));
+                }
+
+                await _cache.RemoveAsync(codeKey);
+                var user = await _sysUserOperateRepo.GetUserInfo(unlock.UserNo);
+                if (user == null)
+                {
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFound"));
+                }
+
+                // 验证密码格式
+                if (!ValidatePassword(unlock.PassWord))
+                {
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
+                }
+
+                // 密码不能与老密码相同
+                var oldHash = HashPasswordWithArgon2id(unlock.PassWord, Convert.FromBase64String(user.PwdSalt));
+                if (oldHash == user.PassWord)
+                {
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}NotEqualOldPassWord"));
+                }
+
+                // 加密密码
+                byte[] salt = GenerateSalt();
+                string saltString = Convert.ToBase64String(salt);
+                string passwordHash = HashPasswordWithArgon2id(unlock.PassWord, salt);
+
+                var unlockFreezeCount = await _db.ExecuteInTranAsync(async () =>
+                {
+                    var count = await _sysUserOperateRepo.UnlockUserFreeze(user.UserId, passwordHash, saltString);
+                    await _sysUserOperateRepo.DeleleUserLockLog(user.UserId);
+                    return count;
+                });
+
+                await _cache.RemoveAsync(attemptsKey);
+
+                return unlockFreezeCount >= 1
+                        ? Result<int>.Ok(unlockFreezeCount, _localization.ReturnMsg($"{_this}UnlockSuccess"))
+                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UnlockFailed"));
             }
-
-            if (!string.Equals(cacheCode, unlock.VerificationCode))
-            {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VcCodeError"));
-            }
-
-            var user = await _sysUserOperateRepo.GetUserInfo(unlock.UserNo);
-            if (user == null)
-            {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFound"));
-            }
-
-            // 验证密码格式
-            if (!ValidatePassword(unlock.PassWord))
-            {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
-            }
-
-            // 密码不能与老密码相同
-            var oldHash = HashPasswordWithArgon2id(unlock.PassWord, Convert.FromBase64String(user.PwdSalt));
-            if (oldHash == user.PassWord)
-            {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}NotEqualOldPassWord"));
-            }
-
-            // 加密密码
-            byte[] salt = GenerateSalt();
-            string saltString = Convert.ToBase64String(salt);
-            string passwordHash = HashPasswordWithArgon2id(unlock.PassWord, salt);
-
-            var unlockFreezeCount = await _db.ExecuteInTranAsync(async () =>
-            {
-                var count = await _sysUserOperateRepo.UnlockUserFreeze(user.UserId, passwordHash, saltString);
-                await _sysUserOperateRepo.DeleleUserLockLog(user.UserId);
-                return count;
-            });
-
-            await _cache.RemoveAsync(unlock.UserNo); // 验证通过，清除缓存
-
-            return unlockFreezeCount >= 1
-                    ? Result<int>.Ok(unlockFreezeCount, _localization.ReturnMsg($"{_this}UnlockSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UnlockFailed"));
+            finally { UnlockLock.Release(); }
         }
 
         /// <summary>
@@ -398,13 +415,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// </summary>
         private static string GenerateRandomCode()
         {
-            return string.Create(CodeLength, _random, (span, r) =>
-            {
-                for (int i = 0; i < span.Length; i++)
-                {
-                    span[i] = (char)(r.Next(0, 10) + '0');
-                }
-            });
+            return RandomNumberGenerator.GetInt32(1_000_000).ToString("D6");
         }
 
         /// <summary>

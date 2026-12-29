@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using OfficeOpenXml;
+﻿using OfficeOpenXml;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.CompreQuery.Queries;
@@ -14,14 +13,12 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
     /// </summary>
     public class FormQueryExcelService
     {
-        private readonly ILogger<FormQueryExcelService> _logger;
         private readonly BasicQueryRepository _basicQueryRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.CompreQuery.FormQueryExcel_";
 
-        public FormQueryExcelService(ILogger<FormQueryExcelService> logger, BasicQueryRepository basicQueryRepo, LocalizationService localization)
+        public FormQueryExcelService(BasicQueryRepository basicQueryRepo, LocalizationService localization)
         {
-            _logger = logger;
             _basicQueryRepo = basicQueryRepo;
             _localization = localization;
         }

@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
@@ -15,16 +14,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
     public class NationalityInfoService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<NationalityInfoService> _logger;
         private readonly SqlSugarScope _db;
         private readonly NationalityInfoRepository _nationRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.NationalityInfo";
 
-        public NationalityInfoService(CurrentUser loginuser, ILogger<NationalityInfoService> logger, SqlSugarScope db, NationalityInfoRepository nationRepo, LocalizationService localization)
+        public NationalityInfoService(CurrentUser loginuser, SqlSugarScope db, NationalityInfoRepository nationRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _nationRepo = nationRepo;
             _localization = localization;

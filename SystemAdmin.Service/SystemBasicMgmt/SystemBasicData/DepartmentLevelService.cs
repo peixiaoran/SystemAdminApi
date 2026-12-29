@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
@@ -15,16 +14,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
     public class DepartmentLevelService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<DepartmentLevelService> _logger;
         private readonly SqlSugarScope _db;
         private readonly DepartmentLevelRepository _deptLevelRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.DeptLevel";
 
-        public DepartmentLevelService(CurrentUser loginuser, ILogger<DepartmentLevelService> logger, SqlSugarScope db, DepartmentLevelRepository deptLevelRepo, LocalizationService localization)
+        public DepartmentLevelService(CurrentUser loginuser, SqlSugarScope db, DepartmentLevelRepository deptLevelRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _deptLevelRepo = deptLevelRepo;
             _localization = localization;

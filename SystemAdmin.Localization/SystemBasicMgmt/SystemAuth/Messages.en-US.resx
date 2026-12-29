@@ -189,4 +189,13 @@
   <data name="SysUserOperateUserNotFound" xml:space="preserve">
     <value>Incorrect username or password, please try again</value>
   </data>
+  <data name="SysUserOperateRateLimited" xml:space="preserve">
+    <value>Too many requests. Please try again later.</value>
+  </data>
+  <data name="SysUserOperateSendCodeTooFrequently" xml:space="preserve">
+    <value>Please wait one minute before requesting another code.</value>
+  </data>
+  <data name="SysUserOperateTooManyCodeAttempts" xml:space="preserve">
+    <value>Too many incorrect verification attempts. Please try again later.</value>
+  </data>
 </root>

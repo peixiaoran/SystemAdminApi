@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Commands;
@@ -16,16 +15,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
     public class CurrencyInfoService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<CurrencyInfoService> _logger;
         private readonly SqlSugarScope _db;
         private readonly CurrencyInfoRepository _currencyInfoRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemConfig.CurrencyInfo";
 
-        public CurrencyInfoService(CurrentUser loginuser, ILogger<CurrencyInfoService> logger, SqlSugarScope db, CurrencyInfoRepository currencyInfoRepo, LocalizationService localization)
+        public CurrencyInfoService(CurrentUser loginuser, SqlSugarScope db, CurrencyInfoRepository currencyInfoRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _currencyInfoRepo = currencyInfoRepo;
             _localization = localization;

@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
@@ -17,16 +16,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
     public class DictionaryInfoService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<DictionaryInfoService> _logger;
         private readonly SqlSugarScope _db;
         private readonly DictionaryInfoRepository _dictionaryRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemConfig.DictionaryInfo";
 
-        public DictionaryInfoService(CurrentUser loginuser, ILogger<DictionaryInfoService> logger, SqlSugarScope db, DictionaryInfoRepository dictionaryRepo, LocalizationService localization)
+        public DictionaryInfoService(CurrentUser loginuser, SqlSugarScope db, DictionaryInfoRepository dictionaryRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _dictionaryRepo = dictionaryRepo;
             _localization = localization;

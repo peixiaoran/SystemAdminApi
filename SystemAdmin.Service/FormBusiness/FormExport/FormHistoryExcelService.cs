@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using OfficeOpenXml;
+﻿using OfficeOpenXml;
 using SystemAdmin.Common.Excel;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
@@ -15,17 +14,15 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
     public class FormHistoryExcelService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<FormHistoryExcelService> _logger;
         private readonly ApplyHistoryRepository _applyHistoryRepo;
         private readonly ReviewHistoryRepository _reviewHistoryRepo;
         private readonly VoidedFormRepository _voidedFormRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public FormHistoryExcelService(CurrentUser loginuser, ILogger<FormHistoryExcelService> logger, ApplyHistoryRepository applyHistoryRepo, ReviewHistoryRepository reviewHistoryRepo, VoidedFormRepository voidedFormRepo, LocalizationService localization)
+        public FormHistoryExcelService(CurrentUser loginuser, ApplyHistoryRepository applyHistoryRepo, ReviewHistoryRepository reviewHistoryRepo, VoidedFormRepository voidedFormRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _applyHistoryRepo = applyHistoryRepo;
             _reviewHistoryRepo = reviewHistoryRepo;
             _voidedFormRepo = voidedFormRepo;

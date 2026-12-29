@@ -39,7 +39,7 @@
                         <td style="height:4px;background-color:#67c23a;font-size:0;line-height:0;">&nbsp;</td>
                     </tr>
 
-                    <!-- 标题、结果与问候 -->
+                    <!-- 标题与问候 -->
                     <tr>
                         <td class="ep-pad" style="padding:16px 20px 0 20px;">
                             <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
@@ -47,18 +47,9 @@
                                     <td valign="middle" class="ep-title" style="font-size:18px;font-weight:600;color:#1f2d3d;line-height:1.4;">
                                         {{Title}}
                                     </td>
-                                    <td align="right" valign="middle" style="width:84px;">
-                                        <table role="presentation" border="0" cellspacing="0" cellpadding="0" align="right" style="background-color:#f0f9eb;border:1px solid #e1f3d8;border-radius:999px;">
-                                            <tr>
-                                                <td style="padding:3px 10px;font-size:12px;line-height:1.4;color:#67c23a;font-weight:500;white-space:nowrap;">
-                                                    {{ResultText}}
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
                                 </tr>
                                 <tr>
-                                    <td colspan="2" style="padding-top:4px;font-size:13px;color:#606266;line-height:1.6;">
+                                    <td style="padding-top:4px;font-size:13px;color:#606266;line-height:1.6;">
                                         {{Greeting}}
                                     </td>
                                 </tr>
@@ -82,6 +73,22 @@
                                     <td width="45%" style="width:45%;padding:9px 14px 10px 14px;vertical-align:top;">
                                         <div style="font-size:12px;color:#909399;line-height:1.5;">{{LabelFormType}}</div>
                                         <div style="padding-top:2px;font-size:14px;color:#303133;font-weight:500;line-height:1.5;word-break:break-word;">{{FormTypeName}}</div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" style="padding:8px 14px 2px 14px;vertical-align:top;">
+                                        <div style="font-size:12px;color:#909399;line-height:1.5;">{{LabelApplicant}}</div>
+                                        <div style="padding-top:2px;font-size:14px;color:#303133;font-weight:500;line-height:1.5;word-break:break-word;">{{ApplicantUser}}</div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" style="padding:4px 14px 8px 14px;vertical-align:top;">
+                                        <div style="font-size:12px;color:#909399;line-height:1.5;">{{LabelResult}}</div>
+                                        <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-top:3px;background-color:#f0f9eb;border:1px solid #e1f3d8;border-radius:4px;">
+                                            <tr>
+                                                <td style="padding:2px 10px;font-size:13px;line-height:1.4;color:#67c23a;font-weight:600;">{{ResultText}}</td>
+                                            </tr>
+                                        </table>
                                     </td>
                                 </tr>
                             </table>

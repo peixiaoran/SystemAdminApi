@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
@@ -16,7 +15,6 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
     public class FormPendingService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<FormPendingService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
         private readonly FormReviewAction _formReviewAction;
@@ -24,10 +22,9 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public FormPendingService(CurrentUser loginuser, ILogger<FormPendingService> logger, SqlSugarScope db, FormPermissionChecker formChecker, FormReviewAction formReviewAction, FormPendingRepository formPendingRepo, LocalizationService localization)
+        public FormPendingService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formChecker, FormReviewAction formReviewAction, FormPendingRepository formPendingRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formChecker = formChecker;
             _formReviewAction = formReviewAction;

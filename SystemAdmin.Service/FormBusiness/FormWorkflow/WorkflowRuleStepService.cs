@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Commands;
@@ -15,16 +14,14 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
     public class WorkflowRuleStepService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<WorkflowRuleStepService> _logger;
         private readonly SqlSugarScope _db;
         private readonly WorkflowRuleStepRepository _workflowRuleStepRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormWorkflow.WorkflowRuleStep";
 
-        public WorkflowRuleStepService(CurrentUser loginuser, ILogger<WorkflowRuleStepService> logger, SqlSugarScope db, WorkflowRuleStepRepository workflowRuleStepRepo, LocalizationService localization)
+        public WorkflowRuleStepService(CurrentUser loginuser, SqlSugarScope db, WorkflowRuleStepRepository workflowRuleStepRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _workflowRuleStepRepo = workflowRuleStepRepo;
             _localization = localization;

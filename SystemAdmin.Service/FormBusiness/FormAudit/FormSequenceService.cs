@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.FormBusiness.FormAudit.Dto;
 using SystemAdmin.Model.FormBusiness.FormAudit.Queries;
@@ -13,12 +12,10 @@ namespace SystemAdmin.Service.FormBusiness.FormAudit
     /// </summary>
     public class FormSequenceService
     {
-        private readonly ILogger<FormTypeService> _logger;
         private readonly FormSequenceRepository _formSequenceRepo;
 
-        public FormSequenceService(CurrentUser loginuser, ILogger<FormTypeService> logger, SqlSugarScope db, FormSequenceRepository formSequenceRepo, LocalizationService localization)
+        public FormSequenceService(CurrentUser loginuser, SqlSugarScope db, FormSequenceRepository formSequenceRepo, LocalizationService localization)
         {
-            _logger = logger;
             _formSequenceRepo = formSequenceRepo;
         }
 

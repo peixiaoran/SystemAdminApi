@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Commands;
@@ -16,16 +15,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
     public class UserLaborService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<UserLaborService> _logger;
         private readonly SqlSugarScope _db;
         private readonly UserLaborRepository _userLaborRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.UserLabor";
 
-        public UserLaborService(CurrentUser loginuser, ILogger<UserLaborService> logger, SqlSugarScope db, UserLaborRepository userLaborRepo, LocalizationService localization)
+        public UserLaborService(CurrentUser loginuser, SqlSugarScope db, UserLaborRepository userLaborRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _userLaborRepo = userLaborRepo;
             _localization = localization;

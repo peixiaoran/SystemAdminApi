@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
+﻿using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
 using SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
@@ -9,12 +8,10 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
     /// </summary>
     public class PositionInfoService
     {
-        private readonly ILogger<PositionInfoService> _logger;
         private readonly PositionInfoRepository _userPositionRepo;
 
-        public PositionInfoService(ILogger<PositionInfoService> logger, PositionInfoRepository userPositionRepo)
+        public PositionInfoService(PositionInfoRepository userPositionRepo)
         {
-            _logger = logger;
             _userPositionRepo = userPositionRepo;
         }
 

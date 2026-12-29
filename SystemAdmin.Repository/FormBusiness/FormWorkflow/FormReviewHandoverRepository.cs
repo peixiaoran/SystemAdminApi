@@ -6,7 +6,7 @@ using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Entity;
 
-namespace SystemAdmin.Repository.FormBusiness.Workflow
+namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
 {
     /// <summary>
     /// 审批交接数据访问类

@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.Common.Enums.SystemBasicMgmt;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
@@ -17,16 +16,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
     public class SMenuInfoService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<SMenuInfoService> _logger;
         private readonly SqlSugarScope _db;
         private readonly SMenuRepository _sMenuRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemMgmt.SMenu";
 
-        public SMenuInfoService(CurrentUser loginuser, ILogger<SMenuInfoService> logger, SqlSugarScope db, SMenuRepository sMenuRepo, LocalizationService localization)
+        public SMenuInfoService(CurrentUser loginuser, SqlSugarScope db, SMenuRepository sMenuRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _sMenuRepo = sMenuRepo;
             _localization = localization;

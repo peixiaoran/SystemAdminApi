@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.CommonSetup.Security;
+﻿using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemConfig.Queries;
 using SystemAdmin.Repository.SystemBasicMgmt.SystemConfig;
@@ -11,19 +10,16 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
     /// </summary>
     public class EmailOutboxService
     {
-        private readonly ILogger<EmailOutboxService> _logger;
         private readonly EmailOutboxRepository _emailOutboxRepo;
         private readonly MinioService _minioService;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemConfig.EmailOutbox";
 
         public EmailOutboxService(
-            ILogger<EmailOutboxService> logger,
             EmailOutboxRepository emailOutboxRepo,
             MinioService minioService,
             LocalizationService localization)
         {
-            _logger = logger;
             _emailOutboxRepo = emailOutboxRepo;
             _minioService = minioService;
             _localization = localization;

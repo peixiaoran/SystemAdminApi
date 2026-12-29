@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.Forms.OverseasTripApp.Dto;
@@ -19,7 +18,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
     public class SystemAccountRequestService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<SystemAccountRequestService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
         private readonly SystemAccountRequestRepository _systemAccountRequest;
@@ -27,10 +25,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public SystemAccountRequestService(CurrentUser loginuser, ILogger<SystemAccountRequestService> logger, SqlSugarScope db, FormPermissionChecker formchecker, SystemAccountRequestRepository systemAccountRequest, FormManager formmanger, LocalizationService localization)
+        public SystemAccountRequestService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, SystemAccountRequestRepository systemAccountRequest, FormManager formmanger, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formChecker = formchecker;
             _systemAccountRequest = systemAccountRequest;

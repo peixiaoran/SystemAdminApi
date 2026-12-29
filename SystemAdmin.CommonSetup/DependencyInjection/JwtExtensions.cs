@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System.Threading.RateLimiting;
 using SystemAdmin.CommonSetup.Security;
 
 namespace SystemAdmin.CommonSetup.DependencyInjection
@@ -20,6 +22,21 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
             services.AddSingleton<JwtTokenService>();
             services.AddScoped<CurrentUser>();
+
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.OnRejected = async (context, cancellationToken) =>
+                {
+                    var localization = context.HttpContext.RequestServices.GetRequiredService<LocalizationService>();
+                    var message = localization.ReturnMsg("SystemBasicMgmt.SystemAuth.SysUserOperateRateLimited");
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    await context.HttpContext.Response.WriteAsJsonAsync(Result<object>.Failure(429, message), cancellationToken);
+                };
+                options.AddPolicy("Unlock", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(5), QueueLimit = 0 }));
+            });
 
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 

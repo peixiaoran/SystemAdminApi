@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.CommonSetup.Security;
+﻿using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.SystemBasicMgmt.SystemAuth.Dto;
 using SystemAdmin.Repository.SystemBasicMgmt.SystemAuth;
 
@@ -11,13 +10,11 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
     public class SysModuleMenuService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<SysModuleMenuService> _logger;
         private readonly SysModuleMenuRepository _sysModuleMenuRepo;
 
-        public SysModuleMenuService(CurrentUser loginuser, ILogger<SysModuleMenuService> logger, SysModuleMenuRepository sysModuleMenuRepo)
+        public SysModuleMenuService(CurrentUser loginuser, SysModuleMenuRepository sysModuleMenuRepo)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _sysModuleMenuRepo = sysModuleMenuRepo;
         }
 

@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Commands;
@@ -16,16 +15,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
     public class RoleService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<RoleService> _logger;
         private readonly SqlSugarScope _db;
         private readonly RoleRepository _roleRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemMgmt.Role";
 
-        public RoleService(CurrentUser loginuser, ILogger<RoleService> logger, SqlSugarScope db, RoleRepository roleRepo, LocalizationService localization)
+        public RoleService(CurrentUser loginuser, SqlSugarScope db, RoleRepository roleRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _roleRepo = roleRepo;
             _localization = localization;

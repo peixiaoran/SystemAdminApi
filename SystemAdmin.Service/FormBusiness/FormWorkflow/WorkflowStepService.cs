@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
@@ -22,17 +21,15 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
     public class WorkflowStepService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<WorkflowStepService> _logger;
         private readonly SqlSugarScope _db;
         private readonly WorkflowStepRepository _workflowStepRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormWorkflow.WorkflowStep";
         private readonly string _stepFieldPer = "FormBusiness.FormWorkflow.StepFieldPer";
 
-        public WorkflowStepService(CurrentUser loginuser, ILogger<WorkflowStepService> logger, SqlSugarScope db, WorkflowStepRepository workflowStepRepo, LocalizationService localization)
+        public WorkflowStepService(CurrentUser loginuser, SqlSugarScope db, WorkflowStepRepository workflowStepRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _workflowStepRepo = workflowStepRepo;
             _localization = localization;
@@ -504,47 +501,6 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var insertCount = await _workflowStepRepo.InsertStepFieldPermission(insertList);
 
             return delCount >= 1 || insertCount >= 1
-                    ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
-        }
-
-        /// <summary>
-        /// 覆盖表单类型下全部步骤的栏位权限
-        /// </summary>
-        public async Task<Result<int>> UpdateAllStepFieldPermission(string formTypeId, List<StepFieldPermissionUpsert> list)
-        {
-            var stepIds = await _workflowStepRepo.GetNonStartStepIds(long.Parse(formTypeId));
-            if (stepIds.Count == 0)
-            {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
-            }
-
-            var txResult = await _db.ExecuteInTranAsync(async () =>
-            {
-                int insertCount = 0;
-                foreach (var stepId in stepIds)
-                {
-                    await _workflowStepRepo.DeleteStepFieldPermission(stepId);
-
-                    var insertList = list.Select(fieldper => new StepFieldPermissionEntity
-                    {
-                        StepId = stepId,
-                        FieldId = long.Parse(fieldper.FieldId),
-                        IsVisible = fieldper.IsVisible,
-                        IsDisabled = fieldper.IsDisabled,
-                        CreatedBy = _loginuser.UserId,
-                        CreatedDate = DateTime.Now,
-                        ModifiedBy = _loginuser.UserId,
-                        ModifiedDate = DateTime.Now
-                    }).ToList();
-
-                    insertCount += await _workflowStepRepo.InsertStepFieldPermission(insertList);
-                }
-                return new { insertCount };
-            });
-            var insertCount = txResult.insertCount;
-
-            return insertCount >= 1
                     ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
                     : Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
         }

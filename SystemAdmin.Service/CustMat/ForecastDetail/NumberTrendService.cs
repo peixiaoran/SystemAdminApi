@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.Common.Enums.CustMat;
+﻿using SystemAdmin.Common.Enums.CustMat;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.Model.CustMat.RollingForecast.Dto;
 using SystemAdmin.Model.CustMat.RollingForecast.Queries;
@@ -14,12 +13,10 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
     /// </summary>
     public class NumberTrendService
     {
-        private readonly ILogger<NumberTrendService> _logger;
         private readonly NumberTrendRepository _numberTrendRepo;
 
-        public NumberTrendService(ILogger<NumberTrendService> logger, NumberTrendRepository numberTrendRepo)
+        public NumberTrendService(NumberTrendRepository numberTrendRepo)
         {
-            _logger = logger;
             _numberTrendRepo = numberTrendRepo;
         }
 

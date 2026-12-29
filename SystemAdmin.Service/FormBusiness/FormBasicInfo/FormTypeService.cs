@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Commands;
@@ -16,16 +15,14 @@ namespace SystemAdmin.Service.FormBusiness.FormBasicInfo
     public class FormTypeService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<FormTypeService> _logger;
         private readonly SqlSugarScope _db;
         private readonly FormTypeRepository _formTypeRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormBasicInfo.FormType";
 
-        public FormTypeService(CurrentUser loginuser, ILogger<FormTypeService> logger, SqlSugarScope db, FormTypeRepository formTypeRepo, LocalizationService localization)
+        public FormTypeService(CurrentUser loginuser, SqlSugarScope db, FormTypeRepository formTypeRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _formTypeRepo = formTypeRepo;
             _localization = localization;

@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SqlSugar;
+﻿using SqlSugar;
 using SystemAdmin.Common.Enums.FormBusiness;
 using SystemAdmin.Common.Utilities;
 using SystemAdmin.CommonSetup.Security;
@@ -21,7 +20,6 @@ namespace SystemAdmin.Service.FormBusiness.Forms
     public class LeaveRequestService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<LeaveRequestService> _logger;
         private readonly SqlSugarScope _db;
         private readonly Language _lang;
         private readonly FormPermissionChecker _formChecker;
@@ -31,10 +29,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly LeaveValidator _leaveValidator;
         private readonly string _form = "FormBusiness.Forms.";
 
-        public LeaveRequestService(CurrentUser loginuser, ILogger<LeaveRequestService> logger, SqlSugarScope db, Language lang, FormPermissionChecker formchecker, LeaveRequestRepository leaveRequest, FormManager formmanger, LocalizationService localization, LeaveValidator leaveValidator)
+        public LeaveRequestService(CurrentUser loginuser, SqlSugarScope db, Language lang, FormPermissionChecker formchecker, LeaveRequestRepository leaveRequest, FormManager formmanger, LocalizationService localization, LeaveValidator leaveValidator)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _db = db;
             _lang = lang;
             _leaveRequest = leaveRequest;

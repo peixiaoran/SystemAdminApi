@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using QuestPDF.Drawing;
+﻿using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -26,7 +25,6 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
     public partial class FormPrintService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<FormPrintService> _logger;
         private readonly Language _lang;
         private readonly FormPermissionChecker _formChecker;
         private readonly LeaveRequestRepository _leaveRequestRepo;
@@ -64,10 +62,9 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             }
         }
 
-        public FormPrintService(CurrentUser loginuser, ILogger<FormPrintService> logger, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, SealApplicationRepository sealApplicationRepo, FormManager formmanger, LocalizationService localization, MinioService minioService)
+        public FormPrintService(CurrentUser loginuser, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, SealApplicationRepository sealApplicationRepo, FormManager formmanger, LocalizationService localization, MinioService minioService)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _lang = lang;
             _formChecker = formChecker;
             _leaveRequestRepo = leaveRequestRepo;

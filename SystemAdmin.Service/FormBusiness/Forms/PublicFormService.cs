@@ -1193,6 +1193,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                           .Replace("{{FormInfo}}", EncodeMessage("EmailNoticeFormInfo", lang))
                           .Replace("{{LabelFormNo}}", EncodeMessage("EmailNoticeLabelFormNo", lang))
                           .Replace("{{LabelFormType}}", EncodeMessage("EmailNoticeLabelFormType", lang))
+                          .Replace("{{LabelApplicant}}", EncodeMessage("EmailNoticeLabelApplicant", lang))
                           .Replace("{{LabelResult}}", EncodeMessage("EmailNoticeLabelResult", lang))
                           .Replace("{{ResultText}}", WebUtility.HtmlEncode(resultText))
                           .Replace("{{BtnView}}", EncodeMessage("EmailNoticeBtnView", lang))
@@ -1201,6 +1202,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                           .Replace("{{FooterText}}", EncodeMessage("EmailNoticeFooter", lang))
                           .Replace("{{FormNo}}", WebUtility.HtmlEncode(formNotice.FormNo ?? string.Empty))
                           .Replace("{{FormTypeName}}", WebUtility.HtmlEncode(formTypeName ?? string.Empty))
+                          .Replace("{{ApplicantUser}}", WebUtility.HtmlEncode((lang == "zh-CN" ? formNotice.UserNameCn : formNotice.UserNameEn) ?? string.Empty))
                           .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
                           .Replace("{{ViewUrl}}", viewUrl);
 

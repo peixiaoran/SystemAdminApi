@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using SystemAdmin.CommonSetup.Security;
+﻿using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.Model.CustMat.SalesMgmt.Dto;
 using SystemAdmin.Model.CustMat.SalesMgmt.Queries;
 using SystemAdmin.Repository.CustMat.SalesMgmt;
@@ -12,13 +11,11 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
     public class SalesNumberService
     {
         private readonly CurrentUser _loginuser;
-        private readonly ILogger<SalesNumberService> _logger;
         private readonly SalesNumberRepository _salesNumberRepository;
 
-        public SalesNumberService(CurrentUser loginuser, ILogger<SalesNumberService> logger, SalesNumberRepository salesNumberRepository)
+        public SalesNumberService(CurrentUser loginuser, SalesNumberRepository salesNumberRepository)
         {
             _loginuser = loginuser;
-            _logger = logger;
             _salesNumberRepository = salesNumberRepository;
         }
 
