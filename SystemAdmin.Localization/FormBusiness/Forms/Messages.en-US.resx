@@ -244,19 +244,19 @@
     <value>APPROVED</value>
   </data>
   <data name="PdfLeaveCancellTitle" xml:space="preserve">
-    <value>Leave Cancellation</value>
+    <value>Leave Cancellation Form</value>
   </data>
   <data name="PdfOriginalLeaveRequest" xml:space="preserve">
-    <value>Original Leave Request</value>
+    <value>Request</value>
   </data>
   <data name="PdfLeaveRequestNo" xml:space="preserve">
-    <value>Leave Request No.</value>
+    <value>Leave No.</value>
   </data>
   <data name="PdfLeaveRequestHours" xml:space="preserve">
     <value>Hours</value>
   </data>
   <data name="PdfCancellPeriod" xml:space="preserve">
-    <value>Cancellation Time</value>
+    <value>Time</value>
   </data>
   <data name="PdfCancellHours" xml:space="preserve">
     <value>Hours</value>

@@ -298,61 +298,76 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private MemoryStream BuildLeaveRequestPdf(Model.FormBusiness.Forms.LeaveRequest.Dto.LeaveRequestDto form, string? leaveTypeName)
         {
             var show = BuildFieldVisibility(form.StepFieldPermission);
-
-            var leavePeriod = form.StartDateTime.HasValue && form.EndDateTime.HasValue
-                ? $"{form.StartDateTime:yyyy-MM-dd  HH:mm}  ~  {form.EndDateTime:yyyy-MM-dd  HH:mm}"
-                : string.Empty;
-
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
+                    ComposeTitle(column, Msg("PdfLeaveRequestTitle"));
+                    FormGridRow(column, show, ("FormNo", "PdfGridFormNo", form.FormNo),
+                        ("ApplyDate", "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd")));
+                    FormGridRow(column, show, ("UserNo", "PdfUserNo", form.ApplicantUserNo),
+                        ("UserName", "PdfUserName", form.ApplicantUserName),
+                        ("Department", "PdfDepartment", form.ApplicantDeptName));
 
-                    page.Content().Column(column =>
+                    if (show("FormNo") || show("ApplyDate") || show("UserNo") || show("UserName") || show("Department"))
+                        column.Item().EnsureSpace(42).PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+
+                    FormGridRow(column, show, ("LeaveType", "PdfLeaveType", leaveTypeName),
+                        ("SelectAgent", "PdfAgentUser", form.AgentUserName));
+
+                    ComposeLeaveTimeRow(column,
+                        (show("LeavePeriod"), "PdfLeavePeriod", form.StartDateTime, form.EndDateTime),
+                        (show("LeaveHours"), "PdfLeaveHours", form.LeaveHours ?? 0, EmphasizedColor));
+
+                    if (show("LeaveReason"))
+                        FormInput(column.Item().EnsureSpace(54).PaddingBottom(9), "PdfLeaveReason", form.LeaveReason, 44);
+                    if (show("Upload"))
+                        ComposeFormAttachments(column, "PdfAttachment", form.Attachment.Select(a => (a.AttachmentName, FormatAttachmentSize(a.AttachmentSize))));
+
+                    column.Item().EnsureSpace(100).Column(review =>
                     {
-                        ComposeTitle(column, Msg("PdfLeaveRequestTitle"));
-
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
-
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
-
-                        var row3 = new List<PdfField>();
-                        if (show("LeaveType")) row3.Add(new PdfField(Msg("PdfLeaveType"), leaveTypeName ?? string.Empty, Width: FirstValueCellWidth));
-                        if (show("SelectAgent")) row3.Add(new PdfField(Msg("PdfAgentUser"), form.AgentUserName ?? string.Empty));
-                        ComposeFieldRow(column, row3);
-
-                        var row4 = new List<PdfField>();
-                        if (show("LeavePeriod")) row4.Add(new PdfField(Msg("PdfLeavePeriod"), leavePeriod, Weight: 3f));
-                        if (show("LeaveHours")) row4.Add(new PdfField(Msg("PdfLeaveHours"), (form.LeaveHours ?? 0).ToString("0.00"), Emphasized: true));
-                        ComposeFieldRow(column, row4);
-
-                        if (show("LeaveReason"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfLeaveReason"), form.LeaveReason ?? string.Empty, MinHeight: 44f)
-                            });
-                        }
-
-                        if (show("Upload"))
-                        {
-                            ComposeAttachmentTable(column, form.Attachment);
-                        }
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
+                        review.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+                        ComposeReviewRecordTable(review, form.ReviewRecord, resultWeight: 1.5f);
                     });
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
+        }
+
+        private void ComposeLeaveTimeRow(ColumnDescriptor column,
+            (bool Visible, string Label, DateTime? Start, DateTime? End) time,
+            (bool Visible, string Label, decimal? Value, string Color) hours)
+        {
+            if (!time.Visible && !hours.Visible) return;
+
+            FormLine(column).Row(row =>
+            {
+                row.Spacing(12);
+                if (time.Visible)
+                {
+                    FormInputField(row.RelativeItem(), time.Label, c => c.Row(period =>
+                    {
+                        period.Spacing(4);
+                        ComposeLeaveDateTime(period, time.Start);
+                        period.AutoItem().AlignMiddle().Text("~").FontColor(MutedTextColor);
+                        ComposeLeaveDateTime(period, time.End);
+                    }));
+                }
+                if (hours.Visible)
+                {
+                    var labelWidth = time.Visible ? (_lang.IsEnglish ? 34 : 52) : FormInputLabelWidth;
+                    FormInputField(row.ConstantItem(labelWidth + 66), hours.Label, c =>
+                        FormInputBox(c, 19).Text(hours.Value?.ToString("0.00") ?? "")
+                            .SemiBold().FontColor(hours.Color), labelWidth);
+                }
+            });
+        }
+
+        private static void ComposeLeaveDateTime(RowDescriptor row, DateTime? value)
+        {
+            FormInputBox(row.RelativeItem(1.3f), 19).Text(value?.ToString("yyyy-MM-dd") ?? "");
+            FormInputBox(row.RelativeItem(), 19).Text(value?.ToString("HH:mm") ?? "");
         }
 
         #endregion
@@ -388,88 +403,73 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             var show = BuildFieldVisibility(form.StepFieldPermission);
 
-            var cancellPeriod = form.StartDateTime.HasValue && form.EndDateTime.HasValue
-                ? $"{form.StartDateTime:yyyy-MM-dd  HH:mm}  ~  {form.EndDateTime:yyyy-MM-dd  HH:mm}"
-                : string.Empty;
-
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
+                    ComposeTitle(column, Msg("PdfLeaveCancellTitle"));
+                    FormGridRow(column, show, ("FormNo", "PdfGridFormNo", form.FormNo),
+                        ("ApplyDate", "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd")));
+                    FormGridRow(column, show, ("UserNo", "PdfUserNo", form.ApplicantUserNo),
+                        ("UserName", "PdfUserName", form.ApplicantUserName),
+                        ("Department", "PdfDepartment", form.ApplicantDeptName));
 
-                    page.Content().Column(column =>
+                    if (show("FormNo") || show("ApplyDate") || show("UserNo") || show("UserName") || show("Department"))
+                        column.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+
+                    if (show("LeaveRequestTable"))
+                        ComposeLeaveRequestTable(column, form, leaveRequest);
+
+                    ComposeLeaveTimeRow(column,
+                        (show("TimePeriod"), "PdfCancellPeriod", form.StartDateTime, form.EndDateTime),
+                        (show("Hour"), "PdfCancellHours", form.CancellHours, HighlightColor));
+
+                    column.Item().EnsureSpace(100).Column(review =>
                     {
-                        ComposeTitle(column, Msg("PdfLeaveCancellTitle"));
-
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
-
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
-
-                        if (show("LeaveRequestTable"))
-                        {
-                            ComposeLeaveRequestTable(column, leaveRequest);
-                        }
-
-                        var row3 = new List<PdfField>();
-                        if (show("TimePeriod")) row3.Add(new PdfField(Msg("PdfCancellPeriod"), cancellPeriod, Weight: 3f));
-                        if (show("Hour")) row3.Add(new PdfField(Msg("PdfCancellHours"), (form.CancellHours ?? 0).ToString("0.00"), Emphasized: true, ValueColor: HighlightColor));
-                        ComposeFieldRow(column, row3);
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
+                        review.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+                        ComposeReviewRecordTable(review, form.ReviewRecord, resultWeight: 1.5f);
                     });
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
         }
 
-        private void ComposeLeaveRequestTable(ColumnDescriptor column, LeaveRequestDetailDto? leaveRequest)
+        private void ComposeLeaveRequestTable(ColumnDescriptor column, LeaveCancellDto form, LeaveRequestDetailDto? detail)
         {
-            column.Item().PaddingBottom(10).Row(row =>
+            FormInputField(FormLine(column).PaddingVertical(5), "PdfOriginalLeaveRequest", c => c.Table(table =>
             {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg("PdfOriginalLeaveRequest")).FontColor(LabelTextColor);
-                row.RelativeItem().Table(table =>
+                table.ColumnsDefinition(columns =>
                 {
-                    table.ColumnsDefinition(columns =>
-                    {
-                        columns.RelativeColumn(2f);
-                        columns.RelativeColumn(1.6f);
-                        columns.RelativeColumn(4f);
-                        columns.RelativeColumn(1.4f);
-                    });
-
-                    table.Header(header =>
-                    {
-                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfLeaveRequestNo")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfLeaveType")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfLeavePeriod")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfLeaveRequestHours")).FontColor(LabelTextColor);
-                    });
-
-                    if (leaveRequest == null)
-                    {
-                        table.Cell().ColumnSpan(4).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
-                        return;
-                    }
-
-                    var leavePeriod = leaveRequest.StartDateTime.HasValue && leaveRequest.EndDateTime.HasValue
-                        ? $"{leaveRequest.StartDateTime:yyyy-MM-dd  HH:mm}  ~  {leaveRequest.EndDateTime:yyyy-MM-dd  HH:mm}"
-                        : string.Empty;
-
-                    table.Cell().Element(BodyCell).AlignCenter().Text(leaveRequest.LeaveRequestNo);
-                    table.Cell().Element(BodyCell).AlignCenter().Text(leaveRequest.LeaveTypeName ?? string.Empty);
-                    table.Cell().Element(BodyCell).AlignCenter().Text(leavePeriod);
-                    table.Cell().Element(BodyCell).AlignCenter().Text((leaveRequest.LeaveHours ?? 0).ToString("0.00")).FontColor(EmphasizedColor).SemiBold();
+                    columns.ConstantColumn(98);
+                    columns.ConstantColumn(82);
+                    columns.RelativeColumn();
+                    columns.ConstantColumn(54);
                 });
-            });
+
+                table.Header(header =>
+                {
+                    foreach (var key in new[] { "PdfLeaveRequestNo", "PdfLeaveType", "PdfLeavePeriod", "PdfLeaveRequestHours" })
+                        header.Cell().Element(BodyCell).AlignCenter().Text(Msg(key)).SemiBold().FontColor(MutedTextColor);
+                });
+
+                if (detail == null && !form.LeaveRequestId.HasValue)
+                {
+                    table.Cell().ColumnSpan(4).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
+                    return;
+                }
+
+                var start = detail?.StartDateTime ?? form.LeaveStartDateTime;
+                var end = detail?.EndDateTime ?? form.LeaveEndDateTime;
+                var hours = detail?.LeaveHours ?? form.LeaveHours;
+                var number = string.IsNullOrWhiteSpace(detail?.LeaveRequestNo) ? form.LeaveRequestNo : detail.LeaveRequestNo;
+                var type = string.IsNullOrWhiteSpace(detail?.LeaveTypeName) ? detail?.LeaveType : detail.LeaveTypeName;
+
+                table.Cell().Element(BodyCell).AlignCenter().Text(number ?? "");
+                table.Cell().Element(BodyCell).AlignCenter().Text(type ?? "");
+                table.Cell().Element(BodyCell).AlignCenter().Text($"{start?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-"} ~ {end?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-"}");
+                table.Cell().Element(BodyCell).AlignCenter().Text(hours?.ToString("0.00") ?? "-").SemiBold();
+            }));
         }
 
         #endregion
@@ -532,46 +532,6 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 });
             }));
             return GeneratePdfStream(document);
-        }
-
-        private void ComposeAddReviewTable(ColumnDescriptor column, List<FormAddReviewDto> addReviews)
-        {
-            column.Item().PaddingBottom(10).Row(row =>
-            {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg("PdfAddReview")).FontColor(LabelTextColor);
-                row.RelativeItem().Table(table =>
-                {
-                    table.ColumnsDefinition(columns =>
-                    {
-                        columns.ConstantColumn(40);
-                        columns.RelativeColumn(4f);
-                        columns.RelativeColumn(2f);
-                        columns.RelativeColumn(2.4f);
-                    });
-
-                    table.Header(header =>
-                    {
-                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfAddReviewOrder")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).Text(Msg("PdfAddReviewDept")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).Text(Msg("PdfUserNo")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).Text(Msg("PdfUserName")).FontColor(LabelTextColor);
-                    });
-
-                    if (addReviews.Count == 0)
-                    {
-                        table.Cell().ColumnSpan(4).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
-                        return;
-                    }
-
-                    foreach (var addReview in addReviews)
-                    {
-                        table.Cell().Element(BodyCell).AlignCenter().Text(addReview.SortOrder.ToString());
-                        table.Cell().Element(BodyCell).Text(addReview.DeptName);
-                        table.Cell().Element(BodyCell).Text(addReview.UserNo);
-                        table.Cell().Element(BodyCell).Text(addReview.UserName);
-                    }
-                });
-            });
         }
 
         #endregion
@@ -674,84 +634,53 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private MemoryStream BuildInformationRequestPdf(InformationRequestDto form)
         {
             var show = BuildFieldVisibility(form.StepFieldPermission);
-
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
+                    ComposeTitle(column, Msg("PdfInformationRequestTitle"));
+                    FormGridRow(column, show, ("FormNo", "PdfGridFormNo", form.FormNo),
+                        ("ApplyDate", "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd")));
+                    FormGridRow(column, show, ("UserNo", "PdfUserNo", form.ApplicantUserNo),
+                        ("UserName", "PdfUserName", form.ApplicantUserName),
+                        ("Department", "PdfDepartment", form.ApplicantDeptName));
 
-                    page.Content().Column(column =>
+                    if (show("FormNo") || show("ApplyDate") || show("UserNo") || show("UserName") || show("Department"))
+                        column.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+
+                    var category = string.IsNullOrWhiteSpace(form.CategoryName) ? form.Category : form.CategoryName;
+                    FormGridRow(column, show, ("Category", "PdfCategory", category),
+                        ("EstimatedDays", "PdfEstimatedDays", form.EstimatedDays?.ToString("0.##")));
+
+                    if (show("CurrentSituation"))
+                        FormInput(column.Item().EnsureSpace(66).PaddingBottom(9), "PdfCurrentSituation", form.CurrentSituation, 56);
+                    if (show("Expectations"))
+                        FormInput(column.Item().EnsureSpace(66).PaddingBottom(9), "PdfExpectations", form.Expectations, 56);
+                    if (show("Upload"))
+                        ComposeFormAttachments(column, "PdfAttachment", form.Attachment.Select(a => (a.AttachmentName, FormatAttachmentSize(a.AttachmentSize))));
+                    if (show("AddReview") && show("AddReivew"))
+                        ComposeFixedReviewers(column, form.AddReview);
+                    if (show("Rating"))
+                        ComposeRatingRow(column, form.Rating ?? 0);
+
+                    column.Item().EnsureSpace(100).Column(review =>
                     {
-                        ComposeTitle(column, Msg("PdfInformationRequestTitle"));
-
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
-
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
-
-                        var row3 = new List<PdfField>();
-                        if (show("Category")) row3.Add(new PdfField(Msg("PdfCategory"), form.CategoryName ?? string.Empty, Width: FirstValueCellWidth));
-                        if (show("EstimatedDays")) row3.Add(new PdfField(Msg("PdfEstimatedDays"), form.EstimatedDays?.ToString("0.##") ?? string.Empty));
-                        ComposeFieldRow(column, row3);
-
-                        if (show("CurrentSituation"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfCurrentSituation"), form.CurrentSituation ?? string.Empty, MinHeight: 60f)
-                            });
-                        }
-
-                        if (show("Expectations"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfExpectations"), form.Expectations ?? string.Empty, MinHeight: 60f)
-                            });
-                        }
-
-                        if (show("Upload"))
-                        {
-                            ComposeAttachmentTable(column, form.Attachment);
-                        }
-
-                        if (show("AddReivew"))
-                        {
-                            ComposeAddReviewTable(column, form.AddReview);
-                        }
-
-                        if (show("Rating") && form.Rating.HasValue)
-                        {
-                            ComposeRatingRow(column, form.Rating.Value);
-                        }
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
+                        review.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+                        ComposeReviewRecordTable(review, form.ReviewRecord, resultWeight: 1.5f);
                     });
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
         }
 
-        // 评分：星标 + 中英文文案，星标数与 Rating(1~5) 对应
         private void ComposeRatingRow(ColumnDescriptor column, int rating)
         {
-            column.Item().PaddingBottom(10).Row(row =>
+            FormInputField(FormLine(column), "PdfRating", c => c.Row(row =>
             {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg("PdfRating")).FontColor(LabelTextColor);
-                row.RelativeItem().Element(container => ValueCell(container)).Text(text =>
-                {
-                    AppendRatingStars(text, rating, 12);
-                    text.Span($"   {RatingLabel(rating)}").FontColor(BodyTextColor);
-                });
-            });
+                row.AutoItem().Text(text => AppendRatingStars(text, rating, 13));
+                row.RelativeItem().PaddingLeft(6).AlignMiddle().Text(RatingLabel(rating));
+            }));
         }
 
         private void AppendRatingStars(TextDescriptor text, int rating, float fontSize)
@@ -1232,143 +1161,105 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 _ => string.Empty
             };
 
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
+                    ComposeTitle(column, Msg("PdfSystemAccountRequestTitle"));
+                    FormGridRow(column, show, ("FormNo", "PdfGridFormNo", form.FormNo),
+                        ("ApplyDate", "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd")));
+                    FormGridRow(column, show, ("UserNo", "PdfUserNo", form.ApplicantUserNo),
+                        ("UserName", "PdfUserName", form.ApplicantUserName),
+                        ("Department", "PdfDepartment", form.ApplicantDeptName));
 
-                    page.Content().Column(column =>
+                    if (show("FormNo") || show("ApplyDate") || show("UserNo") || show("UserName") || show("Department"))
+                        column.Item().EnsureSpace(42).PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+
+                    if (show("RequesterUserDept"))
                     {
-                        ComposeTitle(column, Msg("PdfSystemAccountRequestTitle"));
-
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
-
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
-
-                        column.Item().PaddingBottom(12).LineHorizontal(0.5f).LineColor(BorderColor);
-
-                        if (show("RequesterUserDept"))
+                        FormLine(column).Row(row =>
                         {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfRequesterDept"), names.DeptName)
-                            });
-                        }
+                            row.Spacing(5);
+                            FormInput(row.RelativeItem(2), "PdfRequesterDept", names.DeptName);
+                            row.RelativeItem();
+                        });
+                    }
+                    FormGridRow(column, show, ("RequesterUserNo", "PdfRequesterUserNo", form.RequesterUserNo),
+                        ("RequesterUserNameCn", "PdfRequesterNameCn", form.RequesterUserNameCn),
+                        ("RequesterUserNameEn", "PdfRequesterNameEn", form.RequesterUserNameEn));
+                    FormGridRow(column, show, ("Nationality", "PdfNationality", names.NationalityName),
+                        ("RequesterGender", "PdfGender", genderName),
+                        ("RequesterEmail", "PdfEmail", form.RequesterEmail));
+                    if (show("Reason"))
+                        FormInput(column.Item().EnsureSpace(54).PaddingBottom(9), "PdfReason", form.Reason, 44);
 
-                        var row3 = new List<PdfField>();
-                        if (show("RequesterUserNo")) row3.Add(new PdfField(Msg("PdfRequesterUserNo"), form.RequesterUserNo ?? string.Empty, Width: FirstValueCellWidth));
-                        if (show("RequesterUserNameCn")) row3.Add(new PdfField(Msg("PdfRequesterNameCn"), form.RequesterUserNameCn ?? string.Empty));
-                        if (show("RequesterUserNameEn")) row3.Add(new PdfField(Msg("PdfRequesterNameEn"), form.RequesterUserNameEn ?? string.Empty));
-                        ComposeFieldRow(column, row3);
+                    ComposeSystemAccountCards(column, names.Systems, show);
+                    if (show("Upload"))
+                        ComposeFormAttachments(column, "PdfAttachment", form.Attachment.Select(a => (a.AttachmentName, FormatAttachmentSize(a.AttachmentSize))));
+                    if (show("AddReview") && show("AddReivew"))
+                        ComposeFixedReviewers(column, form.AddReview);
 
-                        var row4 = new List<PdfField>();
-                        if (show("Nationality")) row4.Add(new PdfField(Msg("PdfNationality"), names.NationalityName, Width: FirstValueCellWidth));
-                        if (show("RequesterGender")) row4.Add(new PdfField(Msg("PdfGender"), genderName));
-                        if (show("RequesterEmail")) row4.Add(new PdfField(Msg("PdfEmail"), form.RequesterEmail ?? string.Empty));
-                        ComposeFieldRow(column, row4);
-
-                        if (show("Reason"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfReason"), form.Reason ?? string.Empty, MinHeight: 44f)
-                            });
-                        }
-
-                        column.Item().PaddingBottom(12).LineHorizontal(0.5f).LineColor(BorderColor);
-
-                        // 系统明细由 System/Sites/Permissions/Rating 四个栏位分别控制列的显隐
-                        ComposeSystemAccountSystemTable(column, names.Systems, show("System"), show("Sites"), show("Permissions"), show("Rating"));
-
-                        if (show("Upload"))
-                        {
-                            ComposeAttachmentTable(column, form.Attachment);
-                        }
-
-                        // 本表单栏位配置的加审键为 AddReview（其他表单为 AddReivew）
-                        if (show("AddReview"))
-                        {
-                            ComposeAddReviewTable(column, form.AddReview);
-                        }
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
+                    column.Item().EnsureSpace(100).Column(review =>
+                    {
+                        review.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+                        ComposeReviewRecordTable(review, form.ReviewRecord, resultWeight: 1.5f);
                     });
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
         }
 
-        // 系统明细：序号 + 可见的系统/厂区/权限列；有评分数据且评分栏位可见时追加评分列
-        private void ComposeSystemAccountSystemTable(ColumnDescriptor column, List<SystemAccountSystemPrintDto> systems, bool showSystem, bool showSites, bool showPermissions, bool showRating)
+        private void ComposeSystemAccountCards(ColumnDescriptor column, List<SystemAccountSystemPrintDto> systems, Func<string, bool> show)
         {
-            showRating = showRating && systems.Any(system => system.Rating.HasValue);
-            if (!showSystem && !showSites && !showPermissions && !showRating)
-            {
-                return;
-            }
+            if (!show("System") && !show("Sites") && !show("Permissions") && !show("Rating")) return;
 
-            var columnCount = 1 + (showSystem ? 1 : 0) + (showSites ? 1 : 0) + (showPermissions ? 1 : 0) + (showRating ? 1 : 0);
-
-            column.Item().PaddingBottom(10).Row(row =>
+            column.Item().EnsureSpace(150).Column(section =>
             {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg("PdfSystems")).FontColor(LabelTextColor);
-                row.RelativeItem().Table(table =>
+                section.Item().PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+                section.Item().Row(row =>
                 {
-                    table.ColumnsDefinition(columns =>
+                    row.ConstantItem(FormInputLabelWidth).PaddingTop(8).Text(Msg("PdfSystems")).FontColor(LabelTextColor);
+                    row.RelativeItem().Column(cards =>
                     {
-                        columns.ConstantColumn(30);
-                        if (showSystem) columns.RelativeColumn(2f);
-                        if (showSites) columns.RelativeColumn(2.4f);
-                        if (showPermissions) columns.RelativeColumn(5f);
-                        if (showRating) columns.RelativeColumn(2.4f);
+                        cards.Spacing(10);
+                        if (systems.Count == 0)
+                            FormInputBox(cards.Item(), 19).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
+
+                        for (var i = 0; i < systems.Count; i++)
+                            ComposeSystemAccountCard(cards.Item().EnsureSpace(135), systems[i], i + 1, show);
                     });
-
-                    table.Header(header =>
-                    {
-                        header.Cell().Element(HeaderCell).Text("#").FontColor(LabelTextColor);
-                        if (showSystem) header.Cell().Element(HeaderCell).Text(Msg("PdfSystem")).FontColor(LabelTextColor);
-                        if (showSites) header.Cell().Element(HeaderCell).Text(Msg("PdfSites")).FontColor(LabelTextColor);
-                        if (showPermissions) header.Cell().Element(HeaderCell).Text(Msg("PdfPermissions")).FontColor(LabelTextColor);
-                        if (showRating) header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfRating")).FontColor(LabelTextColor);
-                    });
-
-                    if (systems.Count == 0)
-                    {
-                        table.Cell().ColumnSpan((uint)columnCount).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
-                        return;
-                    }
-
-                    var index = 1;
-                    foreach (var system in systems)
-                    {
-                        table.Cell().Element(BodyCell).Text(index++.ToString());
-                        if (showSystem) table.Cell().Element(BodyCell).Text(system.SystemName);
-                        if (showSites) table.Cell().Element(BodyCell).Text(string.Join("、", system.SiteNames));
-                        if (showPermissions) table.Cell().Element(BodyCell).Text(string.Join("、", system.PermissionNames));
-                        if (showRating)
-                        {
-                            var cell = table.Cell().Element(BodyCell).AlignCenter();
-                            if (system.Rating.HasValue)
-                            {
-                                var rating = system.Rating.Value;
-                                cell.Column(ratingColumn =>
-                                {
-                                    ratingColumn.Item().AlignCenter().Text(text => AppendRatingStars(text, rating, 10));
-                                    ratingColumn.Item().AlignCenter().Text(RatingLabel(rating)).FontSize(8).FontColor(BodyTextColor);
-                                });
-                            }
-                        }
-                    }
                 });
+            });
+        }
+
+        private void ComposeSystemAccountCard(IContainer container, SystemAccountSystemPrintDto system, int number, Func<string, bool> show)
+        {
+            container.Column(item =>
+            {
+                item.Item().Border(0.5f).BorderColor(BorderColor).CornerRadius(4)
+                    .Background("#F9FAFB").Padding(9).Column(card =>
+                    {
+                        card.Spacing(9);
+                        card.Item().Text($"#{number}").SemiBold();
+                        if (show("System") || show("Sites"))
+                        {
+                            card.Item().Row(fields =>
+                            {
+                                fields.Spacing(12);
+                                if (show("System"))
+                                    FormInputField(fields.RelativeItem(), "PdfSystem", c => c.Text(system.SystemName));
+                                if (show("Sites"))
+                                    FormInputField(fields.RelativeItem(), "PdfSites", c => c.Text(string.Join("、", system.SiteNames)));
+                            });
+                        }
+                        if (show("Permissions"))
+                            FormInputField(card.Item(), "PdfPermissions", c => c.Text(string.Join("、", system.PermissionNames)));
+                    });
+
+                if (show("Rating"))
+                    FormInputField(item.Item().PaddingTop(4).PaddingLeft(3), "PdfRating",
+                        c => c.Text(text => AppendRatingStars(text, system.Rating ?? 0, 13)));
             });
         }
 
@@ -1385,16 +1276,6 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private const string EmphasizedColor = "#F56C6C";
         private const string HighlightColor = "#409EFF";
         private const string RatingStarColor = "#F7BA2A";
-
-        // 标签格宽度 / 每行第一个值格的固定宽度（保证各行第二个栏位起始位置对齐）
-        private const float LabelCellWidth = 66f;
-        private const float FirstValueCellWidth = 136f;
-
-        // Width 大于 0 时值格固定宽度（用于跨行对齐），否则按 Weight 分配剩余宽度
-        /// <summary>
-        /// PDF 打印栏位
-        /// </summary>
-        private sealed record PdfField(string Label, string Value, float Weight = 1f, bool Emphasized = false, float MinHeight = 0f, float Width = 0f, string? ValueColor = null);
 
         private string Msg(string key)
         {
@@ -1425,77 +1306,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             return fieldKey => !fieldVisible.TryGetValue(fieldKey, out var isVisible) || isVisible;
         }
 
-        private static void ComposeFieldRow(ColumnDescriptor column, List<PdfField> fields)
-        {
-            if (fields.Count == 0)
-            {
-                return;
-            }
-
-            column.Item().PaddingBottom(10).Row(row =>
-            {
-                foreach (var field in fields)
-                {
-                    row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(field.Label).FontColor(LabelTextColor);
-
-                    // 指定宽度的值格用于跨行对齐（如表单编号、请假类型），其余按权重分配
-                    var valueItem = field.Width > 0
-                        ? row.ConstantItem(field.Width)
-                        : row.RelativeItem(field.Weight);
-
-                    var text = valueItem.Element(container => ValueCell(container, field.MinHeight))
-                                        .Text(field.Value);
-                    if (field.Emphasized)
-                    {
-                        text.FontColor(field.ValueColor ?? EmphasizedColor).SemiBold();
-                    }
-                }
-            });
-        }
-
-        private void ComposeAttachmentTable(ColumnDescriptor column, List<FormAttachmentDto> attachments)
-        {
-            ComposeAttachmentTable(column, "PdfAttachment", attachments.Select(a => (a.AttachmentName, $"{a.AttachmentSize} KB")));
-        }
-
-        private void ComposeAttachmentTable(ColumnDescriptor column, string labelKey, IEnumerable<(string Name, string Size)> files)
-        {
-            column.Item().PaddingBottom(10).Row(row =>
-            {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg(labelKey)).FontColor(LabelTextColor);
-                row.RelativeItem().Table(table =>
-                {
-                    table.ColumnsDefinition(columns =>
-                    {
-                        columns.ConstantColumn(30);
-                        columns.RelativeColumn();
-                        columns.ConstantColumn(90);
-                    });
-
-                    table.Header(header =>
-                    {
-                        header.Cell().Element(HeaderCell).Text("#").FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).Text(Msg("PdfAttachmentName")).FontColor(LabelTextColor);
-                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfAttachmentSize")).FontColor(LabelTextColor);
-                    });
-
-                    var index = 0;
-                    foreach (var (name, size) in files)
-                    {
-                        table.Cell().Element(BodyCell).Text((++index).ToString());
-                        table.Cell().Element(BodyCell).Text(name);
-                        table.Cell().Element(BodyCell).AlignCenter().Text(size);
-                    }
-
-                    if (index == 0)
-                    {
-                        table.Cell().ColumnSpan(3).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
-                    }
-                });
-            });
-        }
-
-        private void ComposeReviewRecordTable(ColumnDescriptor column, List<FormReviewRecordDto> reviewRecords)
+        private void ComposeReviewRecordTable(ColumnDescriptor column, List<FormReviewRecordDto> reviewRecords, float resultWeight = 1.2f)
         {
             column.Item().PaddingTop(6).Text(Msg("PdfReviewRecord")).FontSize(11).SemiBold();
 
@@ -1506,8 +1317,8 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                     columns.ConstantColumn(30);
                     columns.RelativeColumn(2f);
                     columns.RelativeColumn(2f);
-                    columns.RelativeColumn(1.2f);
-                    columns.RelativeColumn(4f);
+                    columns.RelativeColumn(resultWeight);
+                    columns.RelativeColumn(5.2f - resultWeight);
                     columns.RelativeColumn(2.4f);
                 });
 
@@ -1567,26 +1378,6 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         }
 
         #region 单元格样式
-
-        private static IContainer LabelCell(IContainer container)
-        {
-            return container.Border(0.5f)
-                            .BorderColor(BorderColor)
-                            .Background(LabelBgColor)
-                            .PaddingVertical(5)
-                            .PaddingHorizontal(6)
-                            .AlignMiddle();
-        }
-
-        // minHeight 大于 0 时为多行文本区域
-        private static IContainer ValueCell(IContainer container, float minHeight = 0f)
-        {
-            container = container.Border(0.5f)
-                                 .BorderColor(BorderColor)
-                                 .PaddingVertical(5)
-                                 .PaddingHorizontal(6);
-            return minHeight > 0 ? container.MinHeight(minHeight) : container.AlignMiddle();
-        }
 
         private static IContainer HeaderCell(IContainer container)
         {
