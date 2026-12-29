@@ -505,66 +505,35 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private MemoryStream BuildDocumentCirculatePdf(DocumentCirculateDto form)
         {
             var show = BuildFieldVisibility(form.StepFieldPermission);
-
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
+                    ComposeTitle(column, Msg("PdfDocumentCirculateTitle"));
+                    FormGridRow(column, show, ("FormNo", "PdfGridFormNo", form.FormNo),
+                        ("ApplyDate", "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd")));
+                    FormGridRow(column, show, ("UserNo", "PdfUserNo", form.ApplicantUserNo),
+                        ("UserName", "PdfUserName", form.ApplicantUserName),
+                        ("Department", "PdfDepartment", form.ApplicantDeptName));
 
-                    page.Content().Column(column =>
-                    {
-                        ComposeTitle(column, Msg("PdfDocumentCirculateTitle"));
+                    if (show("FormNo") || show("ApplyDate") || show("UserNo") || show("UserName") || show("Department"))
+                        column.Item().EnsureSpace(42).PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
 
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
+                    if (show("IssueDept"))
+                        FormInput(FormLine(column), "PdfIssueDept", form.IssueDept);
+                    if (show("CirculationPurpose"))
+                        FormInput(FormLine(column), "PdfCirculationPurpose", form.CirculationPurpose, 56);
+                    if (show("ContentSummary"))
+                        ComposeHtmlFieldRow(column, "PdfContentSummary", form.ContentSummary, 116);
 
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
-
-                        if (show("IssueDept"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfIssueDept"), form.IssueDept ?? string.Empty)
-                            });
-                        }
-
-                        if (show("CirculationPurpose"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfCirculationPurpose"), form.CirculationPurpose ?? string.Empty, MinHeight: 44f)
-                            });
-                        }
-
-                        // 内容摘要为富文本编辑器产生的HTML
-                        if (show("ContentSummary"))
-                        {
-                            ComposeHtmlFieldRow(column, Msg("PdfContentSummary"), form.ContentSummary, 66f);
-                        }
-
-                        if (show("Upload"))
-                        {
-                            ComposeAttachmentTable(column, form.Attachment);
-                        }
-
-                        // AddReivew 为表单栏位配置中的原始拼写
-                        if (show("AddReivew"))
-                        {
-                            ComposeAddReviewTable(column, form.AddReview);
-                        }
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
-                    });
+                    if (show("Upload") || form.Attachment.Count > 0)
+                        ComposeFormAttachments(column, "PdfAttachment", form.Attachment.Select(a => (a.AttachmentName, FormatAttachmentSize(a.AttachmentSize))));
+                    if (show("AddReview") && show("AddReivew"))
+                        ComposeFixedReviewers(column, form.AddReview);
+                    ComposeReviewRecordTable(column, form.ReviewRecord);
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
         }
 
@@ -638,78 +607,43 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private MemoryStream BuildOverseasTripAppPdf(OverseasTripAppDto form)
         {
             var show = BuildFieldVisibility(form.StepFieldPermission);
+            static string? DisplayName(string? name, string? code) => string.IsNullOrWhiteSpace(name) ? code : name;
 
-            var tripPeriod = form.StartDate.HasValue && form.EndDate.HasValue
-                ? $"{form.StartDate:yyyy-MM-dd}  ~  {form.EndDate:yyyy-MM-dd}"
-                : string.Empty;
-
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
+                    ComposeTitle(column, Msg("PdfOverseasTripTitle"));
+                    FormGridRow(column, show, ("FormNo", "PdfGridFormNo", form.FormNo),
+                        ("ApplyDate", "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd")));
+                    FormGridRow(column, show, ("UserNo", "PdfUserNo", form.ApplicantUserNo),
+                        ("UserName", "PdfUserName", form.ApplicantUserName),
+                        ("Department", "PdfDepartment", form.ApplicantDeptName));
 
-                    page.Content().Column(column =>
-                    {
-                        ComposeTitle(column, Msg("PdfOverseasTripTitle"));
+                    if (show("FormNo") || show("ApplyDate") || show("UserNo") || show("UserName") || show("Department"))
+                        column.Item().EnsureSpace(42).PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
 
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
+                    FormGridRow(column, show, ("DepartureSite", "PdfDepartureSite", DisplayName(form.DepartureSiteName, form.DepartureSite)),
+                        ("DestinationSite", "PdfDestinationSite", DisplayName(form.DestinationSiteName, form.DestinationSite)));
+                    if (show("TripReason"))
+                        FormInput(FormLine(column), "PdfTripReason", form.TripReason, 56);
 
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
+                    FormGridRow(column, show, ("OutboundTravel", "PdfOutboundTravel", DisplayName(form.OutboundTravelName, form.OutboundTravel)),
+                        ("ReturnTravel", "PdfReturnTravel", DisplayName(form.ReturnTravelName, form.ReturnTravel)));
+                    FormGridRow(column, show, ("StartDate", "PdfTripStartDate", form.StartDate?.ToString("yyyy-MM-dd")),
+                        ("EndDate", "PdfTripEndDate", form.EndDate?.ToString("yyyy-MM-dd")),
+                        ("Days", "PdfTripDays", form.Days?.ToString("0.##")));
+                    if (show("JobDescription"))
+                        FormInput(FormLine(column), "PdfJobDescription", form.JobDescription, 104);
 
-                        var row3 = new List<PdfField>();
-                        if (show("DepartureSite")) row3.Add(new PdfField(Msg("PdfDepartureSite"), form.DepartureSiteName ?? string.Empty));
-                        if (show("DestinationSite")) row3.Add(new PdfField(Msg("PdfDestinationSite"), form.DestinationSiteName ?? string.Empty));
-                        ComposeFieldRow(column, row3);
-
-                        if (show("TripReason"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfTripReason"), form.TripReason ?? string.Empty, MinHeight: 44f)
-                            });
-                        }
-
-                        var row4 = new List<PdfField>();
-                        if (show("OutboundTravel")) row4.Add(new PdfField(Msg("PdfOutboundTravel"), form.OutboundTravelName ?? string.Empty));
-                        if (show("ReturnTravel")) row4.Add(new PdfField(Msg("PdfReturnTravel"), form.ReturnTravelName ?? string.Empty));
-                        ComposeFieldRow(column, row4);
-
-                        var row5 = new List<PdfField>();
-                        if (show("TripPeriod")) row5.Add(new PdfField(Msg("PdfTripPeriod"), tripPeriod, Weight: 3f));
-                        if (show("TripDays")) row5.Add(new PdfField(Msg("PdfTripDays"), (form.Days ?? 0).ToString("0.##"), Emphasized: true));
-                        ComposeFieldRow(column, row5);
-
-                        if (show("JobDescription"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfJobDescription"), form.JobDescription ?? string.Empty, MinHeight: 70f)
-                            });
-                        }
-
-                        if (show("Upload"))
-                        {
-                            ComposeAttachmentTable(column, form.Attachment);
-                        }
-
-                        if (show("AddReivew"))
-                        {
-                            ComposeAddReviewTable(column, form.AddReview);
-                        }
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
-                    });
+                    if (show("Upload"))
+                        ComposeFormAttachments(column, "PdfAttachment", form.Attachment.Select(a => (a.AttachmentName, $"{a.AttachmentSize} KB")));
+                    if (show("AddReview") && show("AddReivew"))
+                        ComposeFixedReviewers(column, form.AddReview);
+                    ComposeReviewRecordTable(column, form.ReviewRecord);
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
         }
 
@@ -879,224 +813,386 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
 
         private MemoryStream BuildSealApplicationPdf(SealApplicationDto form)
         {
-            // 未配置流程（无当前步骤）时不按步骤栏位权限过滤
             var show = form.CurrentStepId == null
                 ? new Func<string, bool>(_ => true)
                 : BuildFieldVisibility(form.StepFieldPermission);
-
-            var isContract = form.IsContract == true;
-            var isNonContract = form.IsContract == false;
-            var showSupplierFields = isContract && (form.ContractTypeFixedAsset || form.ContractTypeContracting);
-
-            var document = Document.Create(container =>
+            var document = Document.Create(container => container.Page(page =>
             {
-                container.Page(page =>
+                ConfigurePage(page);
+                page.Content().Column(column =>
                 {
-                    ConfigurePage(page);
-
-                    page.Content().Column(column =>
+                    ComposeTitle(column, Msg("PdfSealApplicationTitle"));
+                    ComposeSealDetails(column, form, show);
+                    ComposeSealPurpose(column, form, show);
+                    if (form.IsContract == true && show("ContractContent"))
                     {
-                        ComposeTitle(column, Msg("PdfSealApplicationTitle"));
-
-                        var row1 = new List<PdfField>();
-                        if (show("FormNo")) row1.Add(new PdfField(Msg("PdfFormNo"), form.FormNo, Width: FirstValueCellWidth));
-                        if (show("ApplyDate")) row1.Add(new PdfField(Msg("PdfApplicantDate"), form.ApplicantDate.ToString("yyyy-MM-dd")));
-                        ComposeFieldRow(column, row1);
-
-                        var row2 = new List<PdfField>();
-                        if (show("UserNo")) row2.Add(new PdfField(Msg("PdfUserNo"), form.ApplicantUserNo, Weight: 0.7f));
-                        if (show("UserName")) row2.Add(new PdfField(Msg("PdfUserName"), form.ApplicantUserName, Weight: 0.7f));
-                        if (show("Department")) row2.Add(new PdfField(Msg("PdfDepartment"), form.ApplicantDeptName, Weight: 1.6f));
-                        ComposeFieldRow(column, row2);
-
-                        if (show("SealCompany"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealCompany"), form.SealCompanyName ?? string.Empty) });
-                        }
-
-                        if (show("SealDocName"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealDocName"), form.SealDocName ?? string.Empty, MinHeight: 30f) });
-                        }
-
-                        if (show("SealCategory"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealCategory"), BuildSealCategoryText(form)) });
-                        }
-
-                        if (form.SealOther && show("SealCategory"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealOtherDesc"), form.SealOtherDesc ?? string.Empty) });
-                        }
-
-                        if (show("Counterparty"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfCounterparty"), form.Counterparty ?? string.Empty, MinHeight: 26f) });
-                        }
-
-                        if (showSupplierFields && show("SupplierCode"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSupplierCode"), form.SupplierCode ?? string.Empty) });
-                        }
-
-                        if (show("SealReason"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealReason"), form.SealReason ?? string.Empty, MinHeight: 26f) });
-                        }
-
-                        if (show("IsContract"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfIsContract"), YesNo(form.IsContract)) });
-                        }
-
-                        if (isContract && show("LegalNo"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalNo"), form.LegalNo ?? string.Empty) });
-                        }
-
-                        if (isContract && show("ContractType"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfContractType"), BuildContractTypeText(form)) });
-                        }
-
-                        if (isNonContract && show("NonContractType"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfNonContractType"), BuildNonContractTypeText(form)) });
-                        }
-
-                        if (showSupplierFields && show("PurchaseOrderNo"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfPurchaseOrderNo"), form.PurchaseOrderNo ?? string.Empty) });
-                        }
-
-                        if (show("VoidOrderNo"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfVoidOrderNo"), form.VoidOrderNo ?? string.Empty) });
-                        }
-
-                        if (isContract && show("SealLocation"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfSealLocation"), BuildSealLocationText(form)) });
-                        }
-
-                        if (isContract && show("ContractContent"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfContractYears"), string.IsNullOrWhiteSpace(form.ContractYears) ? string.Empty : form.ContractYears),
-                                new PdfField(Msg("PdfContractPeriod"), $"{form.ContractStartDate?.ToString("yyyy-MM-dd")} ~ {form.ContractEndDate?.ToString("yyyy-MM-dd")}")
-                            });
-
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfContractSubject"), form.ContractSubject ?? string.Empty, MinHeight: 26f) });
-
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfContractQuantity"), form.ContractQuantity?.ToString("0.##") ?? string.Empty),
-                                new PdfField(Msg("PdfContractPrice"), form.ContractPriceType == "Monthly" ? Msg("PdfContractPriceMonthly") : (form.ContractPriceType == "Total" ? Msg("PdfContractPriceTotal") : string.Empty))
-                            });
-
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfCurrency"), form.CurrencyName ?? string.Empty) });
-
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfAmountExclTax"), form.AmountExclTax?.ToString("#,##0.##") ?? string.Empty),
-                                new PdfField(Msg("PdfAmountInclTax"), form.AmountInclTax?.ToString("#,##0.##") ?? string.Empty)
-                            });
-
-                            ComposeFieldRow(column, new List<PdfField>
-                            {
-                                new PdfField(Msg("PdfGuarantee"), form.Guarantee ?? string.Empty),
-                                new PdfField(Msg("PdfAcceptanceDefined"), YesNo(form.AcceptanceDefined))
-                            });
-                        }
-
-                        if (show("RequiredDocs"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfRequiredDocs"), BuildRequiredDocsText(form)) });
-                        }
-
-                        if (show("LegalConfirm"))
-                        {
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalDocsComplete"), YesNo(form.LegalDocsComplete)) });
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalAmountConsistent"), YesNo(form.LegalAmountConsistent)) });
-                            ComposeFieldRow(column, new List<PdfField> { new PdfField(Msg("PdfLegalIsStandardContract"), YesNo(form.LegalIsStandardContract)) });
-                        }
-
-                        if (show("Upload"))
-                        {
-                            ComposeAttachmentTable(column, form.Attachment);
-                        }
-
-                        if (show("AddReview"))
-                        {
-                            ComposeAddReviewTable(column, form.AddReview);
-                        }
-
-                        ComposeReviewRecordTable(column, form.ReviewRecord);
-                    });
+                        ComposeSealContract(column, form);
+                    }
+                    if (show("RequiredDocs"))
+                    {
+                        SealChoices(column, "PdfRequiredDocs", 5,
+                            ("PdfReqDocContract", form.ReqDocContract), ("PdfReqDocSpec", form.ReqDocSpec),
+                            ("PdfReqDocQuotation", form.ReqDocQuotation), ("PdfReqDocAcceptance", form.ReqDocAcceptance),
+                            ("PdfReqDocOther", form.ReqDocOther));
+                    }
+                    if (show("LegalConfirm"))
+                    {
+                        ComposeSealLegal(column, form);
+                    }
+                    if (show("Upload") || form.Attachment.Count > 0)
+                    {
+                        ComposeFormAttachments(column, "PdfAttachment", form.Attachment.Select(a => (a.AttachmentName, FormatAttachmentSize(a.AttachmentSize))));
+                    }
+                    if ((show("UploadCustodian") || show("DownloadCustodian")) &&
+                        (form.CurrentStepId == null || form.IsCustodianStep || form.CustodianAttachment.Count > 0))
+                    {
+                        ComposeFormAttachments(column, "PdfSealCustodianAttachments", form.CustodianAttachment.Select(a => (a.AttachmentName, FormatAttachmentSize(a.AttachmentSize))));
+                    }
+                    if (show("AddReview") && show("AddReivew"))
+                    {
+                        ComposeFixedReviewers(column, form.AddReview);
+                    }
+                    ComposeReviewRecordTable(column, form.ReviewRecord);
                 });
-            });
-
+            }));
             return GeneratePdfStream(document);
         }
 
-        private string YesNo(bool? value) => value == true ? Msg("PdfYes") : (value == false ? Msg("PdfNo") : string.Empty);
-
-        private string BuildSealCategoryText(SealApplicationDto form)
+        private void ComposeSealDetails(ColumnDescriptor column, SealApplicationDto form, Func<string, bool> show)
         {
-            var items = new List<string>();
-            if (form.SealOfficial) items.Add(Msg("PdfSealOfficial"));
-            if (form.SealStamp) items.Add(Msg("PdfSealStamp"));
-            if (form.SealSigningBar) items.Add(Msg("PdfSealSigningBar"));
-            if (form.SealContract) items.Add(Msg("PdfSealContractSeal"));
-            if (form.SealOther) items.Add(Msg("PdfSealOther"));
-            return string.Join("、", items);
+            if (show("FormNo") || show("ApplyDate"))
+            {
+                FormLine(column).Row(row =>
+                {
+                    row.Spacing(10);
+                    if (show("FormNo")) FormInput(row.RelativeItem(), "PdfFormNo", form.FormNo);
+                    if (show("ApplyDate")) FormInput(row.RelativeItem(), "PdfApplicantDate", form.ApplicantDate.ToString("yyyy-MM-dd"));
+                    row.RelativeItem();
+                });
+            }
+            if (show("UserNo") || show("UserName") || show("Department"))
+            {
+                FormLine(column).Row(row =>
+                {
+                    row.Spacing(10);
+                    if (show("UserNo")) FormInput(row.RelativeItem(), "PdfSealUserNo", form.ApplicantUserNo);
+                    if (show("UserName")) FormInput(row.RelativeItem(), "PdfSealUserName", form.ApplicantUserName);
+                    if (show("Department")) FormInput(row.RelativeItem(), "PdfSealDepartment", form.ApplicantDeptName);
+                });
+            }
+            if (show("SealCompany") || show("SealDocName") || show("SealCategory"))
+            {
+                column.Item().EnsureSpace(42).PaddingVertical(7).LineHorizontal(0.6f).LineColor(BorderColor);
+            }
+            if (show("SealCompany"))
+            {
+                FormLine(column).Row(row =>
+                {
+                    row.Spacing(10);
+                    FormInput(row.RelativeItem(2), "PdfSealCompany", string.IsNullOrWhiteSpace(form.SealCompanyName) ? form.SealCompany : form.SealCompanyName);
+                    row.RelativeItem();
+                });
+            }
+            if (show("SealDocName")) FormInput(FormLine(column), "PdfSealDocName", form.SealDocName, 42);
+            if (show("SealCategory"))
+            {
+                SealChoices(column, "PdfSealCategory", 3,
+                    ("PdfSealOfficial", form.SealOfficial), ("PdfSealStamp", form.SealStamp),
+                    ("PdfSealSigningBar", form.SealSigningBar), ("PdfSealContractSeal", form.SealContract),
+                    ("PdfSealOther", form.SealOther));
+                if (form.SealOther) FormInput(FormLine(column), "PdfSealOtherDesc", form.SealOtherDesc);
+            }
         }
 
-        private string BuildContractTypeText(SealApplicationDto form)
+        private void ComposeSealPurpose(ColumnDescriptor column, SealApplicationDto form, Func<string, bool> show)
         {
-            var items = new List<string>();
-            if (form.ContractTypeConfidential) items.Add(Msg("PdfContractTypeConfidential"));
-            if (form.ContractTypeSales) items.Add(Msg("PdfContractTypeSales"));
-            if (form.ContractTypeLease) items.Add(Msg("PdfContractTypeLease"));
-            if (form.ContractTypeMaintenance) items.Add(Msg("PdfContractTypeMaintenance"));
-            if (form.ContractTypeFixedAsset) items.Add(Msg("PdfContractTypeFixedAsset"));
-            if (form.ContractTypeContracting) items.Add(Msg("PdfContractTypeContracting"));
-            if (form.ContractTypeLabor) items.Add(Msg("PdfContractTypeLabor"));
-            if (form.ContractTypeSupplier) items.Add(Msg("PdfContractTypeSupplier"));
-            if (form.ContractTypeOther) items.Add(Msg("PdfContractTypeOther"));
-            return string.Join("、", items);
+            var contract = form.IsContract == true;
+            var supplier = contract && (form.ContractTypeFixedAsset || form.ContractTypeContracting);
+            var location = contract && show("SealLocation");
+            SealDivider(column, "PdfSealPurpose");
+            if (show("Counterparty")) FormInput(FormLine(column), "PdfCounterparty", form.Counterparty, 30);
+            if (show("SealReason")) FormInput(FormLine(column), "PdfSealReason", form.SealReason, 30);
+            if (show("IsContract") || location)
+            {
+                FormLine(column).Row(row =>
+                {
+                    row.Spacing(10);
+                    if (show("IsContract"))
+                        FormInputField(row.RelativeItem(), "PdfIsContract", c => SealYesNo(c, form.IsContract));
+                    if (location)
+                        FormInputField(row.RelativeItem(), "PdfSealLocation", c => SealOptions(c, 2, false,
+                            ("PdfSealLocationLocal", form.SealLocationLocal), ("PdfSealLocationTaipei", form.SealLocationTaipei)));
+                    if (!location || !show("IsContract")) row.RelativeItem();
+                });
+            }
+            if (contract && show("ContractType"))
+            {
+                SealChoices(column, "PdfContractType", 3,
+                    ("PdfContractTypeConfidential", form.ContractTypeConfidential), ("PdfContractTypeSales", form.ContractTypeSales),
+                    ("PdfContractTypeLease", form.ContractTypeLease), ("PdfContractTypeMaintenance", form.ContractTypeMaintenance),
+                    ("PdfContractTypeFixedAsset", form.ContractTypeFixedAsset), ("PdfContractTypeContracting", form.ContractTypeContracting),
+                    ("PdfContractTypeLabor", form.ContractTypeLabor), ("PdfContractTypeSupplier", form.ContractTypeSupplier),
+                    ("PdfContractTypeOther", form.ContractTypeOther));
+            }
+            if (form.IsContract == false && show("NonContractType"))
+            {
+                SealChoices(column, "PdfNonContractType", 3,
+                    ("PdfNonContractAcceptance", form.NonContractAcceptance), ("PdfNonContractCustoms", form.NonContractCustoms),
+                    ("PdfNonContractPacking", form.NonContractPacking), ("PdfNonContractInvoice", form.NonContractInvoice),
+                    ("PdfNonContractStatement", form.NonContractStatement), ("PdfNonContractOther", form.NonContractOther));
+            }
+            if (supplier && (show("SupplierCode") || show("PurchaseOrderNo")))
+            {
+                FormLine(column).Row(row =>
+                {
+                    row.Spacing(10);
+                    if (show("SupplierCode")) FormInput(row.RelativeItem(), "PdfSupplierCode", form.SupplierCode);
+                    if (show("PurchaseOrderNo")) FormInput(row.RelativeItem(), "PdfPurchaseOrderNo", form.PurchaseOrderNo);
+                    if (!show("SupplierCode") || !show("PurchaseOrderNo")) row.RelativeItem();
+                });
+            }
+            if ((contract && show("LegalNo")) || show("VoidOrderNo"))
+            {
+                FormLine(column).Row(row =>
+                {
+                    row.Spacing(10);
+                    if (contract && show("LegalNo")) FormInput(row.RelativeItem(), "PdfLegalNo", form.LegalNo);
+                    if (show("VoidOrderNo")) FormInput(row.RelativeItem(), "PdfVoidOrderNo", form.VoidOrderNo);
+                    if (!contract || !show("LegalNo") || !show("VoidOrderNo")) row.RelativeItem();
+                });
+            }
         }
 
-        private string BuildNonContractTypeText(SealApplicationDto form)
+        private void ComposeSealContract(ColumnDescriptor column, SealApplicationDto form)
         {
-            var items = new List<string>();
-            if (form.NonContractAcceptance) items.Add(Msg("PdfNonContractAcceptance"));
-            if (form.NonContractCustoms) items.Add(Msg("PdfNonContractCustoms"));
-            if (form.NonContractPacking) items.Add(Msg("PdfNonContractPacking"));
-            if (form.NonContractInvoice) items.Add(Msg("PdfNonContractInvoice"));
-            if (form.NonContractStatement) items.Add(Msg("PdfNonContractStatement"));
-            if (form.NonContractOther) items.Add(Msg("PdfNonContractOther"));
-            return string.Join("、", items);
+            string Amount(decimal? value) => value.HasValue
+                ? value.Value.ToString("#,##0.############################", System.Globalization.CultureInfo.InvariantCulture) + " " + Msg("PdfSealCurrencyUnit")
+                : string.Empty;
+            SealDivider(column, "PdfSealContractContent");
+            FormInput(FormLine(column), "PdfContractSubject", form.ContractSubject, 30);
+            FormLine(column).Row(row =>
+            {
+                row.Spacing(10);
+                var years = string.IsNullOrWhiteSpace(form.ContractYears) ? "" : $"{form.ContractYears} {Msg("PdfSealYearUnit")}";
+                var period = form.ContractStartDate == null && form.ContractEndDate == null
+                    ? "" : $"{form.ContractStartDate:yyyy-MM-dd} ~ {form.ContractEndDate:yyyy-MM-dd}";
+                FormInput(row.RelativeItem(), "PdfContractYears", years);
+                FormInput(row.RelativeItem(2), "PdfContractPeriod", period);
+            });
+            FormLine(column).Row(row =>
+            {
+                row.Spacing(10);
+                FormInput(row.RelativeItem(), "PdfContractQuantity", form.ContractQuantity?.ToString("G29"));
+                FormInputField(row.RelativeItem(), "PdfContractPrice", c => SealOptions(c, 2, true,
+                    ("PdfContractPriceMonthly", form.ContractPriceType == "Monthly"), ("PdfContractPriceTotal", form.ContractPriceType == "Total")));
+            });
+            FormLine(column).Row(row =>
+            {
+                row.Spacing(10);
+                FormInput(row.RelativeItem(), "PdfCurrency", string.IsNullOrWhiteSpace(form.CurrencyName) ? form.Currency : form.CurrencyName);
+                FormInput(row.RelativeItem(), "PdfAmountExclTax", Amount(form.AmountExclTax));
+                FormInput(row.RelativeItem(), "PdfAmountInclTax", Amount(form.AmountInclTax));
+            });
+            FormLine(column).Row(row =>
+            {
+                row.Spacing(10);
+                FormInput(row.RelativeItem(), "PdfGuarantee", form.Guarantee);
+                FormInputField(row.RelativeItem(), "PdfAcceptanceDefined", c => SealYesNo(c, form.AcceptanceDefined), 124);
+            });
         }
 
-        private string BuildSealLocationText(SealApplicationDto form)
+        private void ComposeSealLegal(ColumnDescriptor column, SealApplicationDto form)
         {
-            var items = new List<string>();
-            if (form.SealLocationLocal) items.Add(Msg("PdfSealLocationLocal"));
-            if (form.SealLocationTaipei) items.Add(Msg("PdfSealLocationTaipei"));
-            return string.Join("、", items);
+            FormInputField(FormLine(column), "PdfLegalConfirm", c => c.Column(questions =>
+            {
+                questions.Spacing(7);
+                void Question(string key, bool? answer)
+                {
+                    questions.Item().Text(Msg(key));
+                    SealYesNo(questions.Item(), answer);
+                }
+                Question("PdfLegalDocsComplete", form.LegalDocsComplete);
+                Question("PdfLegalAmountConsistent", form.LegalAmountConsistent);
+                Question("PdfLegalIsStandardContract", form.LegalIsStandardContract);
+            }));
+            FormLine(column).PaddingLeft(FormInputLabelWidth).Border(0.5f).BorderColor(BorderColor)
+                .CornerRadius(3).Background("#FAFAFA").Padding(9).Column(note =>
+                {
+                    note.Spacing(3);
+                    note.Item().Text(Msg("PdfSealLegalNoteTitle")).SemiBold();
+                    for (var i = 1; i <= 6; i++)
+                        note.Item().Text(Msg($"PdfSealLegalNote{i}")).FontSize(8).FontColor(LabelTextColor);
+                });
         }
 
-        private string BuildRequiredDocsText(SealApplicationDto form)
+        private void FormGridRow(ColumnDescriptor column, Func<string, bool> show,
+            params (string Field, string Label, string? Value)[] fields)
         {
-            var items = new List<string>();
-            if (form.ReqDocContract) items.Add(Msg("PdfReqDocContract"));
-            if (form.ReqDocSpec) items.Add(Msg("PdfReqDocSpec"));
-            if (form.ReqDocQuotation) items.Add(Msg("PdfReqDocQuotation"));
-            if (form.ReqDocAcceptance) items.Add(Msg("PdfReqDocAcceptance"));
-            if (form.ReqDocOther) items.Add(Msg("PdfReqDocOther"));
-            return string.Join("、", items);
+            var visible = fields.Where(field => show(field.Field)).ToArray();
+            if (visible.Length == 0) return;
+
+            FormLine(column).Row(row =>
+            {
+                row.Spacing(10);
+                foreach (var field in visible)
+                    FormInput(row.RelativeItem(), field.Label, field.Value);
+                for (var i = visible.Length; i < 3; i++)
+                    row.RelativeItem();
+            });
+        }
+
+        private const float FormInputLabelWidth = 62;
+
+        private static IContainer FormLine(ColumnDescriptor column) => column.Item().PreventPageBreak().PaddingBottom(9);
+
+        private void SealDivider(ColumnDescriptor column, string key)
+        {
+            column.Item().EnsureSpace(65).PaddingTop(6).PaddingBottom(14).Row(row =>
+            {
+                row.RelativeItem().AlignMiddle().LineHorizontal(0.6f).LineColor(BorderColor);
+                row.AutoItem().PaddingHorizontal(10).Text(Msg(key)).SemiBold().FontColor(LabelTextColor);
+                row.RelativeItem().AlignMiddle().LineHorizontal(0.6f).LineColor(BorderColor);
+            });
+        }
+
+        private void FormInputField(IContainer container, string key, Action<IContainer> content, float labelWidth = FormInputLabelWidth)
+        {
+            container.Row(row =>
+            {
+                row.ConstantItem(labelWidth).PaddingRight(4).AlignMiddle().Text(Msg(key)).FontColor(LabelTextColor);
+                content(row.RelativeItem().AlignMiddle());
+            });
+        }
+
+        private void FormInput(IContainer container, string key, string? value, float height = 19)
+        {
+            FormInputField(container, key, c => FormInputBox(c, height).Text(value ?? ""));
+        }
+
+        private static IContainer FormInputBox(IContainer container, float height) =>
+            container.MinHeight(height).Border(0.5f).BorderColor(BorderColor)
+                .CornerRadius(2).Background(LabelBgColor).PaddingHorizontal(6).PaddingVertical(4);
+
+        private void SealChoices(ColumnDescriptor column, string key, int count, params (string Key, bool Selected)[] options)
+        {
+            FormInputField(FormLine(column), key, c => SealOptions(c, count, false, options));
+        }
+
+        private void SealYesNo(IContainer container, bool? value)
+        {
+            SealOptions(container.Width(90), 2, true, ("PdfYes", value == true), ("PdfNo", value == false));
+        }
+
+        private void SealOptions(IContainer container, int count, bool radio, params (string Key, bool Selected)[] options)
+        {
+            container.Column(lines =>
+            {
+                lines.Spacing(6);
+                foreach (var group in options.Chunk(count))
+                {
+                    lines.Item().Row(row =>
+                    {
+                        row.Spacing(5);
+                        foreach (var option in group)
+                        {
+                            row.RelativeItem().Row(item =>
+                            {
+                                item.ConstantItem(9).PaddingTop(2).Height(9).Svg(SealMark(radio, option.Selected));
+                                item.RelativeItem().PaddingLeft(4).Text(Msg(option.Key)).FontSize(8.5f);
+                            });
+                        }
+                        for (var i = group.Length; i < count; i++) row.RelativeItem();
+                    });
+                }
+            });
+        }
+
+        private static string SealMark(bool radio, bool selected)
+        {
+            var outline = radio ? "<circle cx='7' cy='7' r='6'/>" : "<rect x='1' y='1' width='12' height='12' rx='1'/>";
+            var mark = radio
+                ? "<circle cx='7' cy='7' r='3.4' fill='#303133'/>"
+                : "<path d='M3 7 L6 10 L11 4' fill='none' stroke='#303133' stroke-width='2'/>";
+            return $"<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><g stroke='#909399' fill='#F5F7FA'>{outline}</g>{(selected ? mark : "")}</svg>";
+        }
+
+        private static string FormatAttachmentSize(int size) => size < 1024 ? $"{size} KB" : $"{size / 1024d:F2} MB";
+
+        private void ComposeFormAttachments(ColumnDescriptor column, string key, IEnumerable<(string Name, string Size)> files)
+        {
+            FormInputField(column.Item().EnsureSpace(50).PaddingVertical(8), key, c => c.Table(table =>
+            {
+                table.ColumnsDefinition(widths =>
+                {
+                    widths.ConstantColumn(32);
+                    widths.RelativeColumn();
+                    widths.ConstantColumn(76);
+                });
+                table.Header(header =>
+                {
+                    header.Cell().Element(HeaderCell).AlignCenter().Text("#");
+                    header.Cell().Element(HeaderCell).Text(Msg("PdfAttachmentName"));
+                    header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfAttachmentSize"));
+                });
+                var index = 0;
+                foreach (var (name, size) in files)
+                {
+                    table.Cell().Element(BodyCell).AlignCenter().Text((++index).ToString());
+                    table.Cell().Element(BodyCell).Text(name);
+                    table.Cell().Element(BodyCell).AlignCenter().Text(size);
+                }
+                if (index == 0)
+                    table.Cell().ColumnSpan(3).Element(BodyCell).PaddingVertical(6).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
+            }));
+        }
+
+        private void ComposeFixedReviewers(ColumnDescriptor column, List<FormAddReviewDto> reviewers)
+        {
+            column.Item().PreventPageBreak().PaddingVertical(12).Column(section =>
+            {
+                section.Item().PaddingBottom(12).LineHorizontal(0.6f).LineColor(BorderColor);
+                FormInputField(section.Item(), "PdfSealAddReview", c => c.Table(table =>
+                {
+                    table.ColumnsDefinition(widths =>
+                    {
+                        widths.ConstantColumn(42);
+                        widths.RelativeColumn(4);
+                        widths.RelativeColumn(1.5f);
+                        widths.RelativeColumn(2);
+                    });
+                    table.Header(header =>
+                    {
+                        header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfAddReviewOrder")).FontColor(LabelTextColor);
+                        header.Cell().Element(HeaderCell).Text(Msg("PdfAddReviewDept")).FontColor(LabelTextColor);
+                        header.Cell().Element(HeaderCell).Text(Msg("PdfSealReviewUserNo")).FontColor(LabelTextColor);
+                        header.Cell().Element(HeaderCell).Text(Msg("PdfSealReviewName")).FontColor(LabelTextColor);
+                    });
+                    foreach (var reviewer in BuildFixedAddReviewRows(reviewers))
+                    {
+                        table.Cell().Element(BodyCell).AlignCenter().Text(reviewer.SortOrder.ToString());
+                        table.Cell().Element(BodyCell).Text(reviewer.DeptName);
+                        table.Cell().Element(BodyCell).Text(reviewer.UserNo);
+                        table.Cell().Element(BodyCell).Text(reviewer.UserName);
+                    }
+                }));
+            });
+        }
+
+        private static List<FormAddReviewDto> BuildFixedAddReviewRows(List<FormAddReviewDto> reviewers)
+        {
+            var rows = Enumerable.Range(1, 5).Select(order => new FormAddReviewDto { SortOrder = order }).ToList();
+            foreach (var reviewer in reviewers.Where(item => item.UserId != 0))
+            {
+                var row = reviewer.SortOrder >= 1 && reviewer.SortOrder <= rows.Count
+                    ? rows[reviewer.SortOrder - 1]
+                    : rows.FirstOrDefault(item => item.UserId == 0);
+                if (row == null) continue;
+                row.UserId = reviewer.UserId;
+                row.UserNo = reviewer.UserNo;
+                row.UserName = reviewer.UserName;
+                row.DeptName = reviewer.DeptName;
+            }
+            return rows;
         }
 
         #endregion
@@ -1362,9 +1458,14 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
 
         private void ComposeAttachmentTable(ColumnDescriptor column, List<FormAttachmentDto> attachments)
         {
+            ComposeAttachmentTable(column, "PdfAttachment", attachments.Select(a => (a.AttachmentName, $"{a.AttachmentSize} KB")));
+        }
+
+        private void ComposeAttachmentTable(ColumnDescriptor column, string labelKey, IEnumerable<(string Name, string Size)> files)
+        {
             column.Item().PaddingBottom(10).Row(row =>
             {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg("PdfAttachment")).FontColor(LabelTextColor);
+                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(Msg(labelKey)).FontColor(LabelTextColor);
                 row.RelativeItem().Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
@@ -1381,18 +1482,17 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                         header.Cell().Element(HeaderCell).AlignCenter().Text(Msg("PdfAttachmentSize")).FontColor(LabelTextColor);
                     });
 
-                    if (attachments.Count == 0)
+                    var index = 0;
+                    foreach (var (name, size) in files)
                     {
-                        table.Cell().ColumnSpan(3).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
-                        return;
+                        table.Cell().Element(BodyCell).Text((++index).ToString());
+                        table.Cell().Element(BodyCell).Text(name);
+                        table.Cell().Element(BodyCell).AlignCenter().Text(size);
                     }
 
-                    var index = 1;
-                    foreach (var attachment in attachments)
+                    if (index == 0)
                     {
-                        table.Cell().Element(BodyCell).Text(index++.ToString());
-                        table.Cell().Element(BodyCell).Text(attachment.AttachmentName);
-                        table.Cell().Element(BodyCell).AlignCenter().Text($"{attachment.AttachmentSize} KB");
+                        table.Cell().ColumnSpan(3).Element(BodyCell).AlignCenter().Text(Msg("PdfNoData")).FontColor(MutedTextColor);
                     }
                 });
             });

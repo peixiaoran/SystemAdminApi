@@ -289,7 +289,7 @@
     <value>传签单</value>
   </data>
   <data name="PdfIssueDept" xml:space="preserve">
-    <value>发文单位</value>
+    <value>发文部门</value>
   </data>
   <data name="PdfCirculationPurpose" xml:space="preserve">
     <value>传签目的</value>
@@ -327,8 +327,14 @@
   <data name="PdfReturnTravel" xml:space="preserve">
     <value>返程交通</value>
   </data>
-  <data name="PdfTripPeriod" xml:space="preserve">
-    <value>出差期间</value>
+  <data name="PdfGridFormNo" xml:space="preserve">
+    <value>表单编号</value>
+  </data>
+  <data name="PdfTripStartDate" xml:space="preserve">
+    <value>开始日期</value>
+  </data>
+  <data name="PdfTripEndDate" xml:space="preserve">
+    <value>结束日期</value>
   </data>
   <data name="PdfTripDays" xml:space="preserve">
     <value>出差天数</value>
@@ -430,10 +436,10 @@
     <value>用印申请单</value>
   </data>
   <data name="PdfSealCompany" xml:space="preserve">
-    <value>申请用印法人</value>
+    <value>用印法人</value>
   </data>
   <data name="PdfSealDocName" xml:space="preserve">
-    <value>用印文件名称/份数</value>
+    <value>文件名称</value>
   </data>
   <data name="PdfSealCategory" xml:space="preserve">
     <value>印章类别</value>
@@ -499,7 +505,7 @@
     <value>保证</value>
   </data>
   <data name="PdfAcceptanceDefined" xml:space="preserve">
-    <value>设备类合同是否已明确验收内容及验收标准</value>
+    <value>设备合同验收要求是否明确</value>
   </data>
   <data name="PdfRequiredDocs" xml:space="preserve">
     <value>需检附资料</value>
@@ -644,5 +650,59 @@
   </data>
   <data name="SealReasonRequired" xml:space="preserve">
     <value>请输入事由</value>
+  </data>
+  <data name="PdfSealYearUnit" xml:space="preserve">
+    <value>年</value>
+  </data>
+  <data name="PdfSealCurrencyUnit" xml:space="preserve">
+    <value>元</value>
+  </data>
+  <data name="PdfSealCustodianAttachments" xml:space="preserve">
+    <value>保管人上传文件</value>
+  </data>
+  <data name="PdfSealLegalNoteTitle" xml:space="preserve">
+    <value>合同必备文件</value>
+  </data>
+  <data name="PdfSealLegalNote1" xml:space="preserve">
+    <value>3.1 所有合约原则上使用 ESON 制式合约（并附供应商建档资料），如有修改需总经理核准</value>
+  </data>
+  <data name="PdfSealLegalNote2" xml:space="preserve">
+    <value>3.2 除 3.1 外必备附件如下：</value>
+  </data>
+  <data name="PdfSealLegalNote3" xml:space="preserve">
+    <value>固定资产类：1. 经权责主管核准之固定资产采购单、设备需求及效益分析表、设备投资计划书或设备资讯需求申请单；2. 验收内容及验收标准</value>
+  </data>
+  <data name="PdfSealLegalNote4" xml:space="preserve">
+    <value>维修、修缮类：1. 系统费用支出申请单；2. 两家以上询比议价单</value>
+  </data>
+  <data name="PdfSealLegalNote5" xml:space="preserve">
+    <value>其他（涉及单价或总价）：1. 两家以上询比议价单</value>
+  </data>
+  <data name="PdfSealLegalNote6" xml:space="preserve">
+    <value>旧合约续签：1. 附旧合约；2. 以上 3 点规定之必备文件</value>
+  </data>
+  <data name="PdfSealUserNo" xml:space="preserve">
+    <value>用户工号</value>
+  </data>
+  <data name="PdfSealUserName" xml:space="preserve">
+    <value>用户姓名</value>
+  </data>
+  <data name="PdfSealDepartment" xml:space="preserve">
+    <value>用户部门</value>
+  </data>
+  <data name="PdfSealPurpose" xml:space="preserve">
+    <value>用印事由</value>
+  </data>
+  <data name="PdfSealContractContent" xml:space="preserve">
+    <value>合同内容</value>
+  </data>
+  <data name="PdfSealAddReview" xml:space="preserve">
+    <value>加审人员</value>
+  </data>
+  <data name="PdfSealReviewUserNo" xml:space="preserve">
+    <value>工号</value>
+  </data>
+  <data name="PdfSealReviewName" xml:space="preserve">
+    <value>姓名</value>
   </data>
 </root>

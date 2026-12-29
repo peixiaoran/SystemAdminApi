@@ -286,7 +286,7 @@
     <value>Failed to remove additional reviewer</value>
   </data>
   <data name="PdfDocumentCirculateTitle" xml:space="preserve">
-    <value>Document Circulation</value>
+    <value>Document Circulate</value>
   </data>
   <data name="PdfIssueDept" xml:space="preserve">
     <value>Issuing Dept</value>
@@ -327,14 +327,20 @@
   <data name="PdfReturnTravel" xml:space="preserve">
     <value>Return</value>
   </data>
-  <data name="PdfTripPeriod" xml:space="preserve">
-    <value>Trip Period</value>
+  <data name="PdfGridFormNo" xml:space="preserve">
+    <value>Form No</value>
+  </data>
+  <data name="PdfTripStartDate" xml:space="preserve">
+    <value>Start Date</value>
+  </data>
+  <data name="PdfTripEndDate" xml:space="preserve">
+    <value>End Date</value>
   </data>
   <data name="PdfTripDays" xml:space="preserve">
     <value>Trip Days</value>
   </data>
   <data name="PdfJobDescription" xml:space="preserve">
-    <value>Job Description</value>
+    <value>Job Desc</value>
   </data>
   <data name="PdfInformationRequestTitle" xml:space="preserve">
     <value>Information Request</value>
@@ -508,22 +514,22 @@
     <value>Seal Application Form</value>
   </data>
   <data name="PdfSealCompany" xml:space="preserve">
-    <value>Seal Applying Entity</value>
+    <value>Seal Co.</value>
   </data>
   <data name="PdfSealDocName" xml:space="preserve">
-    <value>Seal Document Name/Copies</value>
+    <value>Seal Docs</value>
   </data>
   <data name="PdfSealCategory" xml:space="preserve">
-    <value>Seal Category</value>
+    <value>Seal Type</value>
   </data>
   <data name="PdfSealOtherDesc" xml:space="preserve">
-    <value>Other Description</value>
+    <value>Other Note</value>
   </data>
   <data name="PdfCounterparty" xml:space="preserve">
     <value>Recipient</value>
   </data>
   <data name="PdfSupplierCode" xml:space="preserve">
-    <value>Supplier Code</value>
+    <value>Supplier</value>
   </data>
   <data name="PdfSealReason" xml:space="preserve">
     <value>Reason</value>
@@ -535,70 +541,70 @@
     <value>Legal No.</value>
   </data>
   <data name="PdfContractType" xml:space="preserve">
-    <value>Contract Type</value>
+    <value>Contract</value>
   </data>
   <data name="PdfNonContractType" xml:space="preserve">
-    <value>Non-Contract Type</value>
+    <value>Non-Contract</value>
   </data>
   <data name="PdfPurchaseOrderNo" xml:space="preserve">
-    <value>Purchase Order No.</value>
+    <value>PO No.</value>
   </data>
   <data name="PdfVoidOrderNo" xml:space="preserve">
-    <value>Void Order No.</value>
+    <value>Void No.</value>
   </data>
   <data name="PdfSealLocation" xml:space="preserve">
-    <value>Seal Location</value>
+    <value>Location</value>
   </data>
   <data name="PdfContractYears" xml:space="preserve">
-    <value>Contract Term</value>
+    <value>Years</value>
   </data>
   <data name="PdfContractPeriod" xml:space="preserve">
-    <value>Contract Period</value>
+    <value>Period</value>
   </data>
   <data name="PdfContractSubject" xml:space="preserve">
-    <value>Contract Subject</value>
+    <value>Subject</value>
   </data>
   <data name="PdfContractQuantity" xml:space="preserve">
-    <value>Contract Quantity</value>
+    <value>Qty</value>
   </data>
   <data name="PdfContractPrice" xml:space="preserve">
-    <value>Contract Price</value>
+    <value>Price Type</value>
   </data>
   <data name="PdfCurrency" xml:space="preserve">
     <value>Currency</value>
   </data>
   <data name="PdfAmountExclTax" xml:space="preserve">
-    <value>Amount (Excl. Tax)</value>
+    <value>Excl. Tax</value>
   </data>
   <data name="PdfAmountInclTax" xml:space="preserve">
-    <value>Amount (Incl. Tax)</value>
+    <value>Incl. Tax</value>
   </data>
   <data name="PdfGuarantee" xml:space="preserve">
     <value>Guarantee</value>
   </data>
   <data name="PdfAcceptanceDefined" xml:space="preserve">
-    <value>Acceptance Content &amp; Standards Defined</value>
+    <value>Acceptance</value>
   </data>
   <data name="PdfRequiredDocs" xml:space="preserve">
-    <value>Required Documents</value>
+    <value>Req. Docs</value>
   </data>
   <data name="PdfLegalConfirm" xml:space="preserve">
-    <value>Legal Confirmation</value>
+    <value>Legal Check</value>
   </data>
   <data name="PdfLegalDocsComplete" xml:space="preserve">
-    <value>1. Required contract documents complete</value>
+    <value>1. Are the required contract documents complete</value>
   </data>
   <data name="PdfLegalAmountConsistent" xml:space="preserve">
-    <value>2. Contract amount consistent with application documents</value>
+    <value>2. Is the contract amount consistent with the application documents</value>
   </data>
   <data name="PdfLegalIsStandardContract" xml:space="preserve">
-    <value>3. Standard contract</value>
+    <value>3. Is it a standard contract</value>
   </data>
   <data name="PdfSealOfficial" xml:space="preserve">
-    <value>Company Seal</value>
+    <value>Company Seal (Official Seal)</value>
   </data>
   <data name="PdfSealStamp" xml:space="preserve">
-    <value>Company Stamp</value>
+    <value>Company Stamp (Small Seal)</value>
   </data>
   <data name="PdfSealSigningBar" xml:space="preserve">
     <value>SIGNING BAR</value>
@@ -722,5 +728,59 @@
   </data>
   <data name="SealReasonRequired" xml:space="preserve">
     <value>Please enter the reason</value>
+  </data>
+  <data name="PdfSealYearUnit" xml:space="preserve">
+    <value>year(s)</value>
+  </data>
+  <data name="PdfSealCurrencyUnit" xml:space="preserve">
+    <value>yuan</value>
+  </data>
+  <data name="PdfSealCustodianAttachments" xml:space="preserve">
+    <value>Custodian</value>
+  </data>
+  <data name="PdfSealLegalNoteTitle" xml:space="preserve">
+    <value>Required Contract Documents</value>
+  </data>
+  <data name="PdfSealLegalNote1" xml:space="preserve">
+    <value>3.1 In principle, all contracts shall use the ESON standard contract (with supplier registration documents). Any modification requires General Manager approval</value>
+  </data>
+  <data name="PdfSealLegalNote2" xml:space="preserve">
+    <value>3.2 In addition to 3.1, the required attachments are as follows:</value>
+  </data>
+  <data name="PdfSealLegalNote3" xml:space="preserve">
+    <value>Fixed assets: 1. Fixed asset purchase order, equipment requirement and benefit analysis, equipment investment plan or IT requirement form approved by the responsible manager; 2. Acceptance content and standards</value>
+  </data>
+  <data name="PdfSealLegalNote4" xml:space="preserve">
+    <value>Repair and maintenance: 1. System expense application form; 2. Quotation/comparison from at least two vendors</value>
+  </data>
+  <data name="PdfSealLegalNote5" xml:space="preserve">
+    <value>Other (involving unit or total price): 1. Quotation/comparison from at least two vendors</value>
+  </data>
+  <data name="PdfSealLegalNote6" xml:space="preserve">
+    <value>Renewal of old contract: 1. Attach the old contract; 2. Required documents listed in the 3 points above</value>
+  </data>
+  <data name="PdfSealUserNo" xml:space="preserve">
+    <value>User No.</value>
+  </data>
+  <data name="PdfSealUserName" xml:space="preserve">
+    <value>User Name</value>
+  </data>
+  <data name="PdfSealDepartment" xml:space="preserve">
+    <value>Department</value>
+  </data>
+  <data name="PdfSealPurpose" xml:space="preserve">
+    <value>Seal Purpose</value>
+  </data>
+  <data name="PdfSealContractContent" xml:space="preserve">
+    <value>Contract Content</value>
+  </data>
+  <data name="PdfSealAddReview" xml:space="preserve">
+    <value>Add-Review</value>
+  </data>
+  <data name="PdfSealReviewUserNo" xml:space="preserve">
+    <value>User No.</value>
+  </data>
+  <data name="PdfSealReviewName" xml:space="preserve">
+    <value>Name</value>
   </data>
 </root>

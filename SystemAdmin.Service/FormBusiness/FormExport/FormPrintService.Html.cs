@@ -21,15 +21,10 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         /// <summary>
         /// 组装富文本栏位行
         /// </summary>
-        private static void ComposeHtmlFieldRow(ColumnDescriptor column, string label, string? html, float minHeight)
+        private void ComposeHtmlFieldRow(ColumnDescriptor column, string labelKey, string? html, float minHeight)
         {
-            column.Item().PaddingBottom(10).Row(row =>
-            {
-                row.ConstantItem(LabelCellWidth).Element(LabelCell).Text(label).FontColor(LabelTextColor);
-                row.RelativeItem()
-                   .Element(container => ValueCell(container, minHeight))
-                   .Column(content => ComposeHtmlContent(content, html));
-            });
+            FormInputField(column.Item().EnsureSpace(minHeight).PaddingBottom(9), labelKey, c =>
+                FormInputBox(c, minHeight).Column(content => ComposeHtmlContent(content, html)));
         }
 
         /// <summary>

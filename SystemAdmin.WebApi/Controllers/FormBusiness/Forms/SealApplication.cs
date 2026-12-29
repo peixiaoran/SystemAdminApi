@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SystemAdmin.Model.FormBusiness.Forms.SealApplication.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.SealApplication.Dto;
+using SystemAdmin.Service.FormBusiness.FormExport;
 using SystemAdmin.Service.FormBusiness.Forms;
 
 namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
@@ -14,10 +15,12 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
     public class SealApplication : ControllerBase
     {
         private readonly SealApplicationService _sealApplicationService;
+        private readonly FormPrintService _formPrintService;
 
-        public SealApplication(SealApplicationService sealApplicationService)
+        public SealApplication(SealApplicationService sealApplicationService, FormPrintService formPrintService)
         {
             _sealApplicationService = sealApplicationService;
+            _formPrintService = formPrintService;
         }
 
         [HttpPost]
@@ -58,6 +61,31 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
         public async Task<Result<bool>> ValidateSealApplication([FromBody] SealApplicationSave save)
         {
             return await _sealApplicationService.ValidateSealApplication(save);
+        }
+
+        [HttpPost]
+        [Tags("表单业务管理-表单Forms")]
+        [EndpointSummary("[用印申请单] 打印PDF")]
+        public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
+        {
+            if (!long.TryParse(formId, out _))
+            {
+                return BadRequest();
+            }
+
+            var form = await _sealApplicationService.GetSealApplication(formId, "View");
+            if (form.Code != 200)
+            {
+                return StatusCode(form.Code, form);
+            }
+
+            var result = await _formPrintService.PrintFormPdf(formId);
+            if (result.Code != 200)
+            {
+                return StatusCode(result.Code, result);
+            }
+
+            return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);
         }
 
         [HttpPost]
