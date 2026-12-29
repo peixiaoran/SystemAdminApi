@@ -3,7 +3,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
     /// <summary>
     /// 审批人员交接通知数据
     /// </summary>
-    public class WorkflowHandoverNoticeDto
+    public class ReviewHandoverNoticeDto
     {
         /// <summary>
         /// 交出人Id
@@ -28,13 +28,13 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         /// <summary>
         /// 待审交接的表单步骤
         /// </summary>
-        public List<WorkflowHandoverTaskKey> Tasks { get; set; } = new();
+        public List<ReviewHandoverTaskKey> Tasks { get; set; } = new();
     }
 
     /// <summary>
     /// 待审交接表单步骤
     /// </summary>
-    public class WorkflowHandoverTaskKey
+    public class ReviewHandoverTaskKey
     {
         /// <summary>
         /// 表单Id

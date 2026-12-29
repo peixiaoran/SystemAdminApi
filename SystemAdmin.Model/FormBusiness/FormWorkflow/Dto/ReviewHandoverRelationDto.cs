@@ -3,23 +3,23 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
     /// <summary>
     /// 用户代理和兼任关系
     /// </summary>
-    public class WorkflowHandoverRelationDto
+    public class ReviewHandoverRelationDto
     {
         /// <summary>
         /// 代理关系
         /// </summary>
-        public List<WorkflowHandoverAgentDto> Agents { get; set; } = new();
+        public List<ReviewHandoverAgentDto> Agents { get; set; } = new();
 
         /// <summary>
         /// 兼任关系
         /// </summary>
-        public List<WorkflowHandoverPartTimeDto> PartTimes { get; set; } = new();
+        public List<ReviewHandoverPartTimeDto> PartTimes { get; set; } = new();
     }
 
     /// <summary>
     /// 用户代理关系
     /// </summary>
-    public class WorkflowHandoverAgentDto
+    public class ReviewHandoverAgentDto
     {
         /// <summary>
         /// 代理方向（Passive 本人被代理、Proactive 本人代理他人）
@@ -50,7 +50,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
     /// <summary>
     /// 用户兼任关系
     /// </summary>
-    public class WorkflowHandoverPartTimeDto
+    public class ReviewHandoverPartTimeDto
     {
         /// <summary>
         /// 兼任部门名称

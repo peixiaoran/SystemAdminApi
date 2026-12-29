@@ -5,8 +5,8 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Entity
     /// <summary>
     /// 审批人员交接记录实体类
     /// </summary>
-    [SugarTable("[Workflow].[WorkflowHandoverRecord]")]
-    public class WorkflowHandoverRecordEntity
+    [SugarTable("[Workflow].[ReviewHandoverRecord]")]
+    public class ReviewHandoverRecordEntity
     {
         /// <summary>
         /// 交接记录Id

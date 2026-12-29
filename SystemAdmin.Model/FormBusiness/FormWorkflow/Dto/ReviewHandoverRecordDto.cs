@@ -6,7 +6,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
     /// <summary>
     /// 审批人员交接记录
     /// </summary>
-    public class WorkflowHandoverRecordDto
+    public class ReviewHandoverRecordDto
     {
         /// <summary>
         /// 交接记录Id

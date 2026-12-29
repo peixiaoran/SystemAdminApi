@@ -5,7 +5,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
     /// <summary>
     /// 交接影响范围查询参数
     /// </summary>
-    public class WorkflowHandoverQuery : PageModel
+    public class ReviewHandoverQuery : PageModel
     {
         /// <summary>
         /// 原审批人员Id
@@ -16,7 +16,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
     /// <summary>
     /// 交接人员分页查询参数
     /// </summary>
-    public class WorkflowHandoverUserQuery : PageModel
+    public class ReviewHandoverUserQuery : PageModel
     {
         /// <summary>
         /// 用户工号

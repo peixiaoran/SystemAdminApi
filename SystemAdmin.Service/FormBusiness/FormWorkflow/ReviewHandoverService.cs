@@ -16,7 +16,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
     /// <summary>
     /// 审批人员交接服务
     /// </summary>
-    public class WorkflowHandoverService
+    public class ReviewHandoverService
     {
         /// <summary>
         /// 数据库上下文
@@ -33,7 +33,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 审批人员交接仓储
         /// </summary>
-        private readonly WorkflowHandoverRepository _repo;
+        private readonly ReviewHandoverRepository _repo;
         /// <summary>
         /// 待审批任务交接仓储
         /// </summary>
@@ -45,8 +45,8 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 初始化交接服务
         /// </summary>
-        public WorkflowHandoverService(SqlSugarScope db, CurrentUser user, LocalizationService localization,
-            WorkflowHandoverRepository repo, FormReviewHandoverRepository pending, PublicFormService forms)
+        public ReviewHandoverService(SqlSugarScope db, CurrentUser user, LocalizationService localization,
+            ReviewHandoverRepository repo, FormReviewHandoverRepository pending, PublicFormService forms)
         {
             _db = db;
             _user = user;
@@ -64,7 +64,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 解析并校验交接人员Id
         /// </summary>
-        internal static bool TryUsers(WorkflowHandoverCommand command, out long source, out long target)
+        internal static bool TryUsers(ReviewHandoverCommand command, out long source, out long target)
         {
             source = target = 0;
             return long.TryParse(command.SourceUserId, out source) && source > 0 &&
@@ -74,7 +74,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接人员
         /// </summary>
-        public Task<ResultPaged<UserInfoPageDto>> GetUsersPage(WorkflowHandoverUserQuery query)
+        public Task<ResultPaged<UserInfoPageDto>> GetUsersPage(ReviewHandoverUserQuery query)
         {
             long exclude = 0;
             if (!string.IsNullOrWhiteSpace(query.ExcludeUserId) && (!long.TryParse(query.ExcludeUserId, out exclude) || exclude <= 0))
@@ -87,7 +87,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接影响范围
         /// </summary>
-        public Task<ResultPaged<WorkflowHandoverItemDto>> GetPreviewPage(WorkflowHandoverQuery query)
+        public Task<ResultPaged<ReviewHandoverItemDto>> GetPreviewPage(ReviewHandoverQuery query)
         {
             if (!long.TryParse(query.SourceUserId, out long source) || source <= 0)
             {
@@ -99,7 +99,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 执行待审任务交接
         /// </summary>
-        public async Task<Result<int>> Execute(WorkflowHandoverCommand command)
+        public async Task<Result<int>> Execute(ReviewHandoverCommand command)
         {
             if (!TryUsers(command, out long source, out long target) || command.ExpectedCount <= 0)
             {
@@ -107,7 +107,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             }
 
             var selectedKeys = new HashSet<(long FormId, long StepId)>();
-            foreach (var item in command.Items ?? new List<WorkflowHandoverSelectedItem>())
+            foreach (var item in command.Items ?? new List<ReviewHandoverSelectedItem>())
             {
                 if (!long.TryParse(item.FormId, out long formId) || formId < 0 ||
                     !long.TryParse(item.StepId, out long stepId) || stepId <= 0 ||
@@ -156,7 +156,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 }
 
                 await _pending.Handover(selectedTasks, target, _user.UserId);
-                await _repo.SavePendingRecord(new WorkflowHandoverRecordEntity
+                await _repo.SavePendingRecord(new ReviewHandoverRecordEntity
                 {
                     HandoverRecordId = SnowFlakeSingle.Instance.NextId(),
                     Kind = "Pending",
@@ -172,14 +172,14 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             if (result.Code == 200)
             {
-                await _forms.SendWorkflowHandoverNotificationsAsync(new WorkflowHandoverNoticeDto
+                await _forms.SendReviewHandoverNotificationsAsync(new ReviewHandoverNoticeDto
                 {
                     SourceUserId = source,
                     TargetUserId = target,
                     OperationUserId = _user.UserId,
                     HandoverDate = handoverDate,
                     AffectedCount = result.Data,
-                    Tasks = notify.Select(key => new WorkflowHandoverTaskKey { FormId = key.FormId, StepId = key.StepId }).ToList()
+                    Tasks = notify.Select(key => new ReviewHandoverTaskKey { FormId = key.FormId, StepId = key.StepId }).ToList()
                 });
             }
             return result;
@@ -188,13 +188,13 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接记录
         /// </summary>
-        public Task<ResultPaged<WorkflowHandoverRecordDto>> GetRecordPage(WorkflowHandoverRecordQuery query)
+        public Task<ResultPaged<ReviewHandoverRecordDto>> GetRecordPage(ReviewHandoverRecordQuery query)
             => _repo.GetRecordPage(query);
 
         /// <summary>
         /// 分页查询交接记录明细
         /// </summary>
-        public Task<ResultPaged<WorkflowHandoverItemDto>> GetRecordDetailPage(WorkflowHandoverRecordDetailQuery query)
+        public Task<ResultPaged<ReviewHandoverItemDto>> GetRecordDetailPage(ReviewHandoverDetailQuery query)
         {
             if (!long.TryParse(query.HandoverRecordId, out long recordId) || recordId <= 0)
             {
@@ -206,13 +206,13 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询用户代理和兼任关系
         /// </summary>
-        public async Task<Result<WorkflowHandoverRelationDto>> GetUserRelations(WorkflowHandoverRelationQuery query)
+        public async Task<Result<ReviewHandoverRelationDto>> GetUserRelations(ReviewHandoverRelationQuery query)
         {
             if (!long.TryParse(query.UserId, out long userId) || userId <= 0)
             {
                 throw new BusinessException(Msg("InvalidUsers"));
             }
-            return Result<WorkflowHandoverRelationDto>.Ok(await _repo.GetUserRelations(userId), "");
+            return Result<ReviewHandoverRelationDto>.Ok(await _repo.GetUserRelations(userId), "");
         }
     }
 }

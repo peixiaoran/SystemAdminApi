@@ -3,7 +3,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Commands
     /// <summary>
     /// 审批人员交接提交参数
     /// </summary>
-    public class WorkflowHandoverCommand
+    public class ReviewHandoverCommand
     {
         /// <summary>
         /// 原审批人员Id
@@ -23,13 +23,13 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Commands
         /// <summary>
         /// 选中的交接项
         /// </summary>
-        public List<WorkflowHandoverSelectedItem> Items { get; set; } = new();
+        public List<ReviewHandoverSelectedItem> Items { get; set; } = new();
     }
 
     /// <summary>
     /// 审批人员交接选中的交接项
     /// </summary>
-    public class WorkflowHandoverSelectedItem
+    public class ReviewHandoverSelectedItem
     {
         /// <summary>
         /// 表单Id

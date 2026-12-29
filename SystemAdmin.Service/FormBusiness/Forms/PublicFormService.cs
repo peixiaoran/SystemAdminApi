@@ -511,7 +511,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 发送审批人员交接通知（交接双方各一封，含交接表单、代理和兼任关系）
         /// </summary>
-        public async Task SendWorkflowHandoverNotificationsAsync(WorkflowHandoverNoticeDto notice)
+        public async Task SendReviewHandoverNotificationsAsync(ReviewHandoverNoticeDto notice)
         {
             try
             {
@@ -604,7 +604,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 查询交接通知中的表单信息
         /// </summary>
-        private async Task<List<HandoverNoticeForm>> LoadHandoverNoticeFormsAsync(WorkflowHandoverNoticeDto notice)
+        private async Task<List<HandoverNoticeForm>> LoadHandoverNoticeFormsAsync(ReviewHandoverNoticeDto notice)
         {
             var forms = new List<HandoverNoticeForm>();
             var keys = notice.Tasks.DistinctBy(key => (key.FormId, key.StepId))
@@ -732,7 +732,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 生成交接信息表格行
         /// </summary>
-        private string BuildHandoverSummaryRows(WorkflowHandoverNoticeDto notice, UserInfoEntity? source, UserInfoEntity? target,
+        private string BuildHandoverSummaryRows(ReviewHandoverNoticeDto notice, UserInfoEntity? source, UserInfoEntity? target,
             UserInfoEntity? operation, bool chinese, string lang)
         {
             string kindName = EncodeMessage("EmailHandoverKindPending", lang);

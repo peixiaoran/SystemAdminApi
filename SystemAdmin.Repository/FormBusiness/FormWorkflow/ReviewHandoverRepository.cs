@@ -17,7 +17,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
     /// <summary>
     /// 审批人员交接仓储
     /// </summary>
-    public class WorkflowHandoverRepository
+    public class ReviewHandoverRepository
     {
         /// <summary>
         /// 数据库上下文
@@ -34,7 +34,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 初始化交接仓储
         /// </summary>
-        public WorkflowHandoverRepository(SqlSugarScope db, Language lang, FormReviewHandoverRepository pending)
+        public ReviewHandoverRepository(SqlSugarScope db, Language lang, FormReviewHandoverRepository pending)
         {
             _db = db;
             _lang = lang;
@@ -44,7 +44,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 构建交接人员查询
         /// </summary>
-        internal ISugarQueryable<UserInfoPageDto> UsersQuery(WorkflowHandoverUserQuery query, long exclude)
+        internal ISugarQueryable<UserInfoPageDto> UsersQuery(ReviewHandoverUserQuery query, long exclude)
             => _db.Queryable<UserInfoEntity>()
                   .LeftJoin<DepartmentInfoEntity>((user, dept) => user.DepartmentId == dept.DepartmentId)
                   .LeftJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
@@ -69,7 +69,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接人员
         /// </summary>
-        public async Task<ResultPaged<UserInfoPageDto>> GetUsersPage(WorkflowHandoverUserQuery query, long exclude)
+        public async Task<ResultPaged<UserInfoPageDto>> GetUsersPage(ReviewHandoverUserQuery query, long exclude)
         {
             RefAsync<int> total = 0;
             var rows = await UsersQuery(query, exclude).ToPageListAsync(query.PageIndex, query.PageSize, total);
@@ -79,7 +79,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 构建交接影响范围查询
         /// </summary>
-        internal ISugarQueryable<WorkflowHandoverItemDto> PreviewQuery(long source)
+        internal ISugarQueryable<ReviewHandoverItemDto> PreviewQuery(long source)
         {
             var tasks = _pending.CurrentTasksQuery(source);
             return tasks.MergeTable()
@@ -88,7 +88,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                         .InnerJoin<FormTypeEntity>((task, form, step, type) => step.FormTypeId == type.FormTypeId)
                         .LeftJoin<UserInfoEntity>((task, form, step, type, applicant) => form.ApplicantUserId == applicant.UserId)
                         .LeftJoin<DepartmentInfoEntity>((task, form, step, type, applicant, dept) => applicant.DepartmentId == dept.DepartmentId)
-                        .Select((task, form, step, type, applicant, dept) => new WorkflowHandoverItemDto
+                        .Select((task, form, step, type, applicant, dept) => new ReviewHandoverItemDto
                         {
                             FormId = task.FormId,
                             StepId = step.StepId,
@@ -108,17 +108,17 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接影响范围
         /// </summary>
-        public async Task<ResultPaged<WorkflowHandoverItemDto>> GetPreviewPage(WorkflowHandoverQuery query, long source)
+        public async Task<ResultPaged<ReviewHandoverItemDto>> GetPreviewPage(ReviewHandoverQuery query, long source)
         {
             RefAsync<int> total = 0;
             var rows = await PreviewQuery(source).ToPageListAsync(query.PageIndex, query.PageSize, total);
-            return ResultPaged<WorkflowHandoverItemDto>.Ok(rows, total, "");
+            return ResultPaged<ReviewHandoverItemDto>.Ok(rows, total, "");
         }
 
         /// <summary>
         /// 保存待审任务交接记录及明细，须在事务内调用
         /// </summary>
-        public async Task SavePendingRecord(WorkflowHandoverRecordEntity record, List<PendingReviewEntity> tasks)
+        public async Task SavePendingRecord(ReviewHandoverRecordEntity record, List<PendingReviewEntity> tasks)
         {
             var keys = tasks.Where(task => task.StepId.HasValue)
                             .Select(task => (task.FormId, StepId: task.StepId!.Value))
@@ -135,7 +135,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
             {
                 formMap.TryGetValue(key.FormId, out var form);
                 stepMap.TryGetValue(key.StepId, out var step);
-                return new WorkflowHandoverRecordDetailEntity
+                return new ReviewHandoverDetailEntity
                 {
                     HandoverRecordId = record.HandoverRecordId,
                     FormId = key.FormId,
@@ -161,16 +161,16 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 加载待审任务涉及的表单信息
         /// </summary>
-        private async Task<Dictionary<long, WorkflowHandoverRecordDetailEntity>> LoadHandoverForms(List<long> formIds)
+        private async Task<Dictionary<long, ReviewHandoverDetailEntity>> LoadHandoverForms(List<long> formIds)
         {
             if (formIds.Count == 0)
-                return new Dictionary<long, WorkflowHandoverRecordDetailEntity>();
+                return new Dictionary<long, ReviewHandoverDetailEntity>();
             var forms = await _db.Queryable<FormInstanceEntity>()
                                  .With(SqlWith.NoLock)
                                  .LeftJoin<UserInfoEntity>((form, applicant) => form.ApplicantUserId == applicant.UserId)
                                  .LeftJoin<DepartmentInfoEntity>((form, applicant, dept) => applicant.DepartmentId == dept.DepartmentId)
                                  .Where((form, applicant, dept) => formIds.Contains(form.FormId))
-                                 .Select((form, applicant, dept) => new WorkflowHandoverRecordDetailEntity
+                                 .Select((form, applicant, dept) => new ReviewHandoverDetailEntity
                                  {
                                      FormId = form.FormId,
                                      FormNo = form.FormNo,
@@ -186,15 +186,15 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 加载待审任务涉及的步骤信息
         /// </summary>
-        private async Task<Dictionary<long, WorkflowHandoverRecordDetailEntity>> LoadHandoverSteps(List<long> stepIds)
+        private async Task<Dictionary<long, ReviewHandoverDetailEntity>> LoadHandoverSteps(List<long> stepIds)
         {
             if (stepIds.Count == 0)
-                return new Dictionary<long, WorkflowHandoverRecordDetailEntity>();
+                return new Dictionary<long, ReviewHandoverDetailEntity>();
             var steps = await _db.Queryable<WorkflowStepEntity>()
                                  .With(SqlWith.NoLock)
                                  .InnerJoin<FormTypeEntity>((step, type) => step.FormTypeId == type.FormTypeId)
                                  .Where((step, type) => stepIds.Contains(step.StepId))
-                                 .Select((step, type) => new WorkflowHandoverRecordDetailEntity
+                                 .Select((step, type) => new ReviewHandoverDetailEntity
                                  {
                                      StepId = step.StepId,
                                      FormTypeNameCn = type.FormTypeNameCn,
@@ -210,23 +210,23 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接记录
         /// </summary>
-        public async Task<ResultPaged<WorkflowHandoverRecordDto>> GetRecordPage(WorkflowHandoverRecordQuery query)
+        public async Task<ResultPaged<ReviewHandoverRecordDto>> GetRecordPage(ReviewHandoverRecordQuery query)
         {
             var sourceUserNo = query.SourceUserNo?.Trim() ?? string.Empty;
             var targetUserNo = query.TargetUserNo?.Trim() ?? string.Empty;
-            ISugarQueryable<WorkflowHandoverRecordEntity> recordQuery = _db.Queryable<WorkflowHandoverRecordEntity>().With(SqlWith.NoLock);
+            ISugarQueryable<ReviewHandoverRecordEntity> recordQuery = _db.Queryable<ReviewHandoverRecordEntity>().With(SqlWith.NoLock);
             if (!string.IsNullOrEmpty(sourceUserNo))
             {
                 var sourceIds = await FindUserIds(sourceUserNo);
                 if (sourceIds.Count == 0)
-                    return ResultPaged<WorkflowHandoverRecordDto>.Ok(new List<WorkflowHandoverRecordDto>(), 0, "");
+                    return ResultPaged<ReviewHandoverRecordDto>.Ok(new List<ReviewHandoverRecordDto>(), 0, "");
                 recordQuery = recordQuery.Where(record => sourceIds.Contains(record.SourceUserId));
             }
             if (!string.IsNullOrEmpty(targetUserNo))
             {
                 var targetIds = await FindUserIds(targetUserNo);
                 if (targetIds.Count == 0)
-                    return ResultPaged<WorkflowHandoverRecordDto>.Ok(new List<WorkflowHandoverRecordDto>(), 0, "");
+                    return ResultPaged<ReviewHandoverRecordDto>.Ok(new List<ReviewHandoverRecordDto>(), 0, "");
                 recordQuery = recordQuery.Where(record => targetIds.Contains(record.TargetUserId));
             }
 
@@ -245,7 +245,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                 userMap.TryGetValue(record.SourceUserId, out var source);
                 userMap.TryGetValue(record.TargetUserId, out var target);
                 userMap.TryGetValue(record.OperationUserId, out var operation);
-                return new WorkflowHandoverRecordDto
+                return new ReviewHandoverRecordDto
                 {
                     HandoverRecordId = record.HandoverRecordId,
                     Kind = record.Kind,
@@ -259,7 +259,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                     HandoverDate = record.HandoverDate
                 };
             }).ToList();
-            return ResultPaged<WorkflowHandoverRecordDto>.Ok(records, total, "");
+            return ResultPaged<ReviewHandoverRecordDto>.Ok(records, total, "");
         }
 
         /// <summary>
@@ -295,15 +295,15 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 分页查询交接记录明细
         /// </summary>
-        public async Task<ResultPaged<WorkflowHandoverItemDto>> GetRecordDetailPage(WorkflowHandoverRecordDetailQuery query, long recordId)
+        public async Task<ResultPaged<ReviewHandoverItemDto>> GetRecordDetailPage(ReviewHandoverDetailQuery query, long recordId)
         {
             RefAsync<int> total = 0;
-            var rows = await _db.Queryable<WorkflowHandoverRecordDetailEntity>()
+            var rows = await _db.Queryable<ReviewHandoverDetailEntity>()
                                 .With(SqlWith.NoLock)
                                 .Where(detail => detail.HandoverRecordId == recordId)
                                 .OrderBy(detail => detail.FormId)
                                 .OrderBy(detail => detail.StepId)
-                                .Select(detail => new WorkflowHandoverItemDto
+                                .Select(detail => new ReviewHandoverItemDto
                                 {
                                     FormId = detail.FormId,
                                     StepId = detail.StepId,
@@ -315,13 +315,13 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                                     ApplyUserDeptName = _lang.IsChinese ? detail.ApplyUserDeptNameCn : detail.ApplyUserDeptNameEn
                                 })
                                 .ToPageListAsync(query.PageIndex, query.PageSize, total);
-            return ResultPaged<WorkflowHandoverItemDto>.Ok(rows, total, "");
+            return ResultPaged<ReviewHandoverItemDto>.Ok(rows, total, "");
         }
 
         /// <summary>
         /// 查询用户有效代理和兼任关系
         /// </summary>
-        public async Task<WorkflowHandoverRelationDto> GetUserRelations(long userId)
+        public async Task<ReviewHandoverRelationDto> GetUserRelations(long userId)
         {
             var now = DateTime.Now;
             var agentRows = await _db.Queryable<UserAgentEntity>()
@@ -334,12 +334,12 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                 .Where(id => id != userId).Distinct().ToList();
             var userMap = await GetUserMap(otherIds);
 
-            var relations = new WorkflowHandoverRelationDto();
+            var relations = new ReviewHandoverRelationDto();
             foreach (var agent in agentRows)
             {
                 long otherId = agent.SubstituteUserId == userId ? agent.AgentUserId : agent.SubstituteUserId;
                 if (otherId == userId || !userMap.TryGetValue(otherId, out var other)) continue;
-                relations.Agents.Add(new WorkflowHandoverAgentDto
+                relations.Agents.Add(new ReviewHandoverAgentDto
                 {
                     Direction = agent.SubstituteUserId == userId ? "Passive" : "Proactive",
                     UserNo = other.UserNo,
@@ -356,7 +356,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                                            .Where((partTime, dept, position) => partTime.UserId == userId &&
                                                partTime.StartTime < partTime.EndTime && partTime.EndTime > now)
                                            .OrderBy((partTime, dept, position) => partTime.StartTime)
-                                           .Select((partTime, dept, position) => new WorkflowHandoverPartTimeDto
+                                           .Select((partTime, dept, position) => new ReviewHandoverPartTimeDto
                                            {
                                                DepartmentName = _lang.IsChinese ? dept.DepartmentNameCn : dept.DepartmentNameEn,
                                                PositionName = _lang.IsChinese ? position.PositionNameCn : position.PositionNameEn,

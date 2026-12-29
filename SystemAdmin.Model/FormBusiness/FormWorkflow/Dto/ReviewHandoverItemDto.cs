@@ -6,7 +6,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
     /// <summary>
     /// 交接预览信息
     /// </summary>
-    public class WorkflowHandoverItemDto
+    public class ReviewHandoverItemDto
     {
         /// <summary>
         /// 表单Id（配置交接时为 0）

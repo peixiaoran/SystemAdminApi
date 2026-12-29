@@ -5,7 +5,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
     /// <summary>
     /// 交接记录查询参数
     /// </summary>
-    public class WorkflowHandoverRecordQuery : PageModel
+    public class ReviewHandoverRecordQuery : PageModel
     {
         /// <summary>
         /// 原审批人员工号
@@ -21,7 +21,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
     /// <summary>
     /// 交接记录明细查询参数
     /// </summary>
-    public class WorkflowHandoverRecordDetailQuery : PageModel
+    public class ReviewHandoverDetailQuery : PageModel
     {
         /// <summary>
         /// 交接记录Id
@@ -32,7 +32,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Queries
     /// <summary>
     /// 用户代理和兼任关系查询参数
     /// </summary>
-    public class WorkflowHandoverRelationQuery
+    public class ReviewHandoverRelationQuery
     {
         /// <summary>
         /// 用户Id
