@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Commands;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Dto;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Queries;
@@ -32,7 +32,8 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[审批人员交接] 查询交接人员")]
-        public Task<ResultPaged<UserInfoPageDto>> GetUsersPage([FromBody] ReviewHandoverUserQuery query) => _service.GetUsersPage(query);
+        public Task<ResultPaged<UserInfoPageDto>> GetUsersPage([FromBody] ReviewHandoverUserQuery query)
+            => _service.GetUsersPage(query);
 
         /// <summary>
         /// 分页查询交接影响范围
@@ -40,7 +41,8 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[审批人员交接] 预览受影响任务或配置")]
-        public Task<ResultPaged<ReviewHandoverItemDto>> GetPreviewPage([FromBody] ReviewHandoverQuery query) => _service.GetPreviewPage(query);
+        public Task<ResultPaged<ReviewHandoverItemDto>> GetPreviewPage([FromBody] ReviewHandoverQuery query)
+            => _service.GetPreviewPage(query);
 
         /// <summary>
         /// 执行审批人员交接
@@ -56,7 +58,8 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[审批人员交接] 查询交接记录")]
-        public Task<ResultPaged<ReviewHandoverRecordDto>> GetRecordPage([FromBody] ReviewHandoverRecordQuery query) => _service.GetRecordPage(query);
+        public Task<ResultPaged<ReviewHandoverRecordDto>> GetRecordPage([FromBody] ReviewHandoverRecordQuery query)
+            => _service.GetRecordPage(query);
 
         /// <summary>
         /// 分页查询交接记录明细
@@ -64,7 +67,8 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[审批人员交接] 查询交接记录明细")]
-        public Task<ResultPaged<ReviewHandoverItemDto>> GetRecordDetailPage([FromBody] ReviewHandoverDetailQuery query) => _service.GetRecordDetailPage(query);
+        public Task<ResultPaged<ReviewHandoverItemDto>> GetRecordDetailPage([FromBody] ReviewHandoverDetailQuery query)
+            => _service.GetRecordDetailPage(query);
 
         /// <summary>
         /// 查询用户代理和兼任关系
@@ -72,6 +76,7 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[审批人员交接] 查询用户代理和兼任关系")]
-        public Task<Result<ReviewHandoverRelationDto>> GetUserRelations([FromBody] ReviewHandoverRelationQuery query) => _service.GetUserRelations(query);
+        public Task<Result<ReviewHandoverRelationDto>> GetUserRelations([FromBody] ReviewHandoverRelationQuery query)
+            => _service.GetUserRelations(query);
     }
 }
