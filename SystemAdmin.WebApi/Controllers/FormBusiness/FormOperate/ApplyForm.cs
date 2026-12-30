@@ -24,17 +24,13 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请表单作业] 表单组别下拉")]
-        public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
-        {
-            return await _applyFormService.GetFormGroupDrop();
-        }
+        public Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
+            => _applyFormService.GetFormGroupDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请表单作业] 查询申请表单分页")]
-        public async Task<ResultPaged<ApplyFormInfoDto>> GetApplyFormPage([FromBody] getPage getPage)
-        {
-            return await _applyFormService.GetApplyFormPage(getPage);
-        }
+        public Task<ResultPaged<ApplyFormInfoDto>> GetApplyFormPage([FromBody] getPage getPage)
+            => _applyFormService.GetApplyFormPage(getPage);
     }
 }

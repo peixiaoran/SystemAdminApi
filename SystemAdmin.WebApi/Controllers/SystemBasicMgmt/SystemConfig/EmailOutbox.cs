@@ -25,26 +25,20 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemConfig
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[邮件发送记录] 查询邮件发送记录分页")]
-        public async Task<ResultPaged<EmailOutboxDto>> GetEmailOutboxPage([FromBody] GetEmailOutboxPage getPage)
-        {
-            return await _emailOutboxService.GetEmailOutboxPage(getPage);
-        }
+        public Task<ResultPaged<EmailOutboxDto>> GetEmailOutboxPage([FromBody] GetEmailOutboxPage getPage)
+            => _emailOutboxService.GetEmailOutboxPage(getPage);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[邮件发送记录] 查询邮件发送记录详情")]
-        public async Task<Result<EmailOutboxDetailDto?>> GetEmailOutboxEntity([FromBody] GetEmailOutboxEntity getEntity)
-        {
-            return await _emailOutboxService.GetEmailOutboxEntity(getEntity);
-        }
+        public Task<Result<EmailOutboxDetailDto?>> GetEmailOutboxEntity([FromBody] GetEmailOutboxEntity getEntity)
+            => _emailOutboxService.GetEmailOutboxEntity(getEntity);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[邮件发送记录] 邮件发送状态下拉")]
-        public async Task<Result<List<EmailOutboxStatusDropDto>>> GetStatusDrop()
-        {
-            return await _emailOutboxService.GetStatusDrop();
-        }
+        public Task<Result<List<EmailOutboxStatusDropDto>>> GetStatusDrop()
+            => _emailOutboxService.GetStatusDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]

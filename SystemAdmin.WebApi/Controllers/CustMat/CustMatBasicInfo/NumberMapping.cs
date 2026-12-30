@@ -31,42 +31,32 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 新增对照信息")]
-        public async Task<Result<int>> InsertNumberMapping([FromBody] NumberMappingUpsert upsert)
-        {
-            return await _numberMappingService.InsertNumberMapping(upsert);
-        }
+        public Task<Result<int>> InsertNumberMapping([FromBody] NumberMappingUpsert upsert)
+            => _numberMappingService.InsertNumberMapping(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 删除对照信息")]
-        public async Task<Result<int>> DeleteNumberMapping([FromForm] string mappingId)
-        {
-            return await _numberMappingService.DeleteNumberMapping(mappingId);
-        }
+        public Task<Result<int>> DeleteNumberMapping([FromForm] string mappingId)
+            => _numberMappingService.DeleteNumberMapping(mappingId);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 修改对照信息")]
-        public async Task<Result<int>> UpdateNumberMapping([FromBody] NumberMappingUpsert upsert)
-        {
-            return await _numberMappingService.UpdateNumberMapping(upsert);
-        }
+        public Task<Result<int>> UpdateNumberMapping([FromBody] NumberMappingUpsert upsert)
+            => _numberMappingService.UpdateNumberMapping(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 查询对照实体")]
-        public async Task<Result<NumberMappingDto>> GetNumberMappingEntity([FromForm] string mappingId)
-        {
-            return await _numberMappingService.GetNumberMappingEntity(mappingId);
-        }
+        public Task<Result<NumberMappingDto>> GetNumberMappingEntity([FromForm] string mappingId)
+            => _numberMappingService.GetNumberMappingEntity(mappingId);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 查询对照分页")]
-        public async Task<ResultPaged<NumberMappingDto>> GetNumberMappingPage([FromBody] GetNumberMappingPage getPage)
-        {
-            return await _numberMappingService.GetNumberMappingPage(getPage);
-        }
+        public Task<ResultPaged<NumberMappingDto>> GetNumberMappingPage([FromBody] GetNumberMappingPage getPage)
+            => _numberMappingService.GetNumberMappingPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
@@ -91,25 +81,19 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 导入对照信息")]
-        public async Task<Result<int>> ImportNumberMapping(IFormFile file)
-        {
-            return await _numberMappingService.ImportNumberMapping(file);
-        }
+        public Task<Result<int>> ImportNumberMapping(IFormFile file)
+            => _numberMappingService.ImportNumberMapping(file);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 客户料号下拉")]
-        public async Task<Result<List<CustomerPartNumberDropDto>>> GetCustomerPartNumberDrop([FromForm] string keyword)
-        {
-            return await _numberMappingService.GetCustomerPartNumberDrop(keyword);
-        }
+        public Task<Result<List<CustomerPartNumberDropDto>>> GetCustomerPartNumberDrop([FromForm] string keyword)
+            => _numberMappingService.GetCustomerPartNumberDrop(keyword);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[料号对照] 公司料号下拉")]
-        public async Task<Result<List<CompanyPartNumberDropDto>>> GetCompanyPartNumberDrop([FromForm] string keyword)
-        {
-            return await _numberMappingService.GetCompanyPartNumberDrop(keyword);
-        }
+        public Task<Result<List<CompanyPartNumberDropDto>>> GetCompanyPartNumberDrop([FromForm] string keyword)
+            => _numberMappingService.GetCompanyPartNumberDrop(keyword);
     }
 }

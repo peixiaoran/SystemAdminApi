@@ -13,6 +13,7 @@ using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Dto;
+using SystemAdmin.Model.FormBusiness.Forms.ContractReview.Commands;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Queries;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Upsert;
@@ -45,11 +46,12 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly FormPermissionChecker _formchecker;
         private readonly FormReviewAction _formction;
         private readonly FormReviewFlow _formflow;
+        private readonly ContractReviewService _contractReview;
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms";
         private const string WorkflowLocalizationPrefix = "FormBusiness.Workflow";
 
-        public PublicFormService(CurrentUser loginuser, ILogger<PublicFormService> logger, SqlSugarScope db, EmailQueue email, IOptions<AppUrlOptions> formNotice, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService, JwtTokenService jwt, FormManager formmanger, FormPermissionChecker formchecker, FormReviewAction formaction, FormReviewFlow formflow, LocalizationService localization)
+        public PublicFormService(CurrentUser loginuser, ILogger<PublicFormService> logger, SqlSugarScope db, EmailQueue email, IOptions<AppUrlOptions> formNotice, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService, JwtTokenService jwt, FormManager formmanger, FormPermissionChecker formchecker, FormReviewAction formaction, FormReviewFlow formflow, LocalizationService localization, ContractReviewService contractReview)
         {
             _loginuser = loginuser;
             _logger = logger;
@@ -63,6 +65,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             _formchecker = formchecker;
             _formction = formaction;
             _formflow = formflow;
+            _contractReview = contractReview;
             _localization = localization;
         }
 
@@ -82,6 +85,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             }
             else
             {
+                // 邮件登录不沿用之前账号的刷新令牌。
+                _jwt.ClearRefreshTokenCookie(httpResponse);
                 _jwt.SetAuthCookie(httpResponse, userId: entity.user.UserId, userNo: entity.user.UserNo);
 
                 // 返回登录成功信息
@@ -122,6 +127,11 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 }
             }
 
+            var id = long.Parse(formId);
+            var isContract = await _formmanger.GetFormPrefix(id) == "CRF";
+            if (isContract && !await _contractReview.CanEditAttachments(id))
+                return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+
             // 校验全部通过后再并发上传到 Minio，避免网络 I/O 逐个排队等待
             var uploadResults = await Task.WhenAll(attachments.Select(async attachment =>
             {
@@ -132,8 +142,13 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             var formAttachmentList = new List<FormAttachmentDto>();
 
-            await _db.ExecuteInTranAsync(async () =>
+            var saved = await _db.ExecuteInTranAsync(async () =>
             {
+                if (isContract)
+                {
+                    await _formchecker.LockFormAsync(id);
+                    if (!await _contractReview.CanEditAttachments(id)) return false;
+                }
                 foreach (var (attachment, attachmentPath) in uploadResults)
                 {
                     int attachmentSizeKb = (int)(attachment.Length / 1024);
@@ -141,7 +156,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     var attachmentItem = new FormAttachmentEntity
                     {
                         AttachmentId = SnowFlakeSingle.Instance.NextId(),
-                        FormId = long.Parse(formId),
+                        FormId = id,
                         AttachmentName = attachment.FileName,
                         AttachmentPath = attachmentPath,
                         AttachmentSize = attachmentSizeKb,
@@ -152,7 +167,14 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                     var count = await _formmanger.InsertAttachment(attachmentItem);
                     formAttachmentList.Add(attachmentItemDto);
                 }
+                return true;
             });
+
+            if (!saved)
+            {
+                foreach (var (_, path) in uploadResults) await _minioService.DeleteFile(path);
+                return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+            }
 
             return Result<List<FormAttachmentDto>>.Ok(formAttachmentList, _localization.ReturnMsg($"{_form}.UploadSuccess"));
         }
@@ -167,14 +189,23 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
             }
 
+            var id = long.Parse(attachmentId);
+            var file = await _db.Queryable<FormAttachmentEntity>().Where(a => a.AttachmentId == id).FirstAsync();
+            if (file == null) return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
-                var count = await _formmanger.DeleteAttachment(long.Parse(attachmentId));
+                if (await _formmanger.GetFormPrefix(file.FormId) == "CRF")
+                {
+                    await _formchecker.LockFormAsync(file.FormId);
+                    if (!await _contractReview.CanEditAttachments(file.FormId))
+                        throw new BusinessException(_localization.ReturnMsg($"{_form}.NotCanReview"));
+                }
+                var count = await _formmanger.DeleteAttachment(id);
                 return new { count };
             });
             var count = txResult.count;
 
-            await _minioService.DeleteFile(attachmentPath);
+            if (count > 0) await _minioService.DeleteFile(file.AttachmentPath);
             return Result<int>.Ok(count, "");
         }
 
@@ -204,6 +235,10 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             long formId = long.Parse(upsert.FormId);
             long userId = long.Parse(upsert.UserId);
+
+            // 合同评审使用覆盖接口校验完整名单。
+            if (await _formmanger.GetFormPrefix(formId) == "CRF")
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.ContractReviewersInvalid"));
 
             if (await _formmanger.IsAddReviewExist(formId, userId))
             {
@@ -245,6 +280,16 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             }
 
             long formId = long.Parse(upserts[0].FormId);
+            if (await _formmanger.GetFormPrefix(formId) == "CRF")
+            {
+                if (upserts.Any(item => item.FormId != upserts[0].FormId))
+                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.ContractReviewersInvalid"));
+                return await _contractReview.SaveContractReviewers(new ContractReviewSave
+                {
+                    FormId = upserts[0].FormId,
+                    AddReview = upserts.Select(item => new ContractReviewer(item.UserId, item.SortOrder)).ToList()
+                });
+            }
 
             var entities = upserts.Select(upsert => new FormAddReviewEntity
             {
@@ -277,6 +322,12 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             long formIdValue = long.Parse(formId);
             long userIdValue = long.Parse(userId);
+            if (await _formmanger.GetFormPrefix(formIdValue) == "CRF")
+                return await _contractReview.SaveContractReviewers(new ContractReviewSave
+                {
+                    FormId = formId,
+                    AddReview = []
+                }, userId, sortOrder);
 
             var count = await _db.ExecuteInTranAsync(async () =>
             {
@@ -321,6 +372,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 reviewForm.FormId,
                 reviewForm.StepId,
                 ReviewResult.Approve,
+                reviewForm.Comment,
                 () => _formction.FromApprove(reviewForm)));
 
         /// <summary>
@@ -338,6 +390,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 rejectForm.FormId,
                 rejectForm.StepId,
                 ReviewResult.Reject,
+                rejectForm.Comment,
                 () => _formction.FromReject(rejectForm, rejectStepId),
                 rejectStepId));
         }
@@ -363,7 +416,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 统一执行签核或驳回，传入页面步骤时校验重复操作
         /// </summary>
-        private async Task<Result<bool>> ExecuteReviewAsync(string formId, string? pageStepId, ReviewResult operation, Func<Task<Result<bool>>> reviewAction, long? rejectStepId = null)
+        private async Task<Result<bool>> ExecuteReviewAsync(string formId, string? pageStepId, ReviewResult operation, string? comment, Func<Task<Result<bool>>> reviewAction, long? rejectStepId = null)
         {
             long formIdValue = long.Parse(formId);
             long? pageStepIdValue = long.TryParse(pageStepId, out long parsedStepId) ? parsedStepId : null;
@@ -424,6 +477,17 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 {
                     reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
                     return;
+                }
+
+                if (await _formmanger.GetFormPrefix(formIdValue) == "CRF")
+                {
+                    var error = await _contractReview.ValidateReview(formIdValue, lockedForm.ApplicantUserId,
+                        lockedForm.CurrentStepId, comment, operation == ReviewResult.Reject);
+                    if (error != null)
+                    {
+                        reviewResult = Result<bool>.Failure(400, error);
+                        return;
+                    }
                 }
 
                 if (operation == ReviewResult.Approve)

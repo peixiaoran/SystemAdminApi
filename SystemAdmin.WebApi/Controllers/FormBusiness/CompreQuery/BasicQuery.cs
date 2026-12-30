@@ -29,42 +29,32 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.CompreQuery
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
         [EndpointSummary("[全部表单查询] 表单组别下拉")]
-        public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
-        {
-            return await _basicFormQueryService.GetFormGroupDrop();
-        }
+        public Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
+            => _basicFormQueryService.GetFormGroupDrop();
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
         [EndpointSummary("[全部表单查询] 表单类别下拉")]
-        public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
-        {
-            return await _basicFormQueryService.GetFormTypeDrop(formGroupId);
-        }
+        public Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
+            => _basicFormQueryService.GetFormTypeDrop(formGroupId);
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
         [EndpointSummary("[全部表单查询] 表单状态下拉")]
-        public async Task<Result<List<FormStatusDropDto>>> GetFormStatusDrop()
-        {
-            return await _basicFormQueryService.GetFormStatusDrop();
-        }
+        public Task<Result<List<FormStatusDropDto>>> GetFormStatusDrop()
+            => _basicFormQueryService.GetFormStatusDrop();
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
         [EndpointSummary("[全部表单查询] 查询表单分页")]
-        public async Task<ResultPaged<FormQueryDto>> GetFormQueryPage([FromBody] GetFormQueryPage getpage)
-        {
-            return await _basicFormQueryService.GetFormQueryPage(getpage);
-        }
+        public Task<ResultPaged<FormQueryDto>> GetFormQueryPage([FromBody] GetFormQueryPage getpage)
+            => _basicFormQueryService.GetFormQueryPage(getpage);
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]
         [EndpointSummary("[全部表单查询] 查询待审批人")]
-        public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers([FromForm] string formId)
-        {
-            return await _basicFormQueryService.GetFormPendingUsers(formId);
-        }
+        public Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers([FromForm] string formId)
+            => _basicFormQueryService.GetFormPendingUsers(formId);
 
         [HttpPost]
         [Tags("表单业务管理-综合表单查询")]

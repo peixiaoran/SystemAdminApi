@@ -27,97 +27,73 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 邮件Token")]
         [AllowAnonymous]
-        public async Task<Result<FormNotifyReturnDto>> GetFormNotifyToken([FromForm] string token)
-        {
-            return await _publicFormService.GetFormNotifyToken(Response, token);
-        }
+        public Task<Result<FormNotifyReturnDto>> GetFormNotifyToken([FromForm] string token)
+            => _publicFormService.GetFormNotifyToken(Response, token);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 上传附件")]
-        public async Task<Result<List<FormAttachmentDto>>> UploadAttachment([FromForm] string formId, List<IFormFile> files)
-        {
-            return await _publicFormService.UploadAttachment(formId, files);
-        }
+        public Task<Result<List<FormAttachmentDto>>> UploadAttachment([FromForm] string formId, List<IFormFile> files)
+            => _publicFormService.UploadAttachment(formId, files);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 删除附件")]
-        public async Task<Result<int>> DeleteAttachment([FromForm] string attachmentId, [FromForm] string attachmentPath)
-        {
-            return await _publicFormService.DeleteAttachment(attachmentId, attachmentPath);
-        }
+        public Task<Result<int>> DeleteAttachment([FromForm] string attachmentId, [FromForm] string attachmentPath)
+            => _publicFormService.DeleteAttachment(attachmentId, attachmentPath);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 部门树下拉")]
-        public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
-        {
-            return await _publicFormService.GetDepartmentDrop();
-        }
+        public Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
+            => _publicFormService.GetDepartmentDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 查询加审用户分页")]
-        public async Task<ResultPaged<AddReviewUserDto>> GetAddReviewUserPage([FromBody] GetAddReviewUserPage getPage)
-        {
-            return await _publicFormService.GetAddReviewUserPage(getPage);
-        }
+        public Task<ResultPaged<AddReviewUserDto>> GetAddReviewUserPage([FromBody] GetAddReviewUserPage getPage)
+            => _publicFormService.GetAddReviewUserPage(getPage);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 新增加审")]
-        public async Task<Result<int>> InsertFormAddReview([FromBody] FormAddReviewUpsert upsert)
-        {
-            return await _publicFormService.InsertFormAddReview(upsert);
-        }
+        public Task<Result<int>> InsertFormAddReview([FromBody] FormAddReviewUpsert upsert)
+            => _publicFormService.InsertFormAddReview(upsert);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 覆盖加审")]
-        public async Task<Result<int>> UpdateFormAddReview([FromBody] List<FormAddReviewUpsert> upserts)
-        {
-            return await _publicFormService.UpdateFormAddReview(upserts);
-        }
+        public Task<Result<int>> UpdateFormAddReview([FromBody] List<FormAddReviewUpsert> upserts)
+            => _publicFormService.UpdateFormAddReview(upserts);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 删除加审")]
-        public async Task<Result<int>> DeleteFormAddReview([FromForm] string formId, [FromForm] string userId, [FromForm] int sortOrder)
-        {
-            return await _publicFormService.DeleteFormAddReview(formId, userId, sortOrder);
-        }
+        public Task<Result<int>> DeleteFormAddReview([FromForm] string formId, [FromForm] string userId, [FromForm] int sortOrder)
+            => _publicFormService.DeleteFormAddReview(formId, userId, sortOrder);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 可驳回步骤")]
-        public async Task<Result<List<RejectStepDrop>>> GetRejectStepDrop([FromForm] string formId)
-        {
-            return await _publicFormService.GetRejectStepDrop(formId);
-        }
+        public Task<Result<List<RejectStepDrop>>> GetRejectStepDrop([FromForm] string formId)
+            => _publicFormService.GetRejectStepDrop(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 表单流程")]
-        public async Task<Result<FormReview>> GetFullReviewFlow([FromForm] string formId)
-        {
-            return await _publicFormService.GetFullReviewFlow(formId);
-        }
+        public Task<Result<FormReview>> GetFullReviewFlow([FromForm] string formId)
+            => _publicFormService.GetFullReviewFlow(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 表单核准")]
-        public async Task<Result<ReviewResultDto>> FromApprove([FromBody] ApproveForm reviewForm)
-        {
-            return await _publicFormService.FromApprove(reviewForm);
-        }
+        public Task<Result<ReviewResultDto>> FromApprove([FromBody] ApproveForm reviewForm)
+            => _publicFormService.FromApprove(reviewForm);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[表单公共接口] 表单驳回")]
-        public async Task<Result<ReviewResultDto>> FromReject([FromBody] RejectForm rejectForm)
-        {
-            return await _publicFormService.FromReject(rejectForm);
-        }
+        public Task<Result<ReviewResultDto>> FromReject([FromBody] RejectForm rejectForm)
+            => _publicFormService.FromReject(rejectForm);
     }
 }

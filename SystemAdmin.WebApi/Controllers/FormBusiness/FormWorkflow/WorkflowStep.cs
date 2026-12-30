@@ -27,42 +27,32 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 表单组别下拉")]
-        public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
-        {
-            return await _workflowStepService.GetFormGroupDrop();
-        }
+        public Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
+            => _workflowStepService.GetFormGroupDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 表单类别下拉")]
-        public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
-        {
-            return await _workflowStepService.GetFormTypeDrop(formGroupId);
-        }
+        public Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
+            => _workflowStepService.GetFormTypeDrop(formGroupId);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 步骤指派规则下拉")]
-        public async Task<Result<List<AssignmentDropDto>>> GetAssignmentDrop()
-        {
-            return await _workflowStepService.GetAssignmentDrop();
-        }
+        public Task<Result<List<AssignmentDropDto>>> GetAssignmentDrop()
+            => _workflowStepService.GetAssignmentDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 步骤审批方式下拉")]
-        public async Task<Result<List<ReviewModeDropDto>>> GetReviewModeDrop()
-        {
-            return await _workflowStepService.GetReviewModeDrop();
-        }
+        public Task<Result<List<ReviewModeDropDto>>> GetReviewModeDrop()
+            => _workflowStepService.GetReviewModeDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 部门级别下拉")]
-        public async Task<Result<List<DepartmentLevelDropDto>>> GetDepartmentLevelDrop()
-        {
-            return await _workflowStepService.GetDepartmentLevelDrop();
-        }
+        public Task<Result<List<DepartmentLevelDropDto>>> GetDepartmentLevelDrop()
+            => _workflowStepService.GetDepartmentLevelDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
@@ -74,81 +64,61 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormWorkflow
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 用户职级下拉")]
-        public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
-        {
-            return await _workflowStepService.GetPositionDrop();
-        }
+        public Task<Result<List<PositionDropDto>>> GetPositionDrop()
+            => _workflowStepService.GetPositionDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 部门树下拉")]
-        public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
-        {
-            return await _workflowStepService.GetDepartmentDrop();
-        }
+        public Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
+            => _workflowStepService.GetDepartmentDrop();
 
 		[HttpPost]
 		[Tags("表单业务管理-表单流程配置")]
 		[EndpointSummary("[流程步骤详情] 查询用户信息分页")]
-		public async Task<ResultPaged<UserInfoDto>> GetUserInfoPage([FromBody] GetUserInfoPage getPage)
-		{
-			return await _workflowStepService.GetUserInfoPage(getPage);
-		}
+		public Task<ResultPaged<UserInfoDto>> GetUserInfoPage([FromBody] GetUserInfoPage getPage)
+		    => _workflowStepService.GetUserInfoPage(getPage);
 
 		[HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 新增步骤")]
-        public async Task<Result<int>> InsertWorkflowStep([FromBody] WorkflowStepUpsert upsert)
-        {
-            return await _workflowStepService.InsertWorkflowStep(upsert);
-        }
+        public Task<Result<int>> InsertWorkflowStep([FromBody] WorkflowStepUpsert upsert)
+            => _workflowStepService.InsertWorkflowStep(upsert);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 删除步骤")]
-        public async Task<Result<int>> DeleteWorkflowStep([FromForm] string stepId)
-        {
-            return await _workflowStepService.DeleteWorkflowStep(stepId);
-        }
+        public Task<Result<int>> DeleteWorkflowStep([FromForm] string stepId)
+            => _workflowStepService.DeleteWorkflowStep(stepId);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 修改步骤")]
-        public async Task<Result<int>> UpdateWorkflowStep([FromBody] WorkflowStepUpsert upsert)
-        {
-            return await _workflowStepService.UpdateWorkflowStep(upsert);
-        }
+        public Task<Result<int>> UpdateWorkflowStep([FromBody] WorkflowStepUpsert upsert)
+            => _workflowStepService.UpdateWorkflowStep(upsert);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 查询步骤列表")]
-        public async Task<Result<List<WorkflowStepListDto>>> GetWorkflowStepList([FromForm] string formTypeId)
-        {
-            return await _workflowStepService.GetWorkflowStepList(formTypeId);
-        }
+        public Task<Result<List<WorkflowStepListDto>>> GetWorkflowStepList([FromForm] string formTypeId)
+            => _workflowStepService.GetWorkflowStepList(formTypeId);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 查询步骤实体")]
-        public async Task<Result<WorkflowStepDto>> GetWorkflowStepEntity([FromForm] string stepId)
-        {
-            return await _workflowStepService.GetWorkflowStepEntity(stepId);
-        }
+        public Task<Result<WorkflowStepDto>> GetWorkflowStepEntity([FromForm] string stepId)
+            => _workflowStepService.GetWorkflowStepEntity(stepId);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 更新步骤栏位权限")]
-        public async Task<Result<int>> UpdateStepFieldPermission([FromBody] List<StepFieldPermissionUpsert> list)
-        {
-            return await _workflowStepService.UpdateStepFieldPermission(list);
-        }
+        public Task<Result<int>> UpdateStepFieldPermission([FromBody] List<StepFieldPermissionUpsert> list)
+            => _workflowStepService.UpdateStepFieldPermission(list);
 
         [HttpPost]
         [Tags("表单业务管理-表单流程配置")]
         [EndpointSummary("[流程步骤详情] 查询步骤栏位权限")]
-        public async Task<Result<List<StepFieldPermissionDto>>> GetStepFieldPermissionList([FromForm] string formTypeId, [FromForm] string stepId)
-        {
-            return await _workflowStepService.GetStepFieldPermissionList(formTypeId, stepId);
-        }
+        public Task<Result<List<StepFieldPermissionDto>>> GetStepFieldPermissionList([FromForm] string formTypeId, [FromForm] string stepId)
+            => _workflowStepService.GetStepFieldPermissionList(formTypeId, stepId);
     }
 }

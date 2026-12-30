@@ -119,22 +119,21 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                            .With(SqlWith.NoLock)
                            .InnerJoin<DepartmentInfoEntity>((user, dept) => user.DepartmentId == dept.DepartmentId)
                            .InnerJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
-                           .InnerJoin<UserLaborEntity>((user, dept, position, labor) => user.LaborId == labor.LaborId)
-                           .InnerJoin<NationalityInfoEntity>((user, dept, position, labor, nation) => user.NationalityId == nation.NationalityId)
-                           .Where((user, dept, position, labor, nation) => user.UserId != long.Parse(getPage.SubstituteUserId) && user.IsFreeze == 0 && user.IsEmployed == 1)
-                           .WhereIF(occupiedUserIds.Count > 0, (user, dept, position, labor, nation) => !occupiedUserIds.Contains(user.UserId))
-                           .WhereIF(!string.IsNullOrEmpty(getPage.UserId), (user, dept, position, labor, nation) => user.UserId == long.Parse(getPage.UserId));
+                           .InnerJoin<NationalityInfoEntity>((user, dept, position, nation) => user.NationalityId == nation.NationalityId)
+                           .Where((user, dept, position, nation) => user.UserId != long.Parse(getPage.SubstituteUserId) && user.IsFreeze == 0 && user.IsEmployed == 1)
+                           .WhereIF(occupiedUserIds.Count > 0, (user, dept, position, nation) => !occupiedUserIds.Contains(user.UserId))
+                           .WhereIF(!string.IsNullOrEmpty(getPage.UserId), (user, dept, position, nation) => user.UserId == long.Parse(getPage.UserId));
 
             // 用户工号
             if (!string.IsNullOrEmpty(getPage.UserNo))
             {
-                query = query.Where((user, dept, position, labor, nation) =>
+                query = query.Where((user, dept, position, nation) =>
                     user.UserNo.Contains(getPage.UserNo));
             }
             // 用户姓名
             if (!string.IsNullOrEmpty(getPage.UserName))
             {
-                query = query.Where((user, dept, position, labor, nation) =>
+                query = query.Where((user, dept, position, nation) =>
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
@@ -142,19 +141,20 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
             if (_lang.Locale == "zh-CN")
             {
-                query = query.OrderBy((user, dept, position, labor, nation) => user.UserNameCn)
-                             .OrderBy((user, dept, position, labor, nation) => user.UserNo);
+                query = query.OrderBy((user, dept, position, nation) => user.UserNameCn)
+                             .OrderBy((user, dept, position, nation) => user.UserNo);
             }
             else
             {
-                query = query.OrderBy((user, dept, position, labor, nation) => user.UserNameEn)
-                             .OrderBy((user, dept, position, labor, nation) => user.UserNo);
+                query = query.OrderBy((user, dept, position, nation) => user.UserNameEn)
+                             .OrderBy((user, dept, position, nation) => user.UserNo);
             }
 
-            var page = await query.Select((user, dept, position, labor, nation) => new UserAgentViewDto
+            var page = await query.Select((user, dept, position, nation) => new UserAgentViewDto
             {
                 UserId = user.UserId,
                 UserNo = user.UserNo,
+                IsReview = user.IsReview,
                 UserName = _lang.Locale == "zh-CN"
                            ? user.UserNameCn
                            : user.UserNameEn,
@@ -164,9 +164,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                 PositionName = _lang.Locale == "zh-CN"
                            ? position.PositionNameCn
                            : position.PositionNameEn,
-                LaborName = _lang.Locale == "zh-CN"
-                           ? labor.LaborNameCn
-                           : labor.LaborNameEn,
                 NationalityName = _lang.Locale == "zh-CN"
                            ? nation.NationNameCn
                            : nation.NationNameEn,

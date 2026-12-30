@@ -22,25 +22,19 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[传签单] 初始化传签单")]
-        public async Task<Result<DocumentCirculateDto>> InitDocumentCirculate([FromForm] string formTypeId)
-        {
-            return await _documentCirculateService.InitDocumentCirculate(formTypeId);
-        }
+        public Task<Result<DocumentCirculateDto>> InitDocumentCirculate([FromForm] string formTypeId)
+            => _documentCirculateService.InitDocumentCirculate(formTypeId);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[传签单] 查询传签单明细")]
-        public async Task<Result<DocumentCirculateDto>> GetDocumentCirculate([FromForm] string formId, [FromForm] string type)
-        {
-            return await _documentCirculateService.GetDocumentCirculate(formId, type);
-        }
+        public Task<Result<DocumentCirculateDto>> GetDocumentCirculate([FromForm] string formId, [FromForm] string type)
+            => _documentCirculateService.GetDocumentCirculate(formId, type);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[传签单] 保存传签单")]
-        public async Task<Result<int>> SaveDocumentCirculate([FromBody] DocumentCirculateSave save)
-        {
-            return await _documentCirculateService.SaveDocumentCirculate(save);
-        }
+        public Task<Result<int>> SaveDocumentCirculate([FromBody] DocumentCirculateSave save)
+            => _documentCirculateService.SaveDocumentCirculate(save);
     }
 }

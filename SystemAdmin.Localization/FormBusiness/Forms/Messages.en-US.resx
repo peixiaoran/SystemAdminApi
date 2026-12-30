@@ -783,4 +783,16 @@
   <data name="PdfSealReviewName" xml:space="preserve">
     <value>Name</value>
   </data>
+  <data name="ContractSiteInvalid" xml:space="preserve">
+    <value>Select a valid production site.</value>
+  </data>
+  <data name="ContractFieldsRequired" xml:space="preserve">
+    <value>Enter the contract, contract/order number, customer, project and requirements.</value>
+  </data>
+  <data name="ContractReviewersInvalid" xml:space="preserve">
+    <value>Select at least one reviewer per group. Check the order and exclude duplicate reviewers and the applicant.</value>
+  </data>
+  <data name="ContractCommentRequired" xml:space="preserve">
+    <value>A comment is required for this step.</value>
+  </data>
 </root>

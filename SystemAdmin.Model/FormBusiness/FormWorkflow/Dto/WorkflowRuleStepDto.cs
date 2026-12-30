@@ -6,7 +6,7 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
     /// <summary>
     /// 流程规则步骤Dto类
     /// </summary>
-    public class WorkflowRuleStepDto
+    public class WorkflowRuleStepListDto
     {
         /// <summary>
         /// 规则Id
@@ -56,6 +56,13 @@ namespace SystemAdmin.Model.FormBusiness.FormWorkflow.Dto
         /// </summary>
         public string? ConclusionGuidance { get; set; }
 
+    }
+
+    /// <summary>
+    /// 流程规则步骤详情
+    /// </summary>
+    public class WorkflowRuleStepDto : WorkflowRuleStepListDto
+    {
         /// <summary>
         /// 排序
         /// </summary>

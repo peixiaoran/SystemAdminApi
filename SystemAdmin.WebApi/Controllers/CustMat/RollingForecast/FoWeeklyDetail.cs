@@ -25,26 +25,20 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.RollingForecast
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[预测周明细] 查询版本分页")]
-        public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage([FromBody] GetForecastVersionPage getPage)
-        {
-            return await _foWeeklyDetailService.GetForecastVersionPage(getPage);
-        }
+        public Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage([FromBody] GetForecastVersionPage getPage)
+            => _foWeeklyDetailService.GetForecastVersionPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[预测周明细] 查询预测周明细")]
-        public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail([FromForm] string versionId)
-        {
-            return await _foWeeklyDetailService.GetFoWeeklyDetail(versionId);
-        }
+        public Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail([FromForm] string versionId)
+            => _foWeeklyDetailService.GetFoWeeklyDetail(versionId);
 
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[预测周明细] 查询归档预测周明细")]
-        public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail([FromForm] string versionId)
-        {
-            return await _foWeeklyDetailService.GetFoWeeklyArchiveDetail(versionId);
-        }
+        public Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail([FromForm] string versionId)
+            => _foWeeklyDetailService.GetFoWeeklyArchiveDetail(versionId);
 
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
@@ -67,9 +61,7 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.RollingForecast
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[预测周明细] 导入预测周明细")]
-        public async Task<Result<int>> ImportFoWeeklyDetail([FromForm] string versionId, IFormFile file)
-        {
-            return await _foWeeklyDetailService.ImportFoWeeklyDetail(versionId, file);
-        }
+        public Task<Result<int>> ImportFoWeeklyDetail([FromForm] string versionId, IFormFile file)
+            => _foWeeklyDetailService.ImportFoWeeklyDetail(versionId, file);
     }
 }

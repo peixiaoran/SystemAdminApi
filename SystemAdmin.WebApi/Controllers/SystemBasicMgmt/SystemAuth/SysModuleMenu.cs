@@ -22,17 +22,13 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
         [HttpPost]
         [Tags("系统基础管理-Auth")]
         [EndpointSummary("[模块菜单] 查询模块")]
-        public async Task<Result<List<SysModuleInfoDto>>> GetModuleList()
-        {
-            return await _sysModuleMenuService.GetModuleList();
-        }
+        public Task<Result<List<SysModuleInfoDto>>> GetModuleList()
+            => _sysModuleMenuService.GetModuleList();
 
         [HttpPost]
         [Tags("系统基础管理-Auth")]
         [EndpointSummary("[模块菜单] 查询菜单树")]
-        public async Task<Result<List<SysMenuInfoDto>>> GetMenuTreeList([FromForm] string moduleId)
-        {
-            return await _sysModuleMenuService.GetMenuTreeList(moduleId);
-        }
+        public Task<Result<List<SysMenuInfoDto>>> GetMenuTreeList([FromForm] string moduleId)
+            => _sysModuleMenuService.GetMenuTreeList(moduleId);
     }
 }

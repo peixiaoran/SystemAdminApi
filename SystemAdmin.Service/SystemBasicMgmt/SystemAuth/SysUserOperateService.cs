@@ -188,6 +188,17 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// </summary>
         public async Task<Result<int>> UserLogOut()
         {
+            var context = _httpContextAccessor.HttpContext;
+            if (context != null)
+            {
+                _jwt.ClearAuthCookie(context.Response);
+                _jwt.ClearRefreshTokenCookie(context.Response);
+            }
+
+            var rawRefreshToken = context?.Request.Cookies[_jwt.RefreshCookieName];
+            if (!string.IsNullOrWhiteSpace(rawRefreshToken))
+                await _sysUserOperateRepo.RevokeRefreshTokenByHash(JwtTokenService.HashRefreshToken(rawRefreshToken));
+
             var user = await _sysUserOperateRepo.GetUserInfoForUserLogOut(_loginuser.UserId);
 
             // 判断用户是否存在
@@ -209,19 +220,6 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
                 return new { insertLogOutCount };
             });
             var insertLogOutCount = txResult.insertLogOutCount;
-
-            var request = _httpContextAccessor.HttpContext?.Request;
-            var response = _httpContextAccessor.HttpContext?.Response;
-
-            var rawRefreshToken = request?.Cookies[_jwt.RefreshCookieName];
-            if (!string.IsNullOrWhiteSpace(rawRefreshToken))
-                await _sysUserOperateRepo.RevokeRefreshTokenByHash(JwtTokenService.HashRefreshToken(rawRefreshToken));
-
-            if (response != null)
-            {
-                _jwt.ClearAuthCookie(response);
-                _jwt.ClearRefreshTokenCookie(response);
-            }
 
             return Result<int>.Ok(insertLogOutCount, _localization.ReturnMsg($"{_this}LogOutSuccess"));
         }
@@ -299,10 +297,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// </summary>
         public async Task<Result<string>> UnLockSendCode(string userNo)
         {
+            if (string.IsNullOrWhiteSpace(userNo))
+                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}EmailNotFound"));
+
             await UnlockLock.WaitAsync();
             try
             {
-                var sendKey = $"unlock:send:{userNo?.Trim().ToUpperInvariant()}";
+                var sendKey = $"unlock:send:{userNo.Trim().ToUpperInvariant()}";
                 if (await _cache.GetOrCreateAsync(sendKey, _ => new ValueTask<string>(string.Empty)) == "1")
                     return Result<string>.Failure(429, _localization.ReturnMsg($"{_this}SendCodeTooFrequently"));
                 var user = await _sysUserOperateRepo.GetUserInfo(userNo);
@@ -347,10 +348,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         /// </summary>
         public async Task<Result<int>> UserUnLock(UserUnlock unlock)
         {
+            if (string.IsNullOrWhiteSpace(unlock.UserNo))
+                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UserNotFound"));
+
             await UnlockLock.WaitAsync();
             try
             {
-                var account = unlock.UserNo?.Trim().ToUpperInvariant() ?? string.Empty;
+                var account = unlock.UserNo.Trim().ToUpperInvariant();
                 var codeKey = $"unlock:code:{account}";
                 var attemptsKey = $"unlock:attempts:{account}";
                 var attempts = await _cache.GetOrCreateAsync(attemptsKey, _ => new ValueTask<int>(0));

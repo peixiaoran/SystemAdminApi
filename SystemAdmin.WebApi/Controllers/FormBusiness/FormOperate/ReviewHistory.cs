@@ -29,34 +29,26 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[审批历史记录] 表单组别下拉")]
-        public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
-        {
-            return await _reviewHistoryService.GetFormGroupDrop();
-        }
+        public Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
+            => _reviewHistoryService.GetFormGroupDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[审批历史记录] 表单类别下拉")]
-        public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
-        {
-            return await _reviewHistoryService.GetFormTypeDrop(formGroupId);
-        }
+        public Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
+            => _reviewHistoryService.GetFormTypeDrop(formGroupId);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[审批历史记录] 查询申请记录分页")]
-        public async Task<ResultPaged<FormHistoryDto>> GetReviewHistoryPage([FromBody] GetReviewHistoryPage getpage)
-        {
-            return await _reviewHistoryService.GetReviewHistoryPage(getpage);
-        }
+        public Task<ResultPaged<FormHistoryDto>> GetReviewHistoryPage([FromBody] GetReviewHistoryPage getpage)
+            => _reviewHistoryService.GetReviewHistoryPage(getpage);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[审批历史记录] 查询待审批人")]
-        public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers([FromForm] string formId)
-        {
-            return await _reviewHistoryService.GetFormPendingUsers(formId);
-        }
+        public Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers([FromForm] string formId)
+            => _reviewHistoryService.GetFormPendingUsers(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]

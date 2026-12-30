@@ -26,34 +26,26 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.ForecastDetail
         [HttpPost]
         [Tags("客户生产订单-料号预测明细")]
         [EndpointSummary("[预测周明细] 查询版本分页")]
-        public async Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage([FromBody] GetForecastVersionPage getPage)
-        {
-            return await _foWeeklyDetailService.GetForecastVersionPage(getPage);
-        }
+        public Task<ResultPaged<ForecastVersionDto>> GetForecastVersionPage([FromBody] GetForecastVersionPage getPage)
+            => _foWeeklyDetailService.GetForecastVersionPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-料号预测明细")]
         [EndpointSummary("[预测周明细] 业务人员下拉")]
-        public async Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
-        {
-            return await _foWeeklyDetailService.GetSalesUserDrop();
-        }
+        public Task<Result<List<SalesUserDropDto>>> GetSalesUserDrop()
+            => _foWeeklyDetailService.GetSalesUserDrop();
 
         [HttpPost]
         [Tags("客户生产订单-料号预测明细")]
         [EndpointSummary("[预测周明细] 查询预测周明细")]
-        public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail([FromForm] string versionId, [FromForm] string? salesUserId)
-        {
-            return await _foWeeklyDetailService.GetFoWeeklyDetail(versionId, salesUserId);
-        }
+        public Task<Result<FoWeeklyDetailDto>> GetFoWeeklyDetail([FromForm] string versionId, [FromForm] string? salesUserId)
+            => _foWeeklyDetailService.GetFoWeeklyDetail(versionId, salesUserId);
 
         [HttpPost]
         [Tags("客户生产订单-料号预测明细")]
         [EndpointSummary("[预测周明细] 查询归档预测周明细")]
-        public async Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail([FromForm] string versionId, [FromForm] string? salesUserId)
-        {
-            return await _foWeeklyDetailService.GetFoWeeklyArchiveDetail(versionId, salesUserId);
-        }
+        public Task<Result<FoWeeklyDetailDto>> GetFoWeeklyArchiveDetail([FromForm] string versionId, [FromForm] string? salesUserId)
+            => _foWeeklyDetailService.GetFoWeeklyArchiveDetail(versionId, salesUserId);
 
         [HttpPost]
         [Tags("客户生产订单-料号预测明细")]

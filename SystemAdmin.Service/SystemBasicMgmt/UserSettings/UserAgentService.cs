@@ -2,14 +2,14 @@
 using SystemAdmin.CommonSetup.Security;
 using SystemAdmin.CommonSetup.Sql;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto;
+using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Commands;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Queries;
-using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
 using SystemAdmin.Repository.FormBusiness.Forms;
 using SystemAdmin.Repository.FormBusiness.Workflow;
-using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
+using SystemAdmin.Repository.SystemBasicMgmt.UserSettings;
 
 namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
 {
@@ -54,10 +54,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         /// </summary>
         public async Task<ResultPaged<UserAgentViewDto>> GetUserInfoAgentView(GetUserAgentViewPage getPage)
         {
-            if (!long.TryParse(getPage.SubstituteUserId, out long substituteUserId))
-                throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
-            if (!string.IsNullOrEmpty(getPage.UserId) && !long.TryParse(getPage.UserId, out _))
-                throw new BusinessException(_localization.ReturnMsg($"{_this}UserUnavailable"));
+            long substituteUserId = long.Parse(getPage.SubstituteUserId);
 
             var occupiedUserIds = new List<long>();
             if (getPage.StartTime != default && getPage.EndTime > getPage.StartTime)

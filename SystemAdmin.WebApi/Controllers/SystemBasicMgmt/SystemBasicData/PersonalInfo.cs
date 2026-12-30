@@ -25,57 +25,43 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 职业下拉")]
-        public async Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
-        {
-            return await _personalInfoService.GetLaborDrop();
-        }
+        public Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
+            => _personalInfoService.GetLaborDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 部门下拉")]
-        public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
-        {
-            return await _personalInfoService.GetDepartmentDrop();
-        }
+        public Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
+            => _personalInfoService.GetDepartmentDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 职级下拉")]
-        public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
-        {
-            return await _personalInfoService.GetPositionDrop();
-        }
+        public Task<Result<List<PositionDropDto>>> GetPositionDrop()
+            => _personalInfoService.GetPositionDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 角色下拉")]
-        public async Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
-        {
-            return await _personalInfoService.GetRoleDrop();
-        }
+        public Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
+            => _personalInfoService.GetRoleDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 上传用户头像")]
-        public async Task<Result<string>> UploadAvatar([FromForm] string userId, IFormFile file)
-        {
-            return await _personalInfoService.UploadAvatar(userId, file);
-        }
+        public Task<Result<string>> UploadAvatar([FromForm] string userId, IFormFile file)
+            => _personalInfoService.UploadAvatar(userId, file);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 查询个人信息实体")]
-        public async Task<Result<PersonalInfoDto>> GetPersonalInfoEntity()
-        {
-            return await _personalInfoService.GetPersonalInfoEntity();
-        }
+        public Task<Result<PersonalInfoDto>> GetPersonalInfoEntity()
+            => _personalInfoService.GetPersonalInfoEntity();
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[个人信息] 修改个人信息")]
-        public async Task<Result<int>> UpdatePersonalInfo([FromBody] PersonalInfoUpsert upsert)
-        {
-            return await _personalInfoService.UpdatePersonalInfo(upsert);
-        }
+        public Task<Result<int>> UpdatePersonalInfo([FromBody] PersonalInfoUpsert upsert)
+            => _personalInfoService.UpdatePersonalInfo(upsert);
     }
 }

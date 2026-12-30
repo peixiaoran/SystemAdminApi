@@ -30,66 +30,50 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 新增公司料号")]
-        public async Task<Result<int>> InsertCompanyNumber([FromBody] CompanyNumberUpsert upsert)
-        {
-            return await _companyNumberService.InsertCompanyNumber(upsert);
-        }
+        public Task<Result<int>> InsertCompanyNumber([FromBody] CompanyNumberUpsert upsert)
+            => _companyNumberService.InsertCompanyNumber(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 删除公司料号")]
-        public async Task<Result<int>> DeleteCompanyNumber([FromForm] string partNumberId)
-        {
-            return await _companyNumberService.DeleteCompanyNumber(partNumberId);
-        }
+        public Task<Result<int>> DeleteCompanyNumber([FromForm] string partNumberId)
+            => _companyNumberService.DeleteCompanyNumber(partNumberId);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 修改公司料号")]
-        public async Task<Result<int>> UpdateCompanyNumber([FromBody] CompanyNumberUpsert upsert)
-        {
-            return await _companyNumberService.UpdateCompanyNumber(upsert);
-        }
+        public Task<Result<int>> UpdateCompanyNumber([FromBody] CompanyNumberUpsert upsert)
+            => _companyNumberService.UpdateCompanyNumber(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 查询公司料号实体")]
-        public async Task<Result<CompanyNumberDto>> GetCompanyNumberEntity([FromForm] string partNumberId)
-        {
-            return await _companyNumberService.GetCompanyNumberEntity(partNumberId);
-        }
+        public Task<Result<CompanyNumberDto>> GetCompanyNumberEntity([FromForm] string partNumberId)
+            => _companyNumberService.GetCompanyNumberEntity(partNumberId);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 查询公司料号分页")]
-        public async Task<ResultPaged<CompanyNumberDto>> GetCompanyNumberPage([FromBody] GetCompanyNumberPage getPage)
-        {
-            return await _companyNumberService.GetCompanyNumberPage(getPage);
-        }
+        public Task<ResultPaged<CompanyNumberDto>> GetCompanyNumberPage([FromBody] GetCompanyNumberPage getPage)
+            => _companyNumberService.GetCompanyNumberPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 料号类型下拉")]
-        public async Task<Result<List<PartTypeDropDto>>> GetPartTypeDrop()
-        {
-            return await _companyNumberService.GetPartTypeDrop();
-        }
+        public Task<Result<List<PartTypeDropDto>>> GetPartTypeDrop()
+            => _companyNumberService.GetPartTypeDrop();
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 物料分类下拉")]
-        public async Task<Result<List<PartCategoryDropDto>>> GetCategoryDrop()
-        {
-            return await _companyNumberService.GetCategoryDrop();
-        }
+        public Task<Result<List<PartCategoryDropDto>>> GetCategoryDrop()
+            => _companyNumberService.GetCategoryDrop();
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号] 来源类型下拉")]
-        public async Task<Result<List<PartSourceTypeDropDto>>> GetSourceTypeDrop()
-        {
-            return await _companyNumberService.GetSourceTypeDrop();
-        }
+        public Task<Result<List<PartSourceTypeDropDto>>> GetSourceTypeDrop()
+            => _companyNumberService.GetSourceTypeDrop();
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
@@ -114,9 +98,7 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[公司料号信息] 导入公司料号")]
-        public async Task<Result<int>> ImportCompanyNumber(IFormFile file)
-        {
-            return await _companyNumberService.ImportCompanyNumber(file);
-        }
+        public Task<Result<int>> ImportCompanyNumber(IFormFile file)
+            => _companyNumberService.ImportCompanyNumber(file);
     }
 }

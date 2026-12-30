@@ -25,17 +25,13 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.SalesMgmt
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[负责料号] 查询业务料号分页")]
-        public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage([FromBody] GetSalesNumberPage getPage)
-        {
-            return await _salesNumberService.GetSalesNumberPage(getPage);
-        }
+        public Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage([FromBody] GetSalesNumberPage getPage)
+            => _salesNumberService.GetSalesNumberPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[负责料号] 根据料号查询详情")]
-        public async Task<Result<CompanyNumberDetailDto>> GetPartNumberDetail([FromForm] string partNumber)
-        {
-            return await _salesNumberService.GetPartNumberDetail(partNumber);
-        }
+        public Task<Result<CompanyNumberDetailDto>> GetPartNumberDetail([FromForm] string partNumber)
+            => _salesNumberService.GetPartNumberDetail(partNumber);
     }
 }

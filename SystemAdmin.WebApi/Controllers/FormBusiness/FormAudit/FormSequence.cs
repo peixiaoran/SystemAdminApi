@@ -24,9 +24,7 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormAudit
         [HttpPost]
         [Tags("表单业务管理-表单审计模块")]
         [EndpointSummary("[表单计数] 查询表单计数分页")]
-        public async Task<ResultPaged<FormSequenceDto>> GetFormCountingPage([FromBody] GetFormSequencePage getPage)
-        {
-            return await _formCountingService.GetFormCountingPage(getPage);
-        }
+        public Task<ResultPaged<FormSequenceDto>> GetFormCountingPage([FromBody] GetFormSequencePage getPage)
+            => _formCountingService.GetFormCountingPage(getPage);
     }
 }

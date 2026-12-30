@@ -33,82 +33,62 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 国籍下拉")]
-        public async Task<Result<List<NationalityDropDto>>> GetNationalityDrop()
-        {
-            return await _userInfoService.GetNationalityDrop();
-        }
+        public Task<Result<List<NationalityDropDto>>> GetNationalityDrop()
+            => _userInfoService.GetNationalityDrop();
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 部门下拉")]
-        public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
-        {
-            return await _userInfoService.GetDepartmentDrop();
-        }
+        public Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
+            => _userInfoService.GetDepartmentDrop();
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 职级下拉")]
-        public async Task<Result<List<PositionDropDto>>> GetPositionDrop()
-        {
-            return await _userInfoService.GetPositionDrop();
-        }
+        public Task<Result<List<PositionDropDto>>> GetPositionDrop()
+            => _userInfoService.GetPositionDrop();
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 职业下拉")]
-        public async Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
-        {
-            return await _userInfoService.GetLaborDrop();
-        }
+        public Task<Result<List<UserLaborDropDto>>> GetLaborDrop()
+            => _userInfoService.GetLaborDrop();
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 角色下拉")]
-        public async Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
-        {
-            return await _userInfoService.GetRoleDrop();
-        }
+        public Task<Result<List<RoleInfoDropDto>>> GetRoleDrop()
+            => _userInfoService.GetRoleDrop();
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 上传用户头像（新增用户）")]
-        public async Task<Result<string>> UploadAvatarInsert([FromForm]IFormFile file)
-        {
-            return await _userInfoService.UploadAvatar(file);
-        }
+        public Task<Result<string>> UploadAvatarInsert([FromForm]IFormFile file)
+            => _userInfoService.UploadAvatar(file);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 上传用户头像（修改用户）")]
-        public async Task<Result<string>> UploadAvatarUpdate([FromForm]string userId, IFormFile file)
-        {
-            return await _userInfoService.UploadAvatar(userId, file);
-        }
+        public Task<Result<string>> UploadAvatarUpdate([FromForm]string userId, IFormFile file)
+            => _userInfoService.UploadAvatar(userId, file);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 新增用户信息")]
-        public async Task<Result<int>> InsertUserInfo([FromBody] UserInfoUpsert upsert)
-        {
-            return await _userInfoService.InsertUserInfo(upsert);
-        }
+        public Task<Result<int>> InsertUserInfo([FromBody] UserInfoUpsert upsert)
+            => _userInfoService.InsertUserInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 删除用户信息")]
-        public async Task<Result<int>> DeleteUserInfo([FromForm] string userId)
-        {
-            return await _userInfoService.DeleteUserInfo(userId);
-        }
+        public Task<Result<int>> DeleteUserInfo([FromForm] string userId)
+            => _userInfoService.DeleteUserInfo(userId);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 修改用户信息")]
-        public async Task<Result<int>> UpdateUserInfo([FromBody] UserInfoUpsert upsert)
-        {
-            return await _userInfoService.UpdateUserInfo(upsert);
-        }
+        public Task<Result<int>> UpdateUserInfo([FromBody] UserInfoUpsert upsert)
+            => _userInfoService.UpdateUserInfo(upsert);
 
         /// <summary>
         /// 查询工作交接关系
@@ -140,18 +120,14 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 查询用户实体")]
-        public async Task<Result<UserInfoEntityDto>> GetUserInfoEntity([FromForm] string userId)
-        {
-            return await _userInfoService.GetUserInfoEntity(userId);
-        }
+        public Task<Result<UserInfoEntityDto>> GetUserInfoEntity([FromForm] string userId)
+            => _userInfoService.GetUserInfoEntity(userId);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[用户信息] 查询用户分页")]
-        public async Task<ResultPaged<UserInfoPageDto>> GetUserInfoPage([FromBody] GetUserInfoPage getPage)
-        {
-            return await _userInfoService.GetUserInfoPage(getPage);
-        }
+        public Task<ResultPaged<UserInfoPageDto>> GetUserInfoPage([FromBody] GetUserInfoPage getPage)
+            => _userInfoService.GetUserInfoPage(getPage);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]

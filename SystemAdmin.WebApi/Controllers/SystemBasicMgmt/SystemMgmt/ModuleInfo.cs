@@ -24,41 +24,31 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemMgmt
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[模块信息] 新增模块")]
-        public async Task<Result<int>> InsertModule([FromBody] ModuleInfoUpsert upsert)
-        {
-            return await _sysMenuService.InsertModule(upsert);
-        }
+        public Task<Result<int>> InsertModule([FromBody] ModuleInfoUpsert upsert)
+            => _sysMenuService.InsertModule(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[模块信息] 删除模块")]
-        public async Task<Result<int>> DeleteModule([FromForm] string moduleId)
-        {
-            return await _sysMenuService.DeleteModule(moduleId);
-        }
+        public Task<Result<int>> DeleteModule([FromForm] string moduleId)
+            => _sysMenuService.DeleteModule(moduleId);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[模块信息] 修改模块")]
-        public async Task<Result<int>> UpdateModule([FromBody] ModuleInfoUpsert upsert)
-        {
-            return await _sysMenuService.UpdateModule(upsert);
-        }
+        public Task<Result<int>> UpdateModule([FromBody] ModuleInfoUpsert upsert)
+            => _sysMenuService.UpdateModule(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[模块信息] 查询模块实体")]
-        public async Task<Result<ModuleInfoDto>> GetModuleEntity([FromForm] string moduleId)
-        {
-            return await _sysMenuService.GetModuleEntity(moduleId);
-        }
+        public Task<Result<ModuleInfoDto>> GetModuleEntity([FromForm] string moduleId)
+            => _sysMenuService.GetModuleEntity(moduleId);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[模块信息] 查询模块分页")]
-        public async Task<ResultPaged<ModuleInfoDto>> GetModulePage([FromBody] GetModuleInfoPage getPage)
-        {
-            return await _sysMenuService.GetModulePage(getPage);
-        }
+        public Task<ResultPaged<ModuleInfoDto>> GetModulePage([FromBody] GetModuleInfoPage getPage)
+            => _sysMenuService.GetModulePage(getPage);
     }
 }

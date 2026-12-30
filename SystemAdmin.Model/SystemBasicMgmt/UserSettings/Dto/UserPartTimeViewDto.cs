@@ -40,11 +40,6 @@ namespace SystemAdmin.Model.SystemBasicMgmt.UserSettings.Dto
         public string NationalityName { get; set; } = string.Empty;
 
         /// <summary>
-        /// 职业名称
-        /// </summary>
-        public string LaborName { get; set; } = string.Empty;
-
-        /// <summary>
         /// 是否审批
         /// </summary>
         public int IsReview { get; set; }

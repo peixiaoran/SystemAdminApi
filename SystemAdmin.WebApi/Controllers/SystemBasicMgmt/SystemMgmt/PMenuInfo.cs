@@ -24,49 +24,37 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemMgmt
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[一级菜单信息] 模块下拉")]
-        public async Task<Result<List<ModuleDropDto>>> GetModuleDrop()
-        {
-            return await _pMenuInfoService.GetModuleDrop();
-        }
+        public Task<Result<List<ModuleDropDto>>> GetModuleDrop()
+            => _pMenuInfoService.GetModuleDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[一级菜单信息] 新增一级菜单")]
-        public async Task<Result<int>> InsertPMenu([FromBody] MenuInfoUpsert upsert)
-        {
-            return await _pMenuInfoService.InsertPMenu(upsert);
-        }
+        public Task<Result<int>> InsertPMenu([FromBody] MenuInfoUpsert upsert)
+            => _pMenuInfoService.InsertPMenu(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[一级菜单信息] 删除一级菜单")]
-        public async Task<Result<int>> DeletePMenu([FromForm] string menuId)
-        {
-            return await _pMenuInfoService.DeletePMenu(menuId);
-        }
+        public Task<Result<int>> DeletePMenu([FromForm] string menuId)
+            => _pMenuInfoService.DeletePMenu(menuId);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[一级菜单信息] 修改一级菜单")]
-        public async Task<Result<int>> UpdatePMenu([FromBody] MenuInfoUpsert upsert)
-        {
-            return await _pMenuInfoService.UpdatePMenu(upsert);
-        }
+        public Task<Result<int>> UpdatePMenu([FromBody] MenuInfoUpsert upsert)
+            => _pMenuInfoService.UpdatePMenu(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[一级菜单信息] 查询一级菜单实体")]
-        public async Task<Result<MenuInfoDto>> GetPMenuEntity([FromForm] string menuId)
-        {
-            return await _pMenuInfoService.GetPMenuEntity(menuId);
-        }
+        public Task<Result<MenuInfoDto>> GetPMenuEntity([FromForm] string menuId)
+            => _pMenuInfoService.GetPMenuEntity(menuId);
 
         [HttpPost]
         [Tags("系统基础管理-系统管理模块")]
         [EndpointSummary("[一级菜单信息] 查询一级菜单分页")]
-        public async Task<ResultPaged<MenuInfoDto>> GetPMenuPage([FromBody] GetMenuInfoPage getPage)
-        {
-            return await _pMenuInfoService.GetPMenuPage(getPage);
-        }
+        public Task<ResultPaged<MenuInfoDto>> GetPMenuPage([FromBody] GetMenuInfoPage getPage)
+            => _pMenuInfoService.GetPMenuPage(getPage);
     }
 }

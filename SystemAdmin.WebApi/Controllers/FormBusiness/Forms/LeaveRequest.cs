@@ -24,65 +24,49 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 请假类别下拉")]
-        public async Task<Result<List<LeaveTypeDropDto>>> GetLeaveTypeDrop()
-        {
-            return await _leaveRequestService.GetLeaveTypeDrop();
-        }
+        public Task<Result<List<LeaveTypeDropDto>>> GetLeaveTypeDrop()
+            => _leaveRequestService.GetLeaveTypeDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 部门下拉")]
-        public async Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
-        {
-            return await _leaveRequestService.GetDepartmentDrop();
-        }
+        public Task<Result<List<DepartmentDropDto>>> GetDepartmentDrop()
+            => _leaveRequestService.GetDepartmentDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 查询假期余额")]
-        public async Task<Result<List<LeaveBalanceDto>>> GetLeaveBalances([FromForm] string formId, [FromForm] string years)
-        {
-            return await _leaveRequestService.GetLeaveBalances(formId, years);
-        }
+        public Task<Result<List<LeaveBalanceDto>>> GetLeaveBalances([FromForm] string formId, [FromForm] string years)
+            => _leaveRequestService.GetLeaveBalances(formId, years);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 请假单送审校验")]
-        public async Task<Result<bool>> ValidateLeaveRequest([FromForm] string formId)
-        {
-            return await _leaveRequestService.ValidateLeaveRequest(formId);
-        }
+        public Task<Result<bool>> ValidateLeaveRequest([FromForm] string formId)
+            => _leaveRequestService.ValidateLeaveRequest(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 查询可代理用户")]
-        public async Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView([FromBody] GetAgentUserPage getPage)
-        {
-            return await _leaveRequestService.GetUserInfoAgentView(getPage);
-        }
+        public Task<ResultPaged<AgentUserInfoDto>> GetUserInfoAgentView([FromBody] GetAgentUserPage getPage)
+            => _leaveRequestService.GetUserInfoAgentView(getPage);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 初始化请假单")]
-        public async Task<Result<LeaveRequestDto>> InitLeaveRequest([FromForm] string formTypeId)
-        {
-            return await _leaveRequestService.InitLeaveRequest(formTypeId);
-        }
+        public Task<Result<LeaveRequestDto>> InitLeaveRequest([FromForm] string formTypeId)
+            => _leaveRequestService.InitLeaveRequest(formTypeId);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 查询请假单明细")]
-        public async Task<Result<LeaveRequestDto>> GetLeaveRequest([FromForm] string formId, [FromForm] string type)
-        {
-            return await _leaveRequestService.GetLeaveRequest(formId, type);
-        }
+        public Task<Result<LeaveRequestDto>> GetLeaveRequest([FromForm] string formId, [FromForm] string type)
+            => _leaveRequestService.GetLeaveRequest(formId, type);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[请假单] 保存请假单")]
-        public async Task<Result<int>> SaveLeaveRequest([FromBody] LeaveRequestSave save)
-        {
-            return await _leaveRequestService.SaveLeaveRequest(save);
-        }
+        public Task<Result<int>> SaveLeaveRequest([FromBody] LeaveRequestSave save)
+            => _leaveRequestService.SaveLeaveRequest(save);
     }
 }

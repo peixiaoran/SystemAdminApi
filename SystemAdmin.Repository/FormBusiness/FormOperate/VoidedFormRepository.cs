@@ -6,6 +6,7 @@ using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.FormBusiness.FormOperate.Dto;
 using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.FormOperate.Queries;
+using SystemAdmin.Model.FormBusiness.Forms.ContractReview.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.DocumentCirculate.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.InformationRequest.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.LeaveCancell.Entity;
@@ -267,6 +268,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormOperate
             count += await _db.Deleteable<PersonInChargeResultEntity>().Where(result => result.FormId == formId).ExecuteCommandAsync();
             count += await _db.Deleteable<InformationRequestEntity>().Where(info => info.FormId == formId).ExecuteCommandAsync();
             count += await _db.Deleteable<DocumentCirculateEntity>().Where(circulate => circulate.FormId == formId).ExecuteCommandAsync();
+            count += await _db.Deleteable<ContractReviewEntity>().Where(contract => contract.FormId == formId).ExecuteCommandAsync();
 
             return count;
         }

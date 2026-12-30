@@ -29,50 +29,38 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请历史记录] 表单组别下拉")]
-        public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
-        {
-            return await _appHistoryService.GetFormGroupDrop();
-        }
+        public Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
+            => _appHistoryService.GetFormGroupDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请历史记录] 表单类别下拉")]
-        public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
-        {
-            return await _appHistoryService.GetFormTypeDrop(formGroupId);
-        }
+        public Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
+            => _appHistoryService.GetFormTypeDrop(formGroupId);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请历史记录] 查询申请记录分页")]
-        public async Task<ResultPaged<FormHistoryDto>> GetApplyHistoryPage([FromBody] GetApplyHistoryPage getpage)
-        {
-            return await _appHistoryService.GetApplyHistoryPage(getpage);
-        }
+        public Task<ResultPaged<FormHistoryDto>> GetApplyHistoryPage([FromBody] GetApplyHistoryPage getpage)
+            => _appHistoryService.GetApplyHistoryPage(getpage);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请历史记录] 查询待审批人")]
-        public async Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers([FromForm] string formId)
-        {
-            return await _appHistoryService.GetFormPendingUsers(formId);
-        }
+        public Task<Result<List<FormPendingUserDto>>> GetFormPendingUsers([FromForm] string formId)
+            => _appHistoryService.GetFormPendingUsers(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请历史记录] 表单撤回")]
-        public async Task<Result<int>> WithdrawForm([FromForm] string formId)
-        {
-            return await _appHistoryService.WithdrawForm(formId);
-        }
+        public Task<Result<int>> WithdrawForm([FromForm] string formId)
+            => _appHistoryService.WithdrawForm(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]
         [EndpointSummary("[申请历史记录] 表单撤回并作废")]
-        public async Task<Result<int>> WithdrawAndVoidForm([FromForm] string formId)
-        {
-            return await _appHistoryService.WithdrawAndVoidForm(formId);
-        }
+        public Task<Result<int>> WithdrawAndVoidForm([FromForm] string formId)
+            => _appHistoryService.WithdrawAndVoidForm(formId);
 
         [HttpPost]
         [Tags("表单业务管理-表单作业模块")]

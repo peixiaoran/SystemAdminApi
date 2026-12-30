@@ -28,65 +28,49 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.SalesMgmt
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 新增业务人员")]
-        public async Task<Result<int>> InsertSalesUser([FromBody] SalesUserUpsert upsert)
-        {
-            return await _salesUserService.InsertSalesUser(upsert);
-        }
+        public Task<Result<int>> InsertSalesUser([FromBody] SalesUserUpsert upsert)
+            => _salesUserService.InsertSalesUser(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 删除业务人员")]
-        public async Task<Result<int>> DeleteSalesUser([FromForm] string salesUserId)
-        {
-            return await _salesUserService.DeleteSalesUser(salesUserId);
-        }
+        public Task<Result<int>> DeleteSalesUser([FromForm] string salesUserId)
+            => _salesUserService.DeleteSalesUser(salesUserId);
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 修改业务人员")]
-        public async Task<Result<int>> UpdateSalesUser([FromBody] SalesUserUpsert upsert)
-        {
-            return await _salesUserService.UpdateSalesUser(upsert);
-        }
+        public Task<Result<int>> UpdateSalesUser([FromBody] SalesUserUpsert upsert)
+            => _salesUserService.UpdateSalesUser(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 查询业务人员实体")]
-        public async Task<Result<SalesUserDto>> GetSalesUserEntity([FromForm] string salesUserId)
-        {
-            return await _salesUserService.GetSalesUserEntity(salesUserId);
-        }
+        public Task<Result<SalesUserDto>> GetSalesUserEntity([FromForm] string salesUserId)
+            => _salesUserService.GetSalesUserEntity(salesUserId);
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 查询业务人员分页")]
-        public async Task<ResultPaged<SalesUserDto>> GetSalesUserPage([FromBody] GetSalesUserPage getPage)
-        {
-            return await _salesUserService.GetSalesUserPage(getPage);
-        }
+        public Task<ResultPaged<SalesUserDto>> GetSalesUserPage([FromBody] GetSalesUserPage getPage)
+            => _salesUserService.GetSalesUserPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 业务类型下拉")]
-        public async Task<Result<List<SalesTypeDropDto>>> GetSalesTypeDrop()
-        {
-            return await _salesUserService.GetSalesTypeDrop();
-        }
+        public Task<Result<List<SalesTypeDropDto>>> GetSalesTypeDrop()
+            => _salesUserService.GetSalesTypeDrop();
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 部门下拉分页")]
-        public async Task<ResultPaged<DepartmentDropDto>> GetSalesUserDepartmentPage()
-        {
-            return await _salesUserService.GetSalesUserDepartmentPage();
-        }
+        public Task<ResultPaged<DepartmentDropDto>> GetSalesUserDepartmentPage()
+            => _salesUserService.GetSalesUserDepartmentPage();
 
         [HttpPost]
         [Tags("客户生产订单-业务料号管理")]
         [EndpointSummary("[业务人员] 查询用户分页")]
-        public async Task<ResultPaged<SalesUserPageDto>> GetUserPage([FromBody] GetUserInfoPage getPage)
-        {
-            return await _salesUserService.GetUserPage(getPage);
-        }
+        public Task<ResultPaged<SalesUserPageDto>> GetUserPage([FromBody] GetUserInfoPage getPage)
+            => _salesUserService.GetUserPage(getPage);
     }
 }

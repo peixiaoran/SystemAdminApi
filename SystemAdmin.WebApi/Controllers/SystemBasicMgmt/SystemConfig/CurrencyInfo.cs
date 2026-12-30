@@ -26,41 +26,31 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemConfig
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[币别信息] 新增币别信息")]
-        public async Task<Result<int>> InsertCurrencyInfo([FromBody] CurrencyInfoUpsert upsert)
-        {
-            return await _currencyInfoService.InsertCurrencyInfo(upsert);
-        }
+        public Task<Result<int>> InsertCurrencyInfo([FromBody] CurrencyInfoUpsert upsert)
+            => _currencyInfoService.InsertCurrencyInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[币别信息] 删除币别信息")]
-        public async Task<Result<int>> DeleteCurrencyInfo([FromBody] CurrencyInfoUpsert upsert)
-        {
-            return await _currencyInfoService.DeleteCurrencyInfo(upsert);
-        }
+        public Task<Result<int>> DeleteCurrencyInfo([FromBody] CurrencyInfoUpsert upsert)
+            => _currencyInfoService.DeleteCurrencyInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[币别信息] 修改币别信息")]
-        public async Task<Result<int>> UpdateCurrencyInfo([FromBody] CurrencyInfoUpsert upsert)
-        {
-            return await _currencyInfoService.UpdateCurrencyInfo(upsert);
-        }
+        public Task<Result<int>> UpdateCurrencyInfo([FromBody] CurrencyInfoUpsert upsert)
+            => _currencyInfoService.UpdateCurrencyInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[币别信息] 查询币别实体")]
-        public async Task<Result<CurrencyInfoDto>> GetCurrencyInfoEntity([FromBody] GetCurrencyInfoEntity getEntity)
-        {
-            return await _currencyInfoService.GetCurrencyInfoEntity(getEntity);
-        }
+        public Task<Result<CurrencyInfoDto>> GetCurrencyInfoEntity([FromBody] GetCurrencyInfoEntity getEntity)
+            => _currencyInfoService.GetCurrencyInfoEntity(getEntity);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[币别信息] 查询币别分页")]
-        public async Task<ResultPaged<CurrencyInfoDto>> GetCurrencyInfoPage([FromBody] GetCurrencyInfoPage getPage)
-        {
-            return await _currencyInfoService.GetCurrencyInfoPage(getPage);
-        }
+        public Task<ResultPaged<CurrencyInfoDto>> GetCurrencyInfoPage([FromBody] GetCurrencyInfoPage getPage)
+            => _currencyInfoService.GetCurrencyInfoPage(getPage);
     }
 }

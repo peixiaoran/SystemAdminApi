@@ -172,18 +172,17 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                            .LeftJoin<PositionInfoEntity>((user, dept, position) => user.PositionId == position.PositionId)
                            .LeftJoin<NationalityInfoEntity>((user, dept, position, nation) =>
                             user.NationalityId == nation.NationalityId)
-                           .LeftJoin<UserLaborEntity>((user, dept, position, nation, labor) => user.LaborId == labor.LaborId)
-                           .Where((user, dept, position, nation, labor) => user.IsEmployed == 1 && user.IsFreeze == 0);
+                           .Where((user, dept, position, nation) => user.IsEmployed == 1 && user.IsFreeze == 0);
 
             // 用户工号
             if (!string.IsNullOrEmpty(getPage.UserNo))
             {
-                query = query.Where((user, dept, position, nation, labor) => user.UserNo.Contains(getPage.UserNo));
+                query = query.Where((user, dept, position, nation) => user.UserNo.Contains(getPage.UserNo));
             }
             // 用户姓名
             if (!string.IsNullOrEmpty(getPage.UserName))
             {
-                query = query.Where((user, dept, position, nation, labor) =>
+                query = query.Where((user, dept, position, nation) =>
                     user.UserNameCn.Contains(getPage.UserName) ||
                     user.UserNameEn.Contains(getPage.UserName));
             }
@@ -191,16 +190,16 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
             // 排序：按姓名（中文取中文名，英文取英文名），同名再按工号保证分页稳定
             if (_lang.Locale == "zh-CN")
             {
-                query = query.OrderBy((user, dept, position, nation, labor) => user.UserNameCn)
-                             .OrderBy((user, dept, position, nation, labor) => user.UserNo);
+                query = query.OrderBy((user, dept, position, nation) => user.UserNameCn)
+                             .OrderBy((user, dept, position, nation) => user.UserNo);
             }
             else
             {
-                query = query.OrderBy((user, dept, position, nation, labor) => user.UserNameEn)
-                             .OrderBy((user, dept, position, nation, labor) => user.UserNo);
+                query = query.OrderBy((user, dept, position, nation) => user.UserNameEn)
+                             .OrderBy((user, dept, position, nation) => user.UserNo);
             }
 
-            var page = await query.Select((user, dept, position, nation, labor) => new UserPartTimeViewDto
+            var page = await query.Select((user, dept, position, nation) => new UserPartTimeViewDto
             {
                 UserId = user.UserId,
                 UserNo = user.UserNo,
@@ -216,9 +215,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
                 NationalityName = _lang.Locale == "zh-CN"
                            ? nation.NationNameCn
                            : nation.NationNameEn,
-                LaborName = _lang.Locale == "zh-CN"
-                           ? labor.LaborNameCn
-                           : labor.LaborNameEn,
                 IsReview = user.IsReview,
             }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
             return ResultPaged<UserPartTimeViewDto>.Ok(page, totalCount, "");
@@ -227,12 +223,12 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.UserSettings
         /// <summary>
         /// 锁定用户，须在事务内调用
         /// </summary>
-        public Task<UserInfoEntity?> GetUserForUpdate(long userId)
+        public async Task<UserInfoEntity?> GetUserForUpdate(long userId)
         {
-            return _db.Queryable<UserInfoEntity>()
-                      .With("WITH(UPDLOCK, HOLDLOCK)")
-                      .Where(user => user.UserId == userId)
-                      .FirstAsync();
+            return await _db.Queryable<UserInfoEntity>()
+                            .With("WITH(UPDLOCK, HOLDLOCK)")
+                            .Where(user => user.UserId == userId)
+                            .FirstAsync();
         }
 
         /// <summary>

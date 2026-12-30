@@ -22,33 +22,25 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[资讯需求单] 需求类别下拉")]
-        public async Task<Result<List<ITCategoryDropDto>>> GetITCategoryDrop()
-        {
-            return await _informationRequestService.GetITCategoryDrop();
-        }
+        public Task<Result<List<ITCategoryDropDto>>> GetITCategoryDrop()
+            => _informationRequestService.GetITCategoryDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[资讯需求单] 初始化资讯需求单")]
-        public async Task<Result<InformationRequestDto>> InitInformationRequest([FromForm] string formTypeId)
-        {
-            return await _informationRequestService.InitInformationRequest(formTypeId);
-        }
+        public Task<Result<InformationRequestDto>> InitInformationRequest([FromForm] string formTypeId)
+            => _informationRequestService.InitInformationRequest(formTypeId);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[资讯需求单] 查询资讯需求单明细")]
-        public async Task<Result<InformationRequestDto>> GetInformationRequest([FromForm] string formId, [FromForm] string type)
-        {
-            return await _informationRequestService.GetInformationRequest(formId, type);
-        }
+        public Task<Result<InformationRequestDto>> GetInformationRequest([FromForm] string formId, [FromForm] string type)
+            => _informationRequestService.GetInformationRequest(formId, type);
 
         [HttpPost]
         [Tags("表单业务管理-表单Forms")]
         [EndpointSummary("[资讯需求单] 保存资讯需求单")]
-        public async Task<Result<int>> SaveInformationRequest([FromBody] InformationRequestSave save)
-        {
-            return await _informationRequestService.SaveInformationRequest(save);
-        }
+        public Task<Result<int>> SaveInformationRequest([FromBody] InformationRequestSave save)
+            => _informationRequestService.SaveInformationRequest(save);
     }
 }

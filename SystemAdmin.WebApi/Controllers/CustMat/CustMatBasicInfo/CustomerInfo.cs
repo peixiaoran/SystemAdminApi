@@ -30,42 +30,32 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[客户信息] 新增客户信息")]
-        public async Task<Result<int>> InsertCustomer([FromBody] CustomerInfoUpsert upsert)
-        {
-            return await _customerInfoService.InsertCustomer(upsert);
-        }
+        public Task<Result<int>> InsertCustomer([FromBody] CustomerInfoUpsert upsert)
+            => _customerInfoService.InsertCustomer(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[客户信息] 删除客户信息")]
-        public async Task<Result<int>> DeleteCustomer([FromForm] string customerId)
-        {
-            return await _customerInfoService.DeleteCustomer(customerId);
-        }
+        public Task<Result<int>> DeleteCustomer([FromForm] string customerId)
+            => _customerInfoService.DeleteCustomer(customerId);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[客户信息] 修改客户信息")]
-        public async Task<Result<int>> UpdateCustomer([FromBody] CustomerInfoUpsert upsert)
-        {
-            return await _customerInfoService.UpdateCustomer(upsert);
-        }
+        public Task<Result<int>> UpdateCustomer([FromBody] CustomerInfoUpsert upsert)
+            => _customerInfoService.UpdateCustomer(upsert);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[客户信息] 查询客户信息实体")]
-        public async Task<Result<CustomerInfoDto>> GetCustomerEntity([FromForm] string customerId)
-        {
-            return await _customerInfoService.GetCustomerEntity(customerId);
-        }
+        public Task<Result<CustomerInfoDto>> GetCustomerEntity([FromForm] string customerId)
+            => _customerInfoService.GetCustomerEntity(customerId);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[客户信息] 查询客户信息分页")]
-        public async Task<ResultPaged<CustomerInfoDto>> GetCustomerPage([FromBody] GetCustomerPage getPage)
-        {
-            return await _customerInfoService.GetCustomerPage(getPage);
-        }
+        public Task<ResultPaged<CustomerInfoDto>> GetCustomerPage([FromBody] GetCustomerPage getPage)
+            => _customerInfoService.GetCustomerPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
@@ -89,9 +79,7 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.CustMatBasicInfo
         [HttpPost]
         [Tags("客户生产订单-相关基础信息")]
         [EndpointSummary("[客户信息] 导入客户信息")]
-        public async Task<Result<int>> ImportCustomer(IFormFile file)
-        {
-            return await _customerInfoService.ImportCustomer(file);
-        }
+        public Task<Result<int>> ImportCustomer(IFormFile file)
+            => _customerInfoService.ImportCustomer(file);
     }
 }

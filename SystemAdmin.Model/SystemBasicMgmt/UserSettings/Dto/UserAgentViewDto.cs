@@ -40,11 +40,6 @@ namespace SystemAdmin.Model.SystemBasicMgmt.UserSettings.Dto
         public string PositionName { get; set; } = string.Empty;
 
         /// <summary>
-        /// 职业文字描述
-        /// </summary>
-        public string LaborName { get; set; } = string.Empty;
-
-        /// <summary>
         /// 国籍名称
         /// </summary>
         public string NationalityName { get; set; } = string.Empty;

@@ -25,25 +25,19 @@ namespace SystemAdmin.WebApi.Controllers.CustMat.RollingForecast
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[料号趋势] 查询料号分页")]
-        public async Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage([FromBody] GetSalesNumberPage getPage)
-        {
-            return await _numberTrendService.GetSalesNumberPage(getPage);
-        }
+        public Task<ResultPaged<SalesNumberDto>> GetSalesNumberPage([FromBody] GetSalesNumberPage getPage)
+            => _numberTrendService.GetSalesNumberPage(getPage);
 
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[料号趋势] 版本下拉框")]
-        public async Task<Result<List<ForecastVersionDropDto>>> GetForecastVersionDrop()
-        {
-            return await _numberTrendService.GetForecastVersionDrop();
-        }
+        public Task<Result<List<ForecastVersionDropDto>>> GetForecastVersionDrop()
+            => _numberTrendService.GetForecastVersionDrop();
 
         [HttpPost]
         [Tags("客户生产订单-料号滚动预测")]
         [EndpointSummary("[料号趋势] 料号版本用量")]
-        public async Task<Result<NumberTrendDto>> GetNumberTrend([FromBody] GetNumberTrend query)
-        {
-            return await _numberTrendService.GetNumberTrend(query);
-        }
+        public Task<Result<NumberTrendDto>> GetNumberTrend([FromBody] GetNumberTrend query)
+            => _numberTrendService.GetNumberTrend(query);
     }
 }

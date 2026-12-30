@@ -705,4 +705,16 @@
   <data name="PdfSealReviewName" xml:space="preserve">
     <value>姓名</value>
   </data>
+  <data name="ContractSiteInvalid" xml:space="preserve">
+    <value>请选择有效的生产厂区</value>
+  </data>
+  <data name="ContractFieldsRequired" xml:space="preserve">
+    <value>请填写合同、合同/订单编号、客户名称、专案名称及合同/订单要求</value>
+  </data>
+  <data name="ContractReviewersInvalid" xml:space="preserve">
+    <value>各签核部门至少选一人，加审人不能重复或为申请人，请检查人员及顺序</value>
+  </data>
+  <data name="ContractCommentRequired" xml:space="preserve">
+    <value>非加审步骤必须填写签核意见</value>
+  </data>
 </root>

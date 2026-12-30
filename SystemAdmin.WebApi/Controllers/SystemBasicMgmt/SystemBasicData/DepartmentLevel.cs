@@ -24,41 +24,31 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[部门级别] 新增部门级别信息")]
-        public async Task<Result<int>> InsertDepartmentLevel([FromBody] DepartmentLevelUpsert upsert)
-        {
-            return await _deptLevelService.InsertDepartmentLevel(upsert);
-        }
+        public Task<Result<int>> InsertDepartmentLevel([FromBody] DepartmentLevelUpsert upsert)
+            => _deptLevelService.InsertDepartmentLevel(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[部门级别] 删除部门级别信息")]
-        public async Task<Result<int>> DeleteDepartmentLevel([FromForm] string deptlevelId)
-        {
-            return await _deptLevelService.DeleteDepartmentLevel(deptlevelId);
-        }
+        public Task<Result<int>> DeleteDepartmentLevel([FromForm] string deptlevelId)
+            => _deptLevelService.DeleteDepartmentLevel(deptlevelId);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[部门级别] 修改部门级别信息")]
-        public async Task<Result<int>> UpdateDepartmentLevel([FromBody] DepartmentLevelUpsert upsert)
-        {
-            return await _deptLevelService.UpdateDepartmentLevel(upsert);
-        }
+        public Task<Result<int>> UpdateDepartmentLevel([FromBody] DepartmentLevelUpsert upsert)
+            => _deptLevelService.UpdateDepartmentLevel(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[部门级别] 查询部门级别实体")]
-        public async Task<Result<DepartmentLevelDto>> GetDepartmentLevelEntity([FromForm] string deptlevelId)
-        {
-            return await _deptLevelService.GetDepartmentLevelEntity(deptlevelId);
-        }
+        public Task<Result<DepartmentLevelDto>> GetDepartmentLevelEntity([FromForm] string deptlevelId)
+            => _deptLevelService.GetDepartmentLevelEntity(deptlevelId);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[部门级别] 查询部门级别列表")]
-        public async Task<Result<List<DepartmentLevelDto>>> GetDepartmentLevelList()
-        {
-            return await _deptLevelService.GetDepartmentLevelList();
-        }
+        public Task<Result<List<DepartmentLevelDto>>> GetDepartmentLevelList()
+            => _deptLevelService.GetDepartmentLevelList();
     }
 }

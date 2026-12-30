@@ -156,7 +156,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则步骤列表
         /// </summary>
-        public async Task<Result<List<WorkflowRuleStepDto>>> GetWorkflowRuleStepList(long ruleId)
+        public async Task<Result<List<WorkflowRuleStepListDto>>> GetWorkflowRuleStepList(long ruleId)
         {
             var list = await _db.Queryable<WorkflowRuleStepEntity>()
                                 .With(SqlWith.NoLock)
@@ -164,7 +164,7 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                                 .LeftJoin<WorkflowStepEntity>((rulestep, currentstep, nextstep) => rulestep.NextStepId == nextstep.StepId)
                                 .Where((rulestep, currentstep, nextstep) => rulestep.RuleId == ruleId)
                                 .OrderBy((rulestep, currentstep, nextstep) => rulestep.SortOrder)
-                                .Select((rulestep, currentstep, nextstep) => new WorkflowRuleStepDto
+                                .Select((rulestep, currentstep, nextstep) => new WorkflowRuleStepListDto
                                 {
                                     RuleId = rulestep.RuleId,
                                     CurrentStepId = currentstep.StepId,
@@ -178,9 +178,8 @@ namespace SystemAdmin.Repository.FormBusiness.FormWorkflow
                                     HistoryAutomatic = rulestep.HistoryAutomatic,
                                     ProcessGuidance = rulestep.ProcessGuidance,
                                     ConclusionGuidance = rulestep.ConclusionGuidance,
-                                    SortOrder = rulestep.SortOrder,
                                 }).ToListAsync();
-            return Result<List<WorkflowRuleStepDto>>.Ok(list);
+            return Result<List<WorkflowRuleStepListDto>>.Ok(list);
         }
     }
 }

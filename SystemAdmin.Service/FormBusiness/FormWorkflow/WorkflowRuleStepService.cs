@@ -161,7 +161,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         /// <summary>
         /// 查询规则列表
         /// </summary>
-        public async Task<Result<List<WorkflowRuleStepDto>>> GetWorkflowRuleStepList(string ruleId)
+        public async Task<Result<List<WorkflowRuleStepListDto>>> GetWorkflowRuleStepList(string ruleId)
         {
             return await _workflowRuleStepRepo.GetWorkflowRuleStepList(long.Parse(ruleId));
         }

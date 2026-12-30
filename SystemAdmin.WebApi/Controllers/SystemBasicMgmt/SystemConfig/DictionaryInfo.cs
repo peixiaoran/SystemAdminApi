@@ -26,57 +26,43 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemConfig
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 模块下拉")]
-        public async Task<Result<List<ModuleDropDto>>> GetModuleDrop()
-        {
-            return await _dictionaryService.GetModuleDrop();
-        }
+        public Task<Result<List<ModuleDropDto>>> GetModuleDrop()
+            => _dictionaryService.GetModuleDrop();
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 字典类型下拉")]
-        public async Task<Result<List<DicTypeDropDto>>> GetDicTypeDrop([FromForm] string moduleId)
-        {
-            return await _dictionaryService.GetDicTypeDrop(moduleId);
-        }
+        public Task<Result<List<DicTypeDropDto>>> GetDicTypeDrop([FromForm] string moduleId)
+            => _dictionaryService.GetDicTypeDrop(moduleId);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 新增字典信息")]
-        public async Task<Result<int>> InsertDictionaryInfo([FromBody] DictionaryInfoUpsert upsert)
-        {
-            return await _dictionaryService.InsertDictionaryInfo(upsert);
-        }
+        public Task<Result<int>> InsertDictionaryInfo([FromBody] DictionaryInfoUpsert upsert)
+            => _dictionaryService.InsertDictionaryInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 删除字典信息")]
-        public async Task<Result<int>> DeleteDictionaryInfo([FromBody] DictionaryInfoUpsert upsert)
-        {
-            return await _dictionaryService.DeleteDictionaryInfo(upsert);
-        }
+        public Task<Result<int>> DeleteDictionaryInfo([FromBody] DictionaryInfoUpsert upsert)
+            => _dictionaryService.DeleteDictionaryInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 修改字典信息")]
-        public async Task<Result<int>> UpdateDictionaryInfo([FromBody] DictionaryInfoUpsert upsert)
-        {
-            return await _dictionaryService.UpdateDictionaryInfo(upsert);
-        }
+        public Task<Result<int>> UpdateDictionaryInfo([FromBody] DictionaryInfoUpsert upsert)
+            => _dictionaryService.UpdateDictionaryInfo(upsert);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 查询字典实体")]
-        public async Task<Result<DictionaryInfoDto>> GetDictionaryInfoEntity([FromBody] GetDictionaryInfoEntity getEntity)
-        {
-            return await _dictionaryService.GetDictionaryInfoEntity(getEntity);
-        }
+        public Task<Result<DictionaryInfoDto>> GetDictionaryInfoEntity([FromBody] GetDictionaryInfoEntity getEntity)
+            => _dictionaryService.GetDictionaryInfoEntity(getEntity);
 
         [HttpPost]
         [Tags("系统基础管理-系统设定模块")]
         [EndpointSummary("[系统字典] 查询字典分页")]
-        public async Task<ResultPaged<DictionaryInfoDto>> GetDictionaryInfoPage([FromBody] GetDictionaryInfoPage getPage)
-        {
-            return await _dictionaryService.GetDictionaryInfoPage(getPage);
-        }
+        public Task<ResultPaged<DictionaryInfoDto>> GetDictionaryInfoPage([FromBody] GetDictionaryInfoPage getPage)
+            => _dictionaryService.GetDictionaryInfoPage(getPage);
     }
 }

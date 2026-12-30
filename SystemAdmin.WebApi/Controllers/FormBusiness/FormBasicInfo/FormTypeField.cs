@@ -25,57 +25,43 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormBasicInfo
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 表单组别下拉")]
-        public async Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
-        {
-            return await _formTypeFieldService.GetFormGroupDrop();
-        }
+        public Task<Result<List<FormGroupDropDto>>> GetFormGroupDrop()
+            => _formTypeFieldService.GetFormGroupDrop();
 
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 表单类别下拉")]
-        public async Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
-        {
-            return await _formTypeFieldService.GetFormTypeDrop(formGroupId);
-        }
+        public Task<Result<List<FormTypeDropDto>>> GetFormTypeDrop([FromForm] string formGroupId)
+            => _formTypeFieldService.GetFormTypeDrop(formGroupId);
 
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 新增表单栏位")]
-        public async Task<Result<int>> InsertFormTypeField([FromBody] FormTypeFieldUpsert upsert)
-        {
-            return await _formTypeFieldService.InsertFormTypeField(upsert);
-        }
+        public Task<Result<int>> InsertFormTypeField([FromBody] FormTypeFieldUpsert upsert)
+            => _formTypeFieldService.InsertFormTypeField(upsert);
 
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 删除表单栏位")]
-        public async Task<Result<int>> DeleteFormTypeField([FromForm] string fieldId)
-        {
-            return await _formTypeFieldService.DeleteFormTypeField(fieldId);
-        }
+        public Task<Result<int>> DeleteFormTypeField([FromForm] string fieldId)
+            => _formTypeFieldService.DeleteFormTypeField(fieldId);
 
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 修改表单栏位")]
-        public async Task<Result<int>> UpdateFormTypeField([FromBody] FormTypeFieldUpsert upsert)
-        {
-            return await _formTypeFieldService.UpdateFormTypeField(upsert);
-        }
+        public Task<Result<int>> UpdateFormTypeField([FromBody] FormTypeFieldUpsert upsert)
+            => _formTypeFieldService.UpdateFormTypeField(upsert);
 
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 查询表单栏位实体")]
-        public async Task<Result<FormTypeFieldDto>> GetFormTypeFieldEntity([FromForm] string fieldId)
-        {
-            return await _formTypeFieldService.GetFormTypeFieldEntity(fieldId);
-        }
+        public Task<Result<FormTypeFieldDto>> GetFormTypeFieldEntity([FromForm] string fieldId)
+            => _formTypeFieldService.GetFormTypeFieldEntity(fieldId);
 
         [HttpPost]
         [Tags("表单业务管理-表单基础信息")]
         [EndpointSummary("[表单栏位] 查询表单栏位分页")]
-        public async Task<ResultPaged<FormTypeFieldDto>> GetFormTypeFieldPage([FromBody] GetFormTypeFieldPage getPage)
-        {
-            return await _formTypeFieldService.GetFormTypeFieldPage(getPage);
-        }
+        public Task<ResultPaged<FormTypeFieldDto>> GetFormTypeFieldPage([FromBody] GetFormTypeFieldPage getPage)
+            => _formTypeFieldService.GetFormTypeFieldPage(getPage);
     }
 }

@@ -23,17 +23,13 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[职级信息] 查询职级实体")]
-        public async Task<Result<PositionInfoDto>> GetPositionInfoEntity([FromForm] string positionId)
-        {
-            return await _userPositionService.GetPositionInfoEntity(positionId);
-        }
+        public Task<Result<PositionInfoDto>> GetPositionInfoEntity([FromForm] string positionId)
+            => _userPositionService.GetPositionInfoEntity(positionId);
 
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[职级信息] 查询职级列表")]
-        public async Task<Result<List<PositionInfoDto>>> GetPositionInfoList()
-        {
-            return await _userPositionService.GetPositionInfoList();
-        }
+        public Task<Result<List<PositionInfoDto>>> GetPositionInfoList()
+            => _userPositionService.GetPositionInfoList();
     }
 }
