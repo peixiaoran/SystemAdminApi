@@ -97,7 +97,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             // 1. 判空
             if (file == null || file.Length == 0)
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
+                return Result<string>.Failure(_localization.ReturnMsg($"{_this}AvatarFileNotNull"));
             }
 
             // 2. 限制图片格式
@@ -106,7 +106,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             if (!allowed.Contains(ext))
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
+                return Result<string>.Failure(_localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
             }
 
             // 4. 上传到 MinIO
@@ -123,7 +123,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             // 1. 判空
             if (file == null || file.Length == 0)
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
+                return Result<string>.Failure(_localization.ReturnMsg($"{_this}AvatarFileNotNull"));
             }
 
             // 2. 限制图片格式
@@ -132,7 +132,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             if (!allowed.Contains(ext))
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
+                return Result<string>.Failure(_localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
             }
 
             // 4. 上传到 MinIO
@@ -142,7 +142,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return updateAvatarCount >= 1
                     ? Result<string>.Ok(avatarUrl, _localization.ReturnMsg($"{_this}UploadSuccess"))
-                    : Result<string>.Failure(400, _localization.ReturnMsg($"{_this}UploadFailed"));
+                    : Result<string>.Failure(_localization.ReturnMsg($"{_this}UploadFailed"));
         }
 
         /// <summary>
@@ -152,15 +152,15 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         {
             if (string.IsNullOrEmpty(upsert.LoginNo) || string.IsNullOrEmpty(upsert.PassWord))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationLoginNoPassWrodNotNull"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}ValidationLoginNoPassWrodNotNull"));
             }
             if (await _userInfoRepo.UserNoIsExist(upsert.UserNo, upsert.LoginNo))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UserNoRepat"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}UserNoRepat"));
             }
             if (!ValidatePassword(upsert.PassWord))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}ValidationPassWrodError"));
             }
             byte[] salt = GenerateSalt();
             string saltString = Convert.ToBase64String(salt);
@@ -215,7 +215,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return insertUserCount >= 1 && insertUserRoleCount >= 1
                     ? Result<int>.Ok(insertUserCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -242,7 +242,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return delUserCount >= 1 && delUserRoleCount >= 1
                     ? Result<int>.Ok(delUserCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -257,7 +257,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             {
                 if (!ValidatePassword(upsert.PassWord))
                 {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}ValidationPassWrodError"));
                 }
                 else
                 {
@@ -306,7 +306,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             {
                 int updateUserCount = await _userInfoRepo.UpdateUserInfo(entity);
                 if (updateUserCount < 1)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
 
                 // 修改用户角色
                 var updateUserRole = new UserRoleEntity()

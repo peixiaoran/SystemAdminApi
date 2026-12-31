@@ -172,11 +172,11 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         public async Task<Result<int>> InsertWorkflowStep(WorkflowStepUpsert upsert)
         {
             if (!await IsValidOrgFunction(upsert))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}OrgFunctionInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}OrgFunctionInvalid"));
 
             var userValidation = await ValidateAssignedUsers(upsert);
             if (userValidation != null)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{userValidation}"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}{userValidation}"));
 
             long stepId = SnowFlakeSingle.Instance.NextId();
             int insertOrgCount = 0;
@@ -190,7 +190,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 && upsert.Assignment.MatchEnum(Assignment.AddReview)
                 && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
             }
 
             var stepEntity = new WorkflowStepEntity
@@ -288,7 +288,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 && (upsert.IsStartStep == 1 || insertOrgCount >= 1 || insertDeptUserCount >= 1 || insertUserCount >= 1 || insertCustomCount >= 1 || insertAddReviewCount >= 1);
             return success
                     ? Result<int>.Ok(insertStepCount, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -299,7 +299,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var isExist = await _workflowStepRepo.GetWorkflowRuleStepIsExist(long.Parse(stepId));
             if (isExist)
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Exist"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Exist"));
             }
 
             // 删除所有步骤的配置
@@ -320,7 +320,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             return delStepCount >= 1 && (delOrgCount >= 1 || delDeptUserCount >= 1 || delUserCount >= 1 || delCustomCount >= 1 || delAddReviewCount >= 1 || delFieldPermissionCount >= 1)
                     ? Result<int>.Ok(delStepCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -329,11 +329,11 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         public async Task<Result<int>> UpdateWorkflowStep(WorkflowStepUpsert upsert)
         {
             if (!await IsValidOrgFunction(upsert))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}OrgFunctionInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}OrgFunctionInvalid"));
 
             var userValidation = await ValidateAssignedUsers(upsert);
             if (userValidation != null)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}{userValidation}"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}{userValidation}"));
 
             int insertStepOrgCount = 0;
             int insertStepDeptUserCount = 0;
@@ -346,7 +346,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 && upsert.Assignment.MatchEnum(Assignment.AddReview)
                 && await _workflowStepRepo.IsAddReviewSortOrderExist(long.Parse(upsert.FormTypeId), upsert.stepAddReviewUpsert.SortOrder, long.Parse(upsert.StepId)))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}AddReviewSortOrderExist"));
             }
 
             var stepEntity = new WorkflowStepEntity
@@ -451,7 +451,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 && (upsert.IsStartStep == 1 || insertStepOrgCount >= 1 || insertStepDeptUserCount >= 1 || insertStepUserCount >= 1 || insertStepCustomCount >= 1 || insertStepAddReviewCount >= 1);
             return success
                     ? Result<int>.Ok(updateStepCount, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -502,7 +502,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             return delCount >= 1 || insertCount >= 1
                     ? Result<int>.Ok(insertCount, _localization.ReturnMsg($"{_stepFieldPer}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_stepFieldPer}UpdateFailed"));
         }
 
         /// <summary>

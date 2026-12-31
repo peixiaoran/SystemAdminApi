@@ -76,7 +76,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
             if (!isCan)
             {
-                return Result<LeaveCancellDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+                return _formChecker.AccessDenied<LeaveCancellDto>(type);
             }
 
             var form = await _leaveCancell.GetLeaveCancell(long.Parse(formId));
@@ -122,7 +122,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_form}SaveFailed"));
         }
 
         /// <summary>
@@ -183,7 +183,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var detail = await _leaveCancell.GetLeaveRequestDetail(long.Parse(leaveRequestId));
             if (detail == null)
             {
-                return Result<LeaveRequestDetailDto>.Failure(400, _localization.ReturnMsg($"{_form}LeaveRequestNotFound"));
+                return Result<LeaveRequestDetailDto>.Failure(_localization.ReturnMsg($"{_form}LeaveRequestNotFound"));
             }
             return Result<LeaveRequestDetailDto>.Ok(detail);
         }

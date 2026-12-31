@@ -74,7 +74,7 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
         {
             var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
             if (version == null)
-                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+                return Result<FoWeeklyDetailDto>.Failure(_localization.ReturnMsg($"{_this}VersionNotFound"));
 
             long? salesUserIdValue = string.IsNullOrEmpty(salesUserId) ? null : long.Parse(salesUserId);
 
@@ -126,7 +126,7 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
             try
             {
                 var result = await GetFoWeeklyDetail(versionId, salesUserId);
-                if (result.Code != 200 || result.Data == null)
+                if (!result.Succeeded || result.Data == null)
                     return ([], string.Empty);
 
                 ExcelPackage.License.SetNonCommercialPersonal("Your Name");
@@ -182,7 +182,7 @@ namespace SystemAdmin.Service.CustMat.ForecastDetail
             }
 
             if (result == null)
-                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+                return Result<FoWeeklyDetailDto>.Failure(_localization.ReturnMsg($"{_this}ArchiveNotFound"));
 
             return Result<FoWeeklyDetailDto>.Ok(result, "");
         }

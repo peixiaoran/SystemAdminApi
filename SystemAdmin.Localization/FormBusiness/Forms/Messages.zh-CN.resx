@@ -153,6 +153,9 @@
   <data name="NotCanVoided" xml:space="preserve">
     <value>您无权限作废此表单</value>
   </data>
+  <data name="FormUnavailable" xml:space="preserve">
+    <value>该表单当前不可用，请核对单据编号或刷新列表。</value>
+  </data>
   <data name="NotCanView" xml:space="preserve">
     <value>您无权限查看此表单</value>
   </data>

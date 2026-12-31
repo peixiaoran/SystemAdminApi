@@ -103,7 +103,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
         {
             if (!TryUsers(command, out long source, out long target) || command.ExpectedCount <= 0)
             {
-                return Result<int>.Failure(400, Msg("InvalidUsers"));
+                return Result<int>.Failure(Msg("InvalidUsers"));
             }
 
             var selectedKeys = new HashSet<(long FormId, long StepId)>();
@@ -113,12 +113,12 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                     !long.TryParse(item.StepId, out long stepId) || stepId <= 0 ||
                     !selectedKeys.Add((formId, stepId)))
                 {
-                    return Result<int>.Failure(400, Msg("SelectItems"));
+                    return Result<int>.Failure(Msg("SelectItems"));
                 }
             }
             if (selectedKeys.Count == 0)
             {
-                return Result<int>.Failure(400, Msg("SelectItems"));
+                return Result<int>.Failure(Msg("SelectItems"));
             }
 
             var notify = new List<(long FormId, long StepId)>();
@@ -135,7 +135,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 bool targetAvailable = users.Any(user => user.UserId == target && user.IsEmployed == 1 && user.IsFreeze == 0);
                 if (!sourceExists || !targetAvailable)
                 {
-                    return Result<int>.Failure(400, Msg("Unavailable"));
+                    return Result<int>.Failure(Msg("Unavailable"));
                 }
 
                 var now = DateTime.Now;
@@ -144,7 +144,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 int totalCount = tasks.DistinctBy(task => (task.FormId, task.StepId)).Count();
                 if (totalCount != command.ExpectedCount)
                 {
-                    return Result<int>.Failure(409, Msg("Changed"));
+                    return Result<int>.Failure(Msg("Changed"), ResultStatus.Conflict);
                 }
 
                 var selectedTasks = tasks.Where(task => task.StepId.HasValue &&
@@ -152,7 +152,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 int count = selectedTasks.DistinctBy(task => (task.FormId, task.StepId)).Count();
                 if (count != selectedKeys.Count)
                 {
-                    return Result<int>.Failure(409, Msg("Changed"));
+                    return Result<int>.Failure(Msg("Changed"), ResultStatus.Conflict);
                 }
 
                 await _pending.Handover(selectedTasks, target, _user.UserId);
@@ -170,7 +170,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
                 return Result<int>.Ok(count, Msg("Success"));
             });
 
-            if (result.Code == 200)
+            if (result.Succeeded)
             {
                 await _forms.SendReviewHandoverNotificationsAsync(new ReviewHandoverNoticeDto
                 {

@@ -53,7 +53,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -70,7 +70,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -99,7 +99,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>

@@ -78,22 +78,22 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         {
             if (!long.TryParse(upsert.SubstituteUserId, out long substituteUserId) ||
                 !long.TryParse(upsert.AgentUserId, out long agentUserId) || substituteUserId == agentUserId)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AgentSameUser"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}AgentSameUser"));
             if (upsert.EndTime <= upsert.StartTime)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}TimeInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}TimeInvalid"));
 
             return await _db.ExecuteInTranAsync(async () =>
             {
                 await ReviewTaskLock.AcquireAsync(_db, _localization);
                 if (!await LeaveLock.LockUsersAsync(_db, substituteUserId, agentUserId))
-                    return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                    return Result<int>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
 
                 int available = await _db.Queryable<UserInfoEntity>()
                                          .Where(user => (user.UserId == substituteUserId || user.UserId == agentUserId) &&
                                              user.IsEmployed == 1 && user.IsFreeze == 0)
                                          .CountAsync();
                 if (available != 2)
-                    return Result<int>.Failure(400, _localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
+                    return Result<int>.Failure(_localization.ReturnMsg("SystemBasicMgmt.UserSettings.UserAgentUserUnavailable"));
 
                 var userIds = new List<long?> { substituteUserId, agentUserId };
                 var conflicts = await _userAgentRepo.GetOverlappingUserAgents(userIds, upsert.StartTime, upsert.EndTime);
@@ -102,13 +102,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                 var conflict = conflicts.FirstOrDefault(item =>
                     item.SubstituteUserId == substituteUserId || item.AgentUserId == substituteUserId);
                 if (conflict != null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}SubstituteTimeConflict",
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}SubstituteTimeConflict",
                         args: new object[] { conflict.StartTime.ToString("yyyy-MM-dd HH:mm"), conflict.EndTime.ToString("yyyy-MM-dd HH:mm") }));
 
                 // 代理人可代理多人，但不能同时被代理。
                 conflict = conflicts.FirstOrDefault(item => item.SubstituteUserId == agentUserId);
                 if (conflict != null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AgentTimeConflict",
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}AgentTimeConflict",
                         args: new object[] { conflict.StartTime.ToString("yyyy-MM-dd HH:mm"), conflict.EndTime.ToString("yyyy-MM-dd HH:mm") }));
 
                 int count = await _userAgentRepo.InsertUserAgent(new UserAgentEntity
@@ -136,7 +136,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
             {
                 await ReviewTaskLock.AcquireAsync(_db, _localization);
                 if (!await LeaveLock.LockUsersAsync(_db, substituteUserId, agentUserId))
-                    return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                    return Result<int>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
                 int count = await _userAgentRepo.DeleteUserAgent(relation);
                 bool hasRelations = await _db.Queryable<UserAgentEntity>()
                                              .Where(agent => agent.AgentUserId == agentUserId)
@@ -144,7 +144,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                 await _userAgentRepo.UpdateUserAgent(agentUserId, hasRelations ? 1 : 0);
                 return count > 0
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
             });
         }
 

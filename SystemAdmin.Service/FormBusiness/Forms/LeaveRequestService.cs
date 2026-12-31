@@ -150,7 +150,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
             if (!isCan)
             {
-                return Result<LeaveRequestDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+                return _formChecker.AccessDenied<LeaveRequestDto>(type);
             }
 
             var form = await _leaveRequest.GetLeaveRequest(long.Parse(formId));
@@ -196,7 +196,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_form}SaveFailed"));
         }
     }
 }

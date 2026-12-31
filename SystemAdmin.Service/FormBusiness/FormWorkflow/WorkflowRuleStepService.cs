@@ -72,7 +72,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var isRepat = await _workflowRuleStepRepo.RuleStepIsRepeat(long.Parse(upsert.RuleId), long.Parse(upsert.CurrentStepId), long.TryParse(upsert.NextStepId, out var nextStepId) ? nextStepId : null);
             if (isRepat)
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Repat"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Repat"));
             }
             else
             {
@@ -98,7 +98,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
                 return count >= 1
                         ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                        : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
             }
         }
 
@@ -116,7 +116,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -146,7 +146,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>

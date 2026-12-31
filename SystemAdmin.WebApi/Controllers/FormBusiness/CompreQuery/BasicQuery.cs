@@ -62,9 +62,9 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.CompreQuery
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {
             var result = await _formPrintService.ExportForm(formId, checkPermission: false);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
             return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);
         }
@@ -75,9 +75,9 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.CompreQuery
         public async Task<IActionResult> PrintFormPdfBatch([FromBody] List<string> formIds)
         {
             var result = await _formPrintService.PrintFormPdfBatch(formIds, checkPermission: false);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
             return File(result.Data!.FileStream, "application/zip", result.Data.FileName);
         }
@@ -88,9 +88,9 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.CompreQuery
         public async Task<IActionResult> ExportFormQueryExcel([FromBody] GetFormQueryPage getpage)
         {
             var result = await _formQueryExcelService.ExportFormQueryExcel(getpage);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
             return File(result.Data!.FileStream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", result.Data.FileName);
         }

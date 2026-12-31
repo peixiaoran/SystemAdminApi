@@ -50,12 +50,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var (stepInfo, ruleId) = await GetCurrentStepInfo(formId);
             if (stepInfo == null)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
             }
 
             // 手动核准
             var processResult = await ProcessApprove(formId, stepInfo, ReviewType.Manual, approveForm.Comment);
-            if (processResult.Code != 200)
+            if (!processResult.Succeeded)
             {
                 return processResult;
             }
@@ -68,7 +68,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             // 步骤完成后执行业务 Guidance
             var guidanceResult = await ExecuteStepGuidance(formId);
-            if (guidanceResult.Code != 200)
+            if (!guidanceResult.Succeeded)
             {
                 return guidanceResult;
             }
@@ -104,7 +104,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 var claimed = await ClaimPendingReview(formId, stepInfo.StepId);
                 if (claimed is { Count: 0 })
                 {
-                    return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
+                    return Result<bool>.Failure(_localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
                 }
 
                 selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
@@ -118,7 +118,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 // 每有一人完成签核即执行过程导向 Guidance，不等待会签其余人员
                 var processGuidanceResult = await ExecuteStepProcessGuidance(formId);
-                if (processGuidanceResult.Code != 200)
+                if (!processGuidanceResult.Succeeded)
                 {
                     return processGuidanceResult;
                 }
@@ -154,7 +154,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                     // 跳过也视为完成，仍执行 Guidance
                     var skippedGuidanceResult = await ExecuteStepGuidance(formId);
-                    if (skippedGuidanceResult.Code != 200)
+                    if (!skippedGuidanceResult.Succeeded)
                     {
                         return skippedGuidanceResult;
                     }
@@ -176,7 +176,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 if (historyAutomatic == 1)
                 {
                     var historyResult = await HistoryAutoApprove(formId, stepInfo);
-                    if (historyResult.Code != 200)
+                    if (!historyResult.Succeeded)
                     {
                         return historyResult;
                     }
@@ -199,7 +199,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 }
 
                 var guidanceResult = await ExecuteStepGuidance(formId);
-                if (guidanceResult.Code != 200)
+                if (!guidanceResult.Succeeded)
                 {
                     return guidanceResult;
                 }
@@ -307,7 +307,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             // 执行过程导向 Guidance
             var processGuidanceResult = await ExecuteStepProcessGuidance(formId);
-            if (processGuidanceResult.Code != 200)
+            if (!processGuidanceResult.Succeeded)
             {
                 return processGuidanceResult;
             }
@@ -1227,7 +1227,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             // 按流程结构校验，不复用前端下拉口径
             if (currentStep == null || !await CanRejectTo(formId, ruleId, currentStep.StepId, rejectStepId))
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}RejectStepInvalid"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}RejectStepInvalid"));
             }
 
             var selfAppointments = await GetSelfReviewAppointments(formId, currentStep);
@@ -1236,7 +1236,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             var claimed = await ClaimPendingReview(formId, currentStep.StepId);
             if (claimed is { Count: 0 })
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}ReviewAlreadyHandled"));
             }
 
             selfAppointments = KeepClaimedAppointments(selfAppointments, claimed);
@@ -1268,7 +1268,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             // 目标步骤无人可审时视为无效驳回，避免单据卡死
             if (!await EnsurePendingReviewExists(formId, rejectStepId))
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}RejectStepInvalid"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}RejectStepInvalid"));
             }
 
             // Data=false：驳回到的步骤包含当前操作人

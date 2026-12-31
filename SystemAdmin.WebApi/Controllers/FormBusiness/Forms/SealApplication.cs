@@ -58,21 +58,16 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.Forms
         [EndpointSummary("[用印申请单] 打印PDF")]
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {
-            if (!long.TryParse(formId, out _))
-            {
-                return BadRequest();
-            }
-
             var form = await _sealApplicationService.GetSealApplication(formId, "View");
-            if (form.Code != 200)
+            if (!form.Succeeded)
             {
-                return StatusCode(form.Code, form);
+                return new ObjectResult(form);
             }
 
             var result = await _formPrintService.PrintFormPdf(formId);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
 
             return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);

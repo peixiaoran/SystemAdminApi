@@ -170,13 +170,13 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门实体
         /// </summary>
-        public async Task<DepartmentInfoDto> GetDepartmentInfoEntity(long deptId)
+        public async Task<DepartmentInfoDetailDto> GetDepartmentInfoEntity(long deptId)
         {
             var entity = await _db.Queryable<DepartmentInfoEntity>()
                                   .With(SqlWith.NoLock)
                                   .Where(dept => dept.DepartmentId == deptId)
                                   .FirstAsync();
-            var dto = entity.Adapt<DepartmentInfoDto>();
+            var dto = entity.Adapt<DepartmentInfoDetailDto>();
             if (dto != null) await FillDepartmentFunctions([dto]);
             return dto!;
         }
@@ -278,9 +278,6 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                                                               : level.DepartmentLevelNameEn,
                                         Description = dept.Description,
                                         SortOrder = dept.SortOrder,
-                                        Landline = dept.Landline,
-                                        Email = dept.Email,
-                                        Address = dept.Address,
                                     }).ToListAsync();
 
             await FillDepartmentFunctions(deptList);

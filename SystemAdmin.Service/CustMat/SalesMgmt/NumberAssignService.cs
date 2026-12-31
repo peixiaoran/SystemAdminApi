@@ -42,7 +42,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
         {
             var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
             if (exists)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Duplicate"));
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
@@ -60,7 +60,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -77,7 +77,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -92,7 +92,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
             {
                 var exists = await _numberAssignRepository.ExistsNumberAssign(upsert.PartNumber);
                 if (exists)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}Duplicate"));
             }
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -111,7 +111,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -122,12 +122,12 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
             var salesUserId = long.Parse(upsert.SalesUserId);
             var salesUserExists = await _numberAssignRepository.ExistsSalesUser(salesUserId);
             if (!salesUserExists)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}SalesUserNotFound"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}SalesUserNotFound"));
 
             // 客户 → 客户料号 → 料号对照 → 公司料号
             var partNumbers = await _numberAssignRepository.GetCompanyPartNumbersByCustomer(long.Parse(upsert.CustomerId));
             if (partNumbers.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}NoCompanyPartNumber"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}NoCompanyPartNumber"));
 
             // 已配置过的走更新，未配置过的走新增
             var existingNumbers = await _numberAssignRepository.GetExistingPartNumbers(partNumbers);
@@ -136,7 +136,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             // 仅补未配置的料号时，已配置的料号一条都动不了，直接提示无需补充
             if (upsert.UpdateMode != 1 && newNumbers.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}AllConfigured"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}AllConfigured"));
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
@@ -166,7 +166,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}BatchUpsertSuccess", count))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}BatchUpsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}BatchUpsertFailed"));
         }
 
         /// <summary>

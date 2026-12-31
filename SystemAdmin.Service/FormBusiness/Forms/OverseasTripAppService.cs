@@ -97,7 +97,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var isCan = await _formChecker.CanView(long.Parse(formId), type);
             if (!isCan)
             {
-                return Result<OverseasTripAppDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+                return _formChecker.AccessDenied<OverseasTripAppDto>(type);
             }
 
             var form = await _overseasTripApp.GetOverseasTripApp(long.Parse(formId));
@@ -126,7 +126,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             if (conflict != null)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg(
+                return Result<bool>.Failure(_localization.ReturnMsg(
                     $"{_form}TripDateConflict",
                     args: new object[]
                     {
@@ -172,7 +172,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_form}SaveFailed"));
         }
     }
 }

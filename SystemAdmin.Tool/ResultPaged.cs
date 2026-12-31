@@ -8,8 +8,8 @@ public readonly struct ResultPaged<T> : IResultStatus
 {
     private readonly T[]? _data;
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
-    public int Code { get; }
+    [JsonIgnore]
+    public ResultStatus Status { get; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Message { get; }
@@ -21,12 +21,12 @@ public readonly struct ResultPaged<T> : IResultStatus
     public int TotalCount { get; }
 
     [JsonIgnore]
-    public bool Succeeded => Code == 200;
+    public bool Succeeded => Status == ResultStatus.Success;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private ResultPaged(int code, T[]? dataSnapshot, int totalCount, string? message)
+    private ResultPaged(ResultStatus status, T[]? dataSnapshot, int totalCount, string? message)
     {
-        Code = code;
+        Status = status;
         _data = dataSnapshot ?? Array.Empty<T>();
         TotalCount = totalCount >= 0 ? totalCount : 0;
         Message = message;
@@ -37,19 +37,13 @@ public readonly struct ResultPaged<T> : IResultStatus
     {
         ArgumentNullException.ThrowIfNull(data);
         T[] snapshot = data.Count == 0 ? Array.Empty<T>() : CopyToArray(data);
-        return new ResultPaged<T>(200, snapshot, totalCount, message);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ResultPaged<T> Failure(int code, string message)
-    {
-        return new ResultPaged<T>(code, Array.Empty<T>(), 0, message);
+        return new ResultPaged<T>(ResultStatus.Success, snapshot, totalCount, message);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ResultPaged<T> Failure(string message)
     {
-        return new ResultPaged<T>(500, Array.Empty<T>(), 0, message);
+        return new ResultPaged<T>(ResultStatus.BusinessFailure, Array.Empty<T>(), 0, message);
     }
 
     private static T[] CopyToArray(IReadOnlyList<T> list)

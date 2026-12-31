@@ -25,21 +25,21 @@ namespace SystemAdmin.WebApi.Attributes
             var userId = loginuser.UserId;
             if (userId == 0)
             {
-                SetErrorResponse(context, Result<bool>.Failure(401, "Unauthorized: Invalid or expired token"));
+                context.Result = new ObjectResult(Result<bool>.Failure("Unauthorized: Invalid or expired token", ResultStatus.Unauthorized));
                 return;
             }
 
             var resourceKey = BuildResourceKey(context);
             if (string.IsNullOrEmpty(resourceKey))
             {
-                SetErrorResponse(context, Result<bool>.Failure(400, "Invalid routing path"));
+                context.Result = new ObjectResult(Result<bool>.Failure("Invalid routing path", ResultStatus.SystemError));
                 return;
             }
 
             var ok = await acl.HasPermission(userId, resourceKey);
             if (!ok)
             {
-                SetErrorResponse(context, Result<bool>.Failure(403, "No permission to access this resource"));
+                context.Result = new ObjectResult(Result<bool>.Failure("No permission to access this resource", ResultStatus.Forbidden));
                 return;
             }
         }
@@ -91,18 +91,6 @@ namespace SystemAdmin.WebApi.Attributes
             if (key.Length > 1 && key.EndsWith("/")) key = key.TrimEnd('/');
 
             return key;
-        }
-
-        private static void SetErrorResponse(AuthorizationFilterContext context, Result<bool> result)
-        {
-            var statusCode = result.Code switch
-            {
-                401 => StatusCodes.Status401Unauthorized,
-                403 => StatusCodes.Status403Forbidden,
-                400 => StatusCodes.Status400BadRequest,
-                _ => StatusCodes.Status500InternalServerError
-            };
-            context.Result = new JsonResult(result) { StatusCode = statusCode };
         }
     }
 }

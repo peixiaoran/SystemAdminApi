@@ -75,6 +75,18 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto
         public int SortOrder { get; set; }
 
         /// <summary>
+        /// 子节点集合
+        /// </summary>
+        [SugarColumn(IsIgnore = true, IsTreeKey = true)]
+        public List<DepartmentInfoDto> DepartmentChildList { get; set; } = new List<DepartmentInfoDto>();
+    }
+
+    /// <summary>
+    /// 部门详情Dto
+    /// </summary>
+    public class DepartmentInfoDetailDto : DepartmentInfoDto
+    {
+        /// <summary>
         /// 部门固定电话
         /// </summary>
         public string? Landline { get; set; }
@@ -88,11 +100,5 @@ namespace SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Dto
         /// 部门地址
         /// </summary>
         public string? Address { get; set; }
-
-        /// <summary>
-        /// 子节点集合
-        /// </summary>
-        [SugarColumn(IsIgnore = true, IsTreeKey = true)]
-        public List<DepartmentInfoDto> DepartmentChildList { get; set; } = new List<DepartmentInfoDto>();
     }
 }

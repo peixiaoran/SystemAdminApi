@@ -29,6 +29,16 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         }
 
         /// <summary>
+        /// 区分审批入口和查看入口的权限错误
+        /// </summary>
+        public Result<T> AccessDenied<T>(string permissionType)
+        {
+            return permissionType == "Review"
+                ? Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanReview"), ResultStatus.FormReviewDenied)
+                : Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanView"), ResultStatus.FormViewDenied);
+        }
+
+        /// <summary>
         /// 验证是否可以查看/审批
         /// </summary>
         public async Task<bool> CanView(long formId, string permissionType)

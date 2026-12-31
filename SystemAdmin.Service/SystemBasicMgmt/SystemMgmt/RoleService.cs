@@ -53,7 +53,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -80,11 +80,11 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
                 var delRoleCount = txResult.delRoleCount;
                 return delRoleCount >= 1
                         ? Result<int>.Ok(delRoleCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                        : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
             }
             else
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}RoleUsed"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}RoleUsed"));
             }
         }
 
@@ -113,7 +113,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>

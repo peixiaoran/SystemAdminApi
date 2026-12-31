@@ -56,9 +56,9 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
         public async Task<IActionResult> PrintFormPdf([FromForm] string formId)
         {
             var result = await _formPrintService.ExportForm(formId);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
             return File(result.Data!.FileStream, result.Data.ContentType, result.Data.FileName);
         }
@@ -69,9 +69,9 @@ namespace SystemAdmin.WebApi.Controllers.FormBusiness.FormOperate
         public async Task<IActionResult> ExportVoidedFormExcel([FromBody] GetVoidedFormPage getpage)
         {
             var result = await _formExcelService.ExportVoidedFormExcel(getpage);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
             return File(result.Data!.FileStream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", result.Data.FileName);
         }

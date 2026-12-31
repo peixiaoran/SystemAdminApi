@@ -67,7 +67,7 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemBasicData
         [HttpPost]
         [Tags("系统基础管理-基本信息模块")]
         [EndpointSummary("[部门信息] 查询部门实体")]
-        public Task<Result<DepartmentInfoDto>> GetDepartmentInfoEntity([FromForm] string deptId)
+        public Task<Result<DepartmentInfoDetailDto>> GetDepartmentInfoEntity([FromForm] string deptId)
             => _departmentInfoService.GetDepartmentInfoEntity(deptId);
 
         [HttpPost]

@@ -138,4 +138,61 @@
   <data name="FormQueryExcel_ApplyUserDeptName" xml:space="preserve">
     <value>申请人部门</value>
   </data>
+  <data name="ReviewRecordExcel_Title" xml:space="preserve">
+    <value>审批记录查询</value>
+  </data>
+  <data name="ReviewRecordExcel_FormTypeName" xml:space="preserve">
+    <value>表单类型</value>
+  </data>
+  <data name="ReviewRecordExcel_FormNo" xml:space="preserve">
+    <value>表单单号</value>
+  </data>
+  <data name="ReviewRecordExcel_StepName" xml:space="preserve">
+    <value>步骤名称</value>
+  </data>
+  <data name="ReviewRecordExcel_ReviewTypeName" xml:space="preserve">
+    <value>审批类型</value>
+  </data>
+  <data name="ReviewRecordExcel_AppointmentTypeName" xml:space="preserve">
+    <value>审批身份</value>
+  </data>
+  <data name="ReviewRecordExcel_ReviewResultName" xml:space="preserve">
+    <value>审批结果</value>
+  </data>
+  <data name="ReviewRecordExcel_OriginalUserName" xml:space="preserve">
+    <value>原审批人</value>
+  </data>
+  <data name="ReviewRecordExcel_OperationUserName" xml:space="preserve">
+    <value>实际审批人</value>
+  </data>
+  <data name="ReviewRecordExcel_ReviewDateTime" xml:space="preserve">
+    <value>审批时间</value>
+  </data>
+  <data name="ReviewRecordExcel_Comment" xml:space="preserve">
+    <value>审批意见</value>
+  </data>
+  <data name="AttachmentQueryExcel_Title" xml:space="preserve">
+    <value>附件查询</value>
+  </data>
+  <data name="AttachmentQueryExcel_AttachmentName" xml:space="preserve">
+    <value>附件名称</value>
+  </data>
+  <data name="AttachmentQueryExcel_AttachmentSize" xml:space="preserve">
+    <value>附件大小(KB)</value>
+  </data>
+  <data name="AttachmentQueryExcel_FormTypeName" xml:space="preserve">
+    <value>表单类型</value>
+  </data>
+  <data name="AttachmentQueryExcel_FormNo" xml:space="preserve">
+    <value>表单单号</value>
+  </data>
+  <data name="AttachmentQueryExcel_ApplyUserName" xml:space="preserve">
+    <value>申请人</value>
+  </data>
+  <data name="AttachmentQueryExcel_UploadUserName" xml:space="preserve">
+    <value>上传人</value>
+  </data>
+  <data name="AttachmentQueryExcel_CreatedDate" xml:space="preserve">
+    <value>上传时间</value>
+  </data>
 </root>

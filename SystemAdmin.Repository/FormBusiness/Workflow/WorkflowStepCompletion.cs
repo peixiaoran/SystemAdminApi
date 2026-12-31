@@ -67,7 +67,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (!_registry.TryGetValue(guidance, out var handler))
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}.GuidanceHandlerNotFound", _lang.Locale, guidance));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_this}.GuidanceHandlerNotFound", _lang.Locale, guidance));
             }
 
             return await handler(formId);
@@ -88,7 +88,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (!await LeaveLock.LockUsersAsync(_db, applicantUserId))
             {
-                return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                return Result<bool>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
             }
 
             return await _leaveValidator.ValidateLeaveRequest(formId);
@@ -112,11 +112,11 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             // 与送审串行
             if (!await LeaveLock.LockUsersAsync(_db, formInstance.ApplicantUserId))
             {
-                return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                return Result<bool>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
             }
 
             var validation = await _leaveValidator.ValidateLeaveRequest(formId);
-            if (validation.Code != 200)
+            if (!validation.Succeeded)
                 return validation;
 
             // 仅 Annual、Sick 占用余额
@@ -149,7 +149,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                     if (leaveAnnual == null)
                     {
-                        return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}.LeaveAnnualNotFound", args: new object[]
+                        return Result<bool>.Failure(_localization.ReturnMsg($"{_this}.LeaveAnnualNotFound", args: new object[]
                         {
                             userName ?? formInstance.ApplicantUserId.ToString(),
                             year,
@@ -169,7 +169,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                     if (updateBlance == 0)
                     {
-                        return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}.InsufficientLeaveBalance", args: new object[]
+                        return Result<bool>.Failure(_localization.ReturnMsg($"{_this}.InsufficientLeaveBalance", args: new object[]
                         {
                             userName ?? formInstance.ApplicantUserId.ToString(),
                             year,
@@ -200,12 +200,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (cancell?.LeaveRequestId == null)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg("FormBusiness.Forms.LeaveRequestNotFound"));
+                return Result<bool>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveRequestNotFound"));
             }
 
             if (!await LeaveLock.LockLeaveRequestAsync(_db, cancell.LeaveRequestId.Value))
             {
-                return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                return Result<bool>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
             }
 
             return await _leaveValidator.ValidateLeaveCancell(cancell.LeaveRequestId.Value, formId, cancell.StartDateTime, cancell.EndDateTime);
@@ -262,7 +262,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             // 与该申请人的送审校验、请假扣减串行（同上）
             if (!await LeaveLock.LockUsersAsync(_db, formInstance.ApplicantUserId))
             {
-                return Result<bool>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                return Result<bool>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
             }
 
             var leaveAnnual = await _db.Queryable<UserLeaveBalanceEntity>()
@@ -270,7 +270,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
             if (leaveAnnual == null)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_this}.LeaveAnnualNotFound", args: new object[]
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_this}.LeaveAnnualNotFound", args: new object[]
                 {
                     userName ?? formInstance.ApplicantUserId.ToString(),
                     year,

@@ -35,6 +35,14 @@ namespace SystemAdmin.WebApi.Middleware
             try
             {
                 await _next(context);
+
+                // 处理路由等中间件返回的空错误响应。
+                var response = context.Response;
+                if (!response.HasStarted && response.StatusCode is >= 400 and < 500 and not (401 or 403 or 404))
+                {
+                    response.ContentLength = null;
+                    await WriteResultAsync(context, Result<object>.Failure(localization.ReturnMsg("Common.OperationFailed"), ResultStatus.SystemError));
+                }
             }
             catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
             {
@@ -54,10 +62,10 @@ namespace SystemAdmin.WebApi.Middleware
                 }
 
                 _logger.LogWarning(
-                    "Business exception. Code={Code} TraceId={TraceId} Method={Method} Path={Path} UserId={UserId} Message={Message}",
-                    ex.Code, context.TraceIdentifier, context.Request.Method, context.Request.Path, currentUser.UserId, ex.Message);
+                    "Business exception. Status={Status} TraceId={TraceId} Method={Method} Path={Path} UserId={UserId} Message={Message}",
+                    ex.Status, context.TraceIdentifier, context.Request.Method, context.Request.Path, currentUser.UserId, ex.Message);
 
-                await WriteResultAsync(context, Result<object>.Failure(ex.Code, ex.Message));
+                await WriteResultAsync(context, Result<object>.Failure(ex.Message, ex.Status));
             }
             catch (Exception ex)
             {
@@ -79,13 +87,13 @@ namespace SystemAdmin.WebApi.Middleware
                 var includeDetail = _environment.IsDevelopment()
                     && _configuration.GetValue<bool>("ErrorHandling:IncludeDetail");
 
-                if (TryMapDatabaseException(ex, localization, out var mappedCode, out var mappedMessage))
+                if (TryMapDatabaseException(ex, localization, out var mappedMessage))
                 {
                     if (includeDetail)
                     {
                         mappedMessage = $"{mappedMessage} [{ex.GetType().Name}: {ex.Message}]";
                     }
-                    await WriteResultAsync(context, Result<object>.Failure(mappedCode, mappedMessage, traceId));
+                    await WriteResultAsync(context, Result<object>.Failure(mappedMessage, ResultStatus.SystemError, traceId));
                     return;
                 }
 
@@ -95,13 +103,13 @@ namespace SystemAdmin.WebApi.Middleware
                     message = $"{message} [{ex.GetType().Name}: {ex.Message}]";
                 }
 
-                await WriteResultAsync(context, Result<object>.Failure(StatusCodes.Status500InternalServerError, message, traceId));
+                await WriteResultAsync(context, Result<object>.Failure(message, ResultStatus.SystemError, traceId));
             }
         }
 
         private static async Task WriteResultAsync(HttpContext context, Result<object> result)
         {
-            context.Response.StatusCode = ResultStatusFilter.MapStatusCode(result.Code);
+            context.Response.StatusCode = ResultStatusFilter.MapStatusCode(result.Status);
             context.Response.ContentType = "application/json; charset=utf-8";
             if (!string.IsNullOrEmpty(result.ErrorId))
             {
@@ -113,9 +121,8 @@ namespace SystemAdmin.WebApi.Middleware
         /// <summary>
         /// 将常见 SQL Server 约束错误映射为业务提示，无法识别时返回 false
         /// </summary>
-        private static bool TryMapDatabaseException(Exception ex, LocalizationService localization, out int code, out string message)
+        private static bool TryMapDatabaseException(Exception ex, LocalizationService localization, out string message)
         {
-            code = 0;
             message = string.Empty;
 
             var sqlException = FindSqlException(ex);
@@ -136,7 +143,6 @@ namespace SystemAdmin.WebApi.Middleware
                 return false;
             }
 
-            code = StatusCodes.Status400BadRequest;
             message = localization.ReturnMsg($"Common.{key}");
             return true;
         }

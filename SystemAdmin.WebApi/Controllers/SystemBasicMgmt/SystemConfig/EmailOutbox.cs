@@ -46,9 +46,9 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemConfig
         public async Task<IActionResult> DownloadAttachment([FromBody] DownloadEmailAttachment request)
         {
             var result = await _emailOutboxService.DownloadAttachment(request);
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return StatusCode(result.Code, result);
+                return new ObjectResult(result);
             }
             return File(result.Data!.FileBytes, "application/octet-stream", result.Data.FileName);
         }

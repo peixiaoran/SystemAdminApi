@@ -38,7 +38,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
             var salesUserId = long.Parse(upsert.SalesUserId);
             var exists = await _salesUserRepository.ExistsSalesUser(salesUserId);
             if (exists)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Duplicate"));
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
@@ -57,7 +57,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -74,7 +74,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -90,7 +90,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
             {
                 var exists = await _salesUserRepository.ExistsSalesUser(salesUserId);
                 if (exists)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Duplicate"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}Duplicate"));
             }
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -110,7 +110,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>

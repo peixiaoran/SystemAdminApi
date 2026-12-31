@@ -66,7 +66,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
             // 1. 判空
             if (file == null || file.Length == 0)
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarFileNotNull"));
+                return Result<string>.Failure(_localization.ReturnMsg($"{_this}AvatarFileNotNull"));
             }
 
             // 2. 限制图片格式
@@ -75,7 +75,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             if (!allowed.Contains(ext))
             {
-                return Result<string>.Failure(400, _localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
+                return Result<string>.Failure(_localization.ReturnMsg($"{_this}AvatarInvalidImageFormat"));
             }
 
             // 4. 上传到 MinIO
@@ -86,7 +86,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<string>.Ok(avatarUrl, _localization.ReturnMsg($"{_this}UploadSuccess"))
-                    : Result<string>.Failure(400, _localization.ReturnMsg($"{_this}UploadFailed"));
+                    : Result<string>.Failure(_localization.ReturnMsg($"{_this}UploadFailed"));
         }
 
         /// <summary>
@@ -113,7 +113,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 //验证密码是否符合规范（必须为8-16位、包含小写、大写字母和数字）
                 if (!_personalInfoRepo.ValidatePassword(upsert.PassWord))
                 {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}ValidationPassWrodError"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}ValidationPassWrodError"));
                 }
                 else
                 {
@@ -151,7 +151,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>

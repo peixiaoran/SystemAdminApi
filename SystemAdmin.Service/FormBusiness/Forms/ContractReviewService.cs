@@ -35,7 +35,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         public async Task<Result<ContractReviewDto>> InitContractReview(string formTypeId)
         {
             if (!long.TryParse(formTypeId, out var typeId) || !await repository.IsContractType(typeId))
-                return Result<ContractReviewDto>.Failure(400, Msg("SaveFailed"));
+                return Result<ContractReviewDto>.Failure(Msg("SaveFailed"));
 
             var id = await db.ExecuteInTranAsync(async () =>
             {
@@ -54,8 +54,10 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
         public async Task<Result<ContractReviewDto>> GetContractReview(string formId, string type)
         {
-            if (!long.TryParse(formId, out var id) || !await checker.CanView(id, type))
-                return Result<ContractReviewDto>.Failure(400, Msg("NotCanView"));
+            if (!long.TryParse(formId, out var id))
+                return Result<ContractReviewDto>.Failure(Msg("FormUnavailable"));
+            if (!await checker.CanView(id, type))
+                return checker.AccessDenied<ContractReviewDto>(type);
 
             return await LoadDetail(id, type);
         }
@@ -63,7 +65,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private async Task<Result<ContractReviewDto>> LoadDetail(long id, string type)
         {
             var dto = await repository.GetContractReview(id);
-            if (dto == null) return Result<ContractReviewDto>.Failure(400, Msg("NotCanView"));
+            if (dto == null) return Result<ContractReviewDto>.Failure(Msg("FormUnavailable"));
 
             dto.Sites = await repository.GetSites();
             dto.ReviewGroups = Groups;
@@ -97,26 +99,30 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         public async Task<Result<int>> SaveContractReview(ContractReviewSave save)
         {
             if (!long.TryParse(save.FormId, out var id))
-                return Result<int>.Failure(400, Msg("SaveFailed"));
+                return Result<int>.Failure(Msg("SaveFailed"));
 
             return await db.ExecuteInTranAsync(async () =>
             {
                 var form = await checker.LockFormAsync(id);
-                if (form == null || form.CurrentStepId?.ToString() != save.CurrentStepId || !await checker.CanReview(id))
-                    return Result<int>.Failure(400, Msg("NotCanReview"));
+                if (form == null) return Result<int>.Failure(Msg("FormUnavailable"));
+                if (!await checker.CanReview(id))
+                    return checker.AccessDenied<int>("Review");
+
+                if (form.CurrentStepId?.ToString() != save.CurrentStepId)
+                    return Result<int>.Failure(Msg("ReviewStepHandled"), ResultStatus.Conflict);
 
                 var editable = form.CurrentStepId.HasValue ? await EditableFields(id) : null;
                 bool CanEdit(string key) => editable == null || editable.Contains(key);
-                if (!CanEdit("Save")) return Result<int>.Failure(400, Msg("NotCanReview"));
+                if (!CanEdit("Save")) return checker.AccessDenied<int>("Review");
 
                 var entity = await repository.GetEntity(id);
-                if (entity == null) return Result<int>.Failure(400, Msg("SaveFailed"));
+                if (entity == null) return Result<int>.Failure(Msg("SaveFailed"));
 
                 if (CanEdit("ProductionSite"))
                 {
                     var site = save.ProductionSite?.Trim();
                     if (!string.IsNullOrEmpty(site) && !(await repository.GetSites()).Any(s => s.Code == site))
-                        return Result<int>.Failure(400, Msg("ContractSiteInvalid"));
+                        return Result<int>.Failure(Msg("ContractSiteInvalid"));
                     entity.ProductionSite = site;
                 }
                 if (CanEdit("ContractName")) entity.ContractName = save.ContractName?.Trim();
@@ -150,24 +156,25 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         public async Task<Result<int>> SaveContractReviewers(ContractReviewSave save, string? removeUserId = null, int removeOrder = 0)
         {
             if (!long.TryParse(save.FormId, out var id) || save.AddReview == null)
-                return Result<int>.Failure(400, Msg("SaveFailed"));
+                return Result<int>.Failure(Msg("SaveFailed"));
 
             return await db.ExecuteInTranAsync(async () =>
             {
                 var form = await checker.LockFormAsync(id);
-                if (form == null || !await checker.CanReview(id))
-                    return Result<int>.Failure(400, Msg("NotCanReview"));
+                if (form == null) return Result<int>.Failure(Msg("FormUnavailable"));
+                if (!await checker.CanReview(id))
+                    return checker.AccessDenied<int>("Review");
                 if (form.CurrentStepId.HasValue && !(await EditableFields(id)).Contains("AddReview"))
-                    return Result<int>.Failure(400, Msg("NotCanReview"));
+                    return checker.AccessDenied<int>("Review");
                 if (await repository.GetEntity(id) == null)
-                    return Result<int>.Failure(400, Msg("SaveFailed"));
+                    return Result<int>.Failure(Msg("SaveFailed"));
 
                 var requested = save.AddReview;
                 if (removeUserId != null)
                 {
                     var existing = await manager.GetAddReviewList(id);
                     if (!existing.Any(row => row.UserId.ToString() == removeUserId && row.SortOrder == removeOrder))
-                        return Result<int>.Failure(400, Msg("ContractReviewersInvalid"));
+                        return Result<int>.Failure(Msg("ContractReviewersInvalid"));
                     requested = existing.Where(row => row.UserId.ToString() != removeUserId || row.SortOrder != removeOrder)
                         .Select(row => new ContractReviewer(row.UserId.ToString(), row.SortOrder)).ToList();
                 }
@@ -213,30 +220,30 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// <summary>
         /// 核准及驳回前按实际步骤校验
         /// </summary>
-        public async Task<string?> ValidateReview(long id, long applicantId, long? stepId, string? comment, bool isReject)
+        public async Task<Result<bool>> ValidateReview(long id, long applicantId, long? stepId, string? comment, bool isReject)
         {
             var editable = await EditableFields(id);
             if (!editable.Contains(isReject ? "Reject" : "Submit")
                 || (!string.IsNullOrWhiteSpace(comment) && !editable.Contains("Comments")))
-                return Msg("NotCanReview");
+                return checker.AccessDenied<bool>("Review");
 
             var entity = await repository.GetEntity(id);
             if (entity == null || string.IsNullOrWhiteSpace(entity.ContractName)
                 || string.IsNullOrWhiteSpace(entity.OrderNo) || string.IsNullOrWhiteSpace(entity.CustomerName)
                 || string.IsNullOrWhiteSpace(entity.ProjectName) || string.IsNullOrWhiteSpace(entity.Requirements))
-                return Msg("ContractFieldsRequired");
+                return Result<bool>.Failure(Msg("ContractFieldsRequired"));
 
             if (!(await repository.GetSites()).Any(s => s.Code == entity.ProductionSite))
-                return Msg("ContractSiteInvalid");
+                return Result<bool>.Failure(Msg("ContractSiteInvalid"));
 
             var rows = await manager.GetAddReviewList(id);
             if (!ValidOrders(rows.Select(x => x.SortOrder), true) || rows.Any(x => x.UserId == applicantId)
                 || rows.Select(x => x.UserId).Distinct().Count() != rows.Count)
-                return Msg("ContractReviewersInvalid");
+                return Result<bool>.Failure(Msg("ContractReviewersInvalid"));
 
             if (isReject && string.IsNullOrWhiteSpace(comment) && !await repository.IsAddReviewStep(stepId))
-                return Msg("ContractCommentRequired");
-            return null;
+                return Result<bool>.Failure(Msg("ContractCommentRequired"));
+            return Result<bool>.Ok(true);
         }
     }
 }

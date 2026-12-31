@@ -2,12 +2,12 @@
 using System.Text.Json.Serialization;
 
 /// <summary>
-/// 统一返回结果，Code 约定 200 为成功，其余为业务/系统错误码
+/// 统一返回结果
 /// </summary>
 public sealed class Result<T> : IResultStatus
 {
-    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
-    public int Code { get; }
+    [JsonIgnore]
+    public ResultStatus Status { get; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public T? Data { get; }
@@ -22,12 +22,12 @@ public sealed class Result<T> : IResultStatus
     public string? ErrorId { get; }
 
     [JsonIgnore]
-    public bool Succeeded => Code == 200;
+    public bool Succeeded => Status == ResultStatus.Success;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Result(int code, T? data, string? message, string? errorId = null)
+    private Result(ResultStatus status, T? data, string? message, string? errorId = null)
     {
-        Code = code;
+        Status = status;
         Data = data;
         Message = message;
         ErrorId = errorId;
@@ -36,7 +36,7 @@ public sealed class Result<T> : IResultStatus
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Result<T> Ok(T data, string? message = null)
     {
-        return new Result<T>(200, data, message);
+        return new Result<T>(ResultStatus.Success, data, message);
     }
 
     /// <summary>
@@ -45,18 +45,12 @@ public sealed class Result<T> : IResultStatus
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Result<T> Success(string? message = null)
     {
-        return new Result<T>(200, default, message);
+        return new Result<T>(ResultStatus.Success, default, message);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Result<T> Failure(int code, string message, string? errorId = null)
+    public static Result<T> Failure(string message, ResultStatus status = ResultStatus.BusinessFailure, string? errorId = null)
     {
-        return new Result<T>(code, default, message, errorId);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Result<T> Failure(string message)
-    {
-        return new Result<T>(500, default, message);
+        return new Result<T>(status, default, message, errorId);
     }
 }

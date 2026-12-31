@@ -59,11 +59,11 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
         {
             if (string.IsNullOrWhiteSpace(request.AttachmentPath))
             {
-                return Result<EmailAttachmentFileDto>.Failure(400, _localization.ReturnMsg($"{_this}AttachmentPathRequired"));
+                return Result<EmailAttachmentFileDto>.Failure(_localization.ReturnMsg($"{_this}AttachmentPathRequired"));
             }
             if (!long.TryParse(request.EmailId, out var emailId))
             {
-                return Result<EmailAttachmentFileDto>.Failure(400, _localization.ReturnMsg($"{_this}AttachmentPathRequired"));
+                return Result<EmailAttachmentFileDto>.Failure(_localization.ReturnMsg($"{_this}AttachmentPathRequired"));
             }
 
             var attachments = await _emailOutboxRepo.GetEmailAttachments(emailId);
@@ -73,7 +73,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
             var matched = attachmentPaths.Any(path => NormalizeObjectPath(path) == requestPath);
             if (!matched)
             {
-                return Result<EmailAttachmentFileDto>.Failure(404, _localization.ReturnMsg($"{_this}AttachmentNotFound"));
+                return Result<EmailAttachmentFileDto>.Failure(_localization.ReturnMsg($"{_this}AttachmentNotFound"));
             }
 
             var bytes = await _minioService.DownloadBytesAsync(requestPath);

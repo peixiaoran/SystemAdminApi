@@ -81,7 +81,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var dto = await _sealApplication.GetSealApplication(long.Parse(formId));
             if (dto == null)
             {
-                return Result<SealApplicationDto>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
+                return Result<SealApplicationDto>.Failure(_localization.ReturnMsg($"{_form}SaveFailed"));
             }
 
             await FillCommonAsync(dto, "Review", includeReview: true);
@@ -93,17 +93,18 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// </summary>
         public async Task<Result<SealApplicationDto>> GetSealApplication(string formId, string type)
         {
-            var id = long.Parse(formId);
+            if (!long.TryParse(formId, out var id))
+                return Result<SealApplicationDto>.Failure(_localization.ReturnMsg($"{_form}FormUnavailable"));
             var isCan = await _formChecker.CanView(id, type);
             if (!isCan)
             {
-                return Result<SealApplicationDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+                return _formChecker.AccessDenied<SealApplicationDto>(type);
             }
 
             var dto = await _sealApplication.GetSealApplication(id);
             if (dto == null)
             {
-                return Result<SealApplicationDto>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+                return Result<SealApplicationDto>.Failure(_localization.ReturnMsg($"{_form}FormUnavailable"));
             }
 
             await FillCommonAsync(dto, type, includeReview: true);
@@ -127,7 +128,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return count >= 1
                 ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}SaveSuccess"))
-                : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}SaveFailed"));
+                : Result<int>.Failure(_localization.ReturnMsg($"{_form}SaveFailed"));
         }
 
         /// <summary>
@@ -154,7 +155,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 // 未配置流程步骤（CurrentStepId 为空）时页面同样显示保管人上传控件，送审前必须上传
                 if (state.CurrentStepId == null && !await HasCustodianAttachmentAsync(formId))
                 {
-                    return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}SealCustodianFileRequired"));
+                    return Result<bool>.Failure(_localization.ReturnMsg($"{_form}SealCustodianFileRequired"));
                 }
 
                 return applicantResult;
@@ -163,7 +164,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             // 保管人签核节点必须先上传用印单
             if (state.IsCustodianStep && !await HasCustodianAttachmentAsync(formId))
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}SealCustodianFileRequired"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}SealCustodianFileRequired"));
             }
 
             return Result<bool>.Ok(true);
@@ -176,25 +177,25 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             if (!long.TryParse(formId, out var parsedFormId))
             {
-                return Result<List<SealCustodianAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}NotCanView"));
+                return Result<List<SealCustodianAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}FormUnavailable"));
             }
 
             if (files == null || files.Count == 0)
             {
-                return Result<List<SealCustodianAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}AttachmentNotNull"));
+                return Result<List<SealCustodianAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}AttachmentNotNull"));
             }
 
             foreach (var file in files)
             {
                 if (file == null || file.Length == 0)
                 {
-                    return Result<List<SealCustodianAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}AttachmentNotNull"));
+                    return Result<List<SealCustodianAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}AttachmentNotNull"));
                 }
 
                 var extension = Path.GetExtension(file.FileName)?.ToLowerInvariant();
                 if (string.IsNullOrWhiteSpace(extension) || !_attachmentUpload.AllowExtensions.Contains(extension))
                 {
-                    return Result<List<SealCustodianAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}AttachmentExtensionNotAllow"));
+                    return Result<List<SealCustodianAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}AttachmentExtensionNotAllow"));
                 }
             }
 
@@ -240,7 +241,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             if (!long.TryParse(attachmentId, out var parsedAttachmentId))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}AttachmentIdNotNull"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_form}AttachmentIdNotNull"));
             }
 
             var entity = await _sealApplication.GetCustodianAttachment(parsedAttachmentId);
@@ -449,7 +450,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
         private Result<bool> Fail(string messageKey)
         {
-            return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}{messageKey}"));
+            return Result<bool>.Failure(_localization.ReturnMsg($"{_form}{messageKey}"));
         }
 
         #endregion

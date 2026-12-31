@@ -121,10 +121,13 @@
     <value>登录成功</value>
   </data>
   <data name="SysUserOperateLoginFailedRemainTimes" xml:space="preserve">
-    <value>账号或密码错误，请重试</value>
+    <value>账号或密码错误，剩余 {0} 次尝试机会</value>
   </data>
   <data name="SysUserOperateLoginFreeze" xml:space="preserve">
     <value>该账号已被锁定，请前往首页解锁，或联系系统管理员协助处理</value>
+  </data>
+  <data name="SysUserOperateLoginLock" xml:space="preserve">
+    <value>密码错误次数过多，账号已被锁定，请解锁账号或联系系统管理员</value>
   </data>
   <data name="SysUserOperateLogOutSuccess" xml:space="preserve">
     <value>已安全登出</value>

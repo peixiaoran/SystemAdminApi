@@ -153,6 +153,9 @@
   <data name="NotCanVoided" xml:space="preserve">
     <value>You do not have permission to void this form</value>
   </data>
+  <data name="FormUnavailable" xml:space="preserve">
+    <value>This form is unavailable. Check the form ID or refresh the list.</value>
+  </data>
   <data name="NotCanView" xml:space="preserve">
     <value>You do not have permission to view this form</value>
   </data>

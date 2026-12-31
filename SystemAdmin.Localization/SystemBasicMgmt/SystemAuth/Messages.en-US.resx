@@ -121,10 +121,13 @@
     <value>Login successful</value>
   </data>
   <data name="SysUserOperateLoginFailedRemainTimes" xml:space="preserve">
-    <value>Incorrect username or password, please try again</value>
+    <value>Incorrect username or password. {0} attempts remaining.</value>
   </data>
   <data name="SysUserOperateLoginFreeze" xml:space="preserve">
     <value>This account has been locked. Please unlock it from the homepage, or contact the system administrator for help</value>
+  </data>
+  <data name="SysUserOperateLoginLock" xml:space="preserve">
+    <value>Too many incorrect password attempts. Your account has been locked. Please unlock it or contact the system administrator.</value>
   </data>
   <data name="SysUserOperateLogOutSuccess" xml:space="preserve">
     <value>Successfully logged out</value>

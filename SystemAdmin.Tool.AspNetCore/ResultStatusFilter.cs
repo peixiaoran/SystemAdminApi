@@ -5,15 +5,28 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace SystemAdmin.Tool.AspNetCore;
 
 /// <summary>
-/// 将统一返回结果的 Code 映射为 HTTP 状态码
+/// 将服务端结果映射为 HTTP 状态码
 /// </summary>
 public sealed class ResultStatusFilter : IAlwaysRunResultFilter
 {
     public void OnResultExecuting(ResultExecutingContext context)
     {
-        if (context.Result is ObjectResult { StatusCode: null, Value: IResultStatus result } objectResult)
+        if (context.Result is ObjectResult { Value: IResultStatus result } response)
         {
-            objectResult.StatusCode = MapStatusCode(result.Code);
+            response.StatusCode = MapStatusCode(result.Status);
+            return;
+        }
+
+        // MVC 参数绑定、模型验证和请求格式错误。
+        if (context.Result is ObjectResult { Value: ProblemDetails problem }
+            && problem.Status is >= 400 and not (401 or 403 or 404))
+        {
+            var message = (problem as ValidationProblemDetails)?.Errors.Values
+                .SelectMany(errors => errors).FirstOrDefault() ?? problem.Title ?? "Invalid request";
+            context.Result = new ObjectResult(Result<object>.Failure(message, ResultStatus.SystemError))
+            {
+                StatusCode = StatusCodes.Status500InternalServerError
+            };
         }
     }
 
@@ -21,12 +34,18 @@ public sealed class ResultStatusFilter : IAlwaysRunResultFilter
     {
     }
 
-    public static int MapStatusCode(int code)
+    public static int MapStatusCode(ResultStatus status) => status switch
     {
-        if (code == StatusCodes.Status200OK)
-        {
-            return StatusCodes.Status200OK;
-        }
-        return code is >= 400 and <= 599 ? code : StatusCodes.Status500InternalServerError;
-    }
+        ResultStatus.Success => StatusCodes.Status200OK,
+        ResultStatus.Unauthorized => StatusCodes.Status401Unauthorized,
+        ResultStatus.Forbidden => StatusCodes.Status403Forbidden,
+        // 550–555 为项目自定义业务状态。
+        ResultStatus.BusinessFailure => 550,
+        ResultStatus.Conflict => 551,
+        ResultStatus.AccountLocked => 552,
+        ResultStatus.TooFrequent => 553,
+        ResultStatus.FormViewDenied => 554,
+        ResultStatus.FormReviewDenied => 555,
+        _ => StatusCodes.Status500InternalServerError
+    };
 }

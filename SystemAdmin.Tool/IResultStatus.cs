@@ -1,7 +1,24 @@
 ﻿/// <summary>
-/// 统一返回结果的公共契约，供过滤器等基础设施读取状态码
+/// 结果类型，仅在服务端使用
+/// </summary>
+public enum ResultStatus
+{
+    SystemError,
+    Success,
+    Unauthorized,
+    Forbidden,
+    BusinessFailure,
+    Conflict,
+    AccountLocked,
+    TooFrequent,
+    FormViewDenied,
+    FormReviewDenied
+}
+
+/// <summary>
+/// 供 HTTP 过滤器读取结果类型
 /// </summary>
 public interface IResultStatus
 {
-    int Code { get; }
+    ResultStatus Status { get; }
 }

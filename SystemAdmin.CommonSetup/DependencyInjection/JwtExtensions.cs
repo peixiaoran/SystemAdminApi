@@ -25,13 +25,13 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
 
             services.AddRateLimiter(options =>
             {
-                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.RejectionStatusCode = StatusCodes.Status500InternalServerError;
                 options.OnRejected = async (context, cancellationToken) =>
                 {
                     var localization = context.HttpContext.RequestServices.GetRequiredService<LocalizationService>();
                     var message = localization.ReturnMsg("SystemBasicMgmt.SystemAuth.SysUserOperateRateLimited");
-                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                    await context.HttpContext.Response.WriteAsJsonAsync(Result<object>.Failure(429, message), cancellationToken);
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    await context.HttpContext.Response.WriteAsJsonAsync(Result<object>.Failure(message, ResultStatus.SystemError), cancellationToken);
                 };
                 options.AddPolicy("Unlock", context => RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",

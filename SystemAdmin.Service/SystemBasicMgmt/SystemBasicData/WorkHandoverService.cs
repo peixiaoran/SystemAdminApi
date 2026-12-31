@@ -37,7 +37,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         public async Task<ResultPaged<UserInfoPageDto>> GetUserPage(GetWorkHandoverUserPage query)
         {
             if (!long.TryParse(query.SourceUserId, out long sourceUserId) || sourceUserId <= 0)
-                return ResultPaged<UserInfoPageDto>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
+                return ResultPaged<UserInfoPageDto>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
 
             return await _workHandoverRepo.GetUserPage(query, sourceUserId);
         }
@@ -48,7 +48,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         public async Task<Result<List<WorkHandoverItemDto>>> GetRelations(string userId)
         {
             if (!long.TryParse(userId, out long id) || id <= 0)
-                return Result<List<WorkHandoverItemDto>>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
+                return Result<List<WorkHandoverItemDto>>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
 
             var items = await _workHandoverRepo.GetRelations(id, DateTime.Now);
             return Result<List<WorkHandoverItemDto>>.Ok(items, "");
@@ -61,20 +61,20 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         {
             if (!long.TryParse(upsert.SourceUserId, out long sourceId) || sourceId <= 0 ||
                 !long.TryParse(upsert.TargetUserId, out long targetId) || targetId <= 0 || sourceId == targetId)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
 
             var selectedKeys = (upsert.SelectedKeys ?? new List<string>())
                                .Where(key => !string.IsNullOrWhiteSpace(key))
                                .Distinct()
                                .ToList();
             if (selectedKeys.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverNothingSelected"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverNothingSelected"));
 
             return await _db.ExecuteInTranAsync(async () =>
             {
                 await ReviewTaskLock.AcquireAsync(_db, _localization, exclusive: true);
                 if (!await LeaveLock.LockUsersAsync(_db, sourceId, targetId))
-                    return Result<int>.Failure(409, _localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"));
+                    return Result<int>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
 
                 var users = await _db.Queryable<UserInfoEntity>()
                                      .With(SqlWith.UpdLock)
@@ -83,9 +83,9 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 var sourceUser = users.FirstOrDefault(user => user.UserId == sourceId);
                 var targetUser = users.FirstOrDefault(user => user.UserId == targetId);
                 if (sourceUser == null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverUserInvalid"));
                 if (targetUser == null || targetUser.IsEmployed != 1 || targetUser.IsFreeze != 0)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverUserUnavailable"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverUserUnavailable"));
 
                 var now = DateTime.Now;
                 var sourceAgents = await _db.Queryable<UserAgentEntity>()
@@ -109,7 +109,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 var selectedPartTimeKeys = selectedKeys.Where(key => key.StartsWith("P|")).ToList();
                 if (selectedAgentKeys.Any(key => !agentMap.ContainsKey(key)) ||
                     selectedPartTimeKeys.Any(key => !partTimeMap.ContainsKey(key)))
-                    return Result<int>.Failure(409, _localization.ReturnMsg($"{_this}WorkHandoverRelationChanged"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverRelationChanged"), ResultStatus.Conflict);
 
                 var selectedAgents = selectedAgentKeys.Select(key => agentMap[key]).ToList();
                 var selectedPartTimes = selectedPartTimeKeys.Select(key => partTimeMap[key]).ToList();
@@ -138,7 +138,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                         agentUserId = agent.AgentUserId;
                     }
                     if (substituteId == agentUserId)
-                        return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverConflict"));
+                        return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverConflict"));
 
                     var startTime = agent.StartTime < now ? now : agent.StartTime;
                     if (startTime >= agent.EndTime) continue;
@@ -153,7 +153,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                         (item.SubstituteUserId == substituteId || item.AgentUserId == substituteId ||
                          item.SubstituteUserId == agentUserId));
                     if (conflict)
-                        return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}WorkHandoverConflict"));
+                        return Result<int>.Failure(_localization.ReturnMsg($"{_this}WorkHandoverConflict"));
 
                     var moved = new UserAgentEntity
                     {

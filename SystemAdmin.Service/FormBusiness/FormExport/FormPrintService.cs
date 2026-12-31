@@ -96,7 +96,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 "INF" => await PrintInformationRequestPdf(id, checkPermission),
                 "SAA" => await PrintSystemAccountRequestPdf(id, checkPermission),
                 "SEA" => await PrintSealApplicationPdf(id, checkPermission),
-                _ => Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_this}PrintNotSupport"))
+                _ => Result<FormPdfDto>.Failure(_localization.ReturnMsg($"{_this}PrintNotSupport"))
             };
         }
 
@@ -106,7 +106,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         public async Task<Result<FormPdfDto>> ExportForm(string formId, bool checkPermission = true)
         {
             var pdfResult = await PrintFormPdf(formId, checkPermission);
-            if (pdfResult.Code != 200 || pdfResult.Data is null)
+            if (!pdfResult.Succeeded || pdfResult.Data is null)
             {
                 return pdfResult;
             }
@@ -188,7 +188,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (formIds is not { Count: > 0 })
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_this}BatchPrintNoFormIds"));
+                return Result<FormPdfDto>.Failure(_localization.ReturnMsg($"{_this}BatchPrintNoFormIds"));
             }
 
             var zipStream = new MemoryStream();
@@ -202,7 +202,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                     foreach (var formId in formIds)
                     {
                         var result = await PrintFormPdf(formId, checkPermission);
-                        if (result.Code != 200 || result.Data is null)
+                        if (!result.Succeeded || result.Data is null)
                         {
                             continue;
                         }
@@ -236,7 +236,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                 if (successCount == 0)
                 {
                     await zipStream.DisposeAsync();
-                    return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_this}BatchPrintAllFailed"));
+                    return Result<FormPdfDto>.Failure(_localization.ReturnMsg($"{_this}BatchPrintAllFailed"));
                 }
 
                 zipStream.Position = 0;
@@ -273,7 +273,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _leaveRequestRepo.GetLeaveRequest(formId);
@@ -378,7 +378,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _leaveCancellRepo.GetLeaveCancell(formId);
@@ -480,7 +480,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _documentCirculateRepo.GetDocumentCirculate(formId);
@@ -542,7 +542,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _overseasTripAppRepo.GetOverseasTripApp(formId);
@@ -612,7 +612,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _informationRequestRepo.GetInformationRequest(formId);
@@ -712,13 +712,13 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _sealApplicationRepo.GetSealApplication(formId);
             if (form == null)
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return Result<FormPdfDto>.Failure(_localization.ReturnMsg($"{_forms}FormUnavailable"));
             }
 
             form.Attachment = await _formmanger.GetAttachmentList(formId);
@@ -1129,7 +1129,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         {
             if (checkPermission && !await _formChecker.CanView(formId, "View"))
             {
-                return Result<FormPdfDto>.Failure(400, _localization.ReturnMsg($"{_forms}NotCanView"));
+                return _formChecker.AccessDenied<FormPdfDto>("View");
             }
 
             var form = await _systemAccountRequestRepo.GetSystemAccountRequest(formId);

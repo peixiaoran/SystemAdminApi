@@ -71,7 +71,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         {
             var functions = await NormalizeDepartmentFunctions(upsert.DepartmentFunctions);
             if (functions == null)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}FunctionsInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}FunctionsInvalid"));
 
             var entity = new DepartmentInfoEntity()
             {
@@ -102,7 +102,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
 
         }
 
@@ -148,13 +148,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             if (!CanDelete(long.Parse(deptId)))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}NotDelete"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}NotDelete"));
             }
 
             var totalCount = await DeleteRecursive(long.Parse(deptId));
             return totalCount >= 1
                         ? Result<int>.Ok(totalCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                        : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -164,7 +164,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         {
             var functions = await NormalizeDepartmentFunctions(upsert.DepartmentFunctions);
             if (functions == null)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}FunctionsInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}FunctionsInvalid"));
 
             var entity = new DepartmentInfoEntity()
             {
@@ -195,7 +195,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -216,10 +216,10 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         /// <summary>
         /// 查询部门实体
         /// </summary>
-        public async Task<Result<DepartmentInfoDto>> GetDepartmentInfoEntity(string deptId)
+        public async Task<Result<DepartmentInfoDetailDto>> GetDepartmentInfoEntity(string deptId)
         {
             var entity = await _deptInfoRepo.GetDepartmentInfoEntity(long.Parse(deptId));
-            return Result<DepartmentInfoDto>.Ok(entity, "");
+            return Result<DepartmentInfoDetailDto>.Ok(entity, "");
         }
 
         /// <summary>

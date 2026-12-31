@@ -46,12 +46,12 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         {
             var nonLockedVersionCode = await _forecastVersionRepo.GetNonLockedVersionCode();
             if (!string.IsNullOrEmpty(nonLockedVersionCode))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}HasUnlocked", (object)nonLockedVersionCode));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}HasUnlocked", (object)nonLockedVersionCode));
 
             var endDate = EndOfDay(upsert.EndDate);
             var overlapping = await _forecastVersionRepo.HasOverlappingForecastVersion(upsert.StartDate, endDate, null);
             if (overlapping)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
 
             var entity = new ForecastVersionEntity()
             {
@@ -79,7 +79,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -91,7 +91,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             var endDate = EndOfDay(upsert.EndDate);
             var overlapping = await _forecastVersionRepo.HasOverlappingForecastVersion(upsert.StartDate, endDate, versionId);
             if (overlapping)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Overlap", (object)upsert.VersionCode));
 
             var entity = new ForecastVersionEntity()
             {
@@ -115,7 +115,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -145,7 +145,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             {
                 var unuploadedMessage = await BuildUnuploadedPartNumbersMessage(id);
                 if (!string.IsNullOrEmpty(unuploadedMessage))
-                    return Result<int>.Failure(400, unuploadedMessage);
+                    return Result<int>.Failure(unuploadedMessage);
             }
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
@@ -168,7 +168,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg(successKey))
-                    : Result<int>.Failure(400, _localization.ReturnMsg(failureKey));
+                    : Result<int>.Failure(_localization.ReturnMsg(failureKey));
         }
 
         /// <summary>
@@ -397,7 +397,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>

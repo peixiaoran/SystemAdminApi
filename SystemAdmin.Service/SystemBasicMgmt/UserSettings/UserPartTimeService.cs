@@ -121,7 +121,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                 await EnsureOriginalExists(upsertdel);
                 int count = await _userPartTimeRepo.DeleteUserPartTime(upsertdel);
                 if (count != 1)
-                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), ResultStatus.Conflict);
                 await RecalculatePartTimeFlags(userId);
                 return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"));
             });
@@ -169,7 +169,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                 };
                 int count = await _userPartTimeRepo.UpdateUserPartTime(upsertdel, entity);
                 if (count != 1)
-                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), ResultStatus.Conflict);
                 await RecalculatePartTimeFlags(oldUserId, userId);
                 return Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"));
             });
@@ -216,7 +216,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
         private async Task EnsureOriginalExists(UserPartTimeUpdateDel original)
         {
             if (!await _userPartTimeRepo.OriginalExistsForUpdate(original))
-                throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+                throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), ResultStatus.Conflict);
         }
 
         /// <summary>
@@ -229,7 +229,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.UserSettings
                 bool exists = await _userPartTimeRepo.GetUserPartTimeIsExist(userId);
                 int count = await _userPartTimeRepo.UpdateUserPartTime(userId, exists ? 1 : 0);
                 if (count != 1)
-                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), 409);
+                    throw new BusinessException(_localization.ReturnMsg($"{_this}RecordChanged"), ResultStatus.Conflict);
             }
         }
     }

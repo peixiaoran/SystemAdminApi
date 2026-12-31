@@ -69,7 +69,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         {
             var (version, periods, rows) = await BuildFoWeeklyDetailRows(long.Parse(versionId), withActualQty: true);
             if (version == null)
-                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+                return Result<FoWeeklyDetailDto>.Failure(_localization.ReturnMsg($"{_this}VersionNotFound"));
 
             await FillQtyChangeRates(version, periods, rows);
 
@@ -92,11 +92,11 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         {
             var archive = await _foWeeklyDetailRepo.GetForecastWeeklyArchive(long.Parse(versionId), _loginuser.UserId);
             if (archive == null || string.IsNullOrEmpty(archive.ForecastDetail))
-                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+                return Result<FoWeeklyDetailDto>.Failure(_localization.ReturnMsg($"{_this}ArchiveNotFound"));
 
             var result = JsonSerializer.Deserialize<FoWeeklyDetailDto>(archive.ForecastDetail);
             if (result == null)
-                return Result<FoWeeklyDetailDto>.Failure(400, _localization.ReturnMsg($"{_this}ArchiveNotFound"));
+                return Result<FoWeeklyDetailDto>.Failure(_localization.ReturnMsg($"{_this}ArchiveNotFound"));
 
             return Result<FoWeeklyDetailDto>.Ok(result, "");
         }
@@ -172,19 +172,19 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         public async Task<Result<int>> ImportFoWeeklyDetail(string versionId, IFormFile file)
         {
             if (file == null || file.Length == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}FileEmpty"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}FileEmpty"));
 
             // EPPlus仅支持.xlsx，不支持旧版.xls
             if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
 
             var version = await _foWeeklyDetailRepo.GetForecastVersion(long.Parse(versionId));
             if (version == null)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}VersionNotFound"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}VersionNotFound"));
 
             // 只有解锁状态的版本才允许上传周明细（预备/锁定状态均不可改数）
             if (version.Status != ForecastVersionStatus.Unlock.ToEnumString())
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}VersionNotUnlock", args: new object?[] { version.VersionCode }));
 
             ExcelPackage.License.SetNonCommercialPersonal("Your Name");
 
@@ -193,33 +193,33 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
 
             // 是否有Sheet表
             if (package.Workbook.Worksheets.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoWorksheet"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoWorksheet"));
 
             var ws = package.Workbook.Worksheets[0];
 
             // 是否至少有一条数据
             if (ws.Dimension == null || ws.Dimension.End.Row < 2)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoData"));
 
             // 版本对应的完整周期列，21天+13周
             var periods = BuildPeriods(version.StartDate.Date);
             var expectedColCount = FixedColumnCount + periods.Count;
             var actualColCount = ws.Dimension.End.Column;
             if (actualColCount != expectedColCount)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}ColumnCountMismatch", expectedColCount, actualColCount));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}ColumnCountMismatch", expectedColCount, actualColCount));
 
             // 公司料号、品名列头校验，中英文均可
             var zhPartNumber = _localization.ReturnMsg($"{_thisExcel}PartNumber", "zh-CN");
             var enPartNumber = _localization.ReturnMsg($"{_thisExcel}PartNumber", "en-US");
             var partNumberHeader = ws.Cells[1, 1].Text?.Trim() ?? string.Empty;
             if (!IsHeaderMatch(partNumberHeader, zhPartNumber, enPartNumber))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", 1, $"{zhPartNumber}/{enPartNumber}", partNumberHeader));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}HeaderMismatch", 1, $"{zhPartNumber}/{enPartNumber}", partNumberHeader));
 
             var zhPartName = _localization.ReturnMsg($"{_thisExcel}PartName", "zh-CN");
             var enPartName = _localization.ReturnMsg($"{_thisExcel}PartName", "en-US");
             var partNameHeader = ws.Cells[1, 2].Text?.Trim() ?? string.Empty;
             if (!IsHeaderMatch(partNameHeader, zhPartName, enPartName))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", 2, $"{zhPartName}/{enPartName}", partNameHeader));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}HeaderMismatch", 2, $"{zhPartName}/{enPartName}", partNameHeader));
 
             // 不通过原因逐条累积，最后一次性返回
             var errors = new List<string>();
@@ -322,10 +322,10 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             }
 
             if (errors.Count > 0)
-                return Result<int>.Failure(400, string.Join("\n", errors));
+                return Result<int>.Failure(string.Join("\n", errors));
 
             if (entityOfKey.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoData"));
 
             await _db.ExecuteInTranAsync(async () =>
             {
@@ -370,7 +370,7 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
             var count = entityOfKey.Count;
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_thisImport}Success", count))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoData"));
         }
 
         /// <summary>

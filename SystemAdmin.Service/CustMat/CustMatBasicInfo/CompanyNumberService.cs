@@ -66,7 +66,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         {
             var exists = await _companyNumberRepository.ExistsCompanyNumber(upsert.PartNumber);
             if (exists)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}PartNumberDuplicate", (object)upsert.PartNumber));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}PartNumberDuplicate", (object)upsert.PartNumber));
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
@@ -97,7 +97,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -120,7 +120,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 
             return delCompanyNumberCount >= 1
                     ? Result<int>.Ok(delCompanyNumberCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -162,7 +162,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
@@ -306,11 +306,11 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
         public async Task<Result<int>> ImportCompanyNumber(IFormFile file)
         {
             if (file == null || file.Length == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}FileEmpty"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}FileEmpty"));
 
             // EPPlus仅支持.xlsx，不支持旧版.xls
             if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}InvalidFileFormat"));
 
             ExcelPackage.License.SetNonCommercialPersonal("Your Name");
 
@@ -319,19 +319,19 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 
             // 是否有Sheet表
             if (package.Workbook.Worksheets.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoWorksheet"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoWorksheet"));
 
             var ws = package.Workbook.Worksheets[0];
 
             // 是否至少有一条数据
             if (ws.Dimension == null || ws.Dimension.End.Row < 2)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoData"));
 
             // 列数量是否对得上
             var expectedColCount = _templateColumns.Length;
             var actualColCount = ws.Dimension.End.Column;
             if (actualColCount != expectedColCount)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}ColumnCountMismatch"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}ColumnCountMismatch"));
 
             // 列名是否符合中文或英文模板列名（逐列分别判断，允许中英文列名混用）
             var actualHeaders = new List<string>();
@@ -347,7 +347,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
                 var accepted = new[] { zhHeaders[i], enHeaders[i], _templateColumns[i].Key };
                 if (!accepted.Any(header => NormalizeHeader(header) == NormalizeHeader(actualHeaders[i])))
                 {
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}HeaderMismatch", i + 1, $"{zhHeaders[i]}/{enHeaders[i]}", actualHeaders[i]));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}HeaderMismatch", i + 1, $"{zhHeaders[i]}/{enHeaders[i]}", actualHeaders[i]));
                 }
             }
 
@@ -393,26 +393,26 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
                 if (emptyField.Key != null)
                 {
                     var fieldLabel = _localization.ReturnMsg($"{_thisExcel}{emptyField.Key}");
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}RequiredFieldEmpty", row, fieldLabel));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}RequiredFieldEmpty", row, fieldLabel));
                 }
 
                 // 三个下拉框字段是否有匹配的字典值
                 var partTypeCode = MatchDictCode(partTypeDict, rowValues["PartType"]);
                 if (partTypeCode == null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidDictValue", row, _localization.ReturnMsg($"{_thisExcel}PartType"), rowValues["PartType"]));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}InvalidDictValue", row, _localization.ReturnMsg($"{_thisExcel}PartType"), rowValues["PartType"]));
 
                 var categoryCode = MatchDictCode(categoryDict, rowValues["Category"]);
                 if (categoryCode == null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidDictValue", row, _localization.ReturnMsg($"{_thisExcel}Category"), rowValues["Category"]));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}InvalidDictValue", row, _localization.ReturnMsg($"{_thisExcel}Category"), rowValues["Category"]));
 
                 var sourceTypeCode = MatchDictCode(sourceTypeDict, rowValues["SourceType"]);
                 if (sourceTypeCode == null)
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}InvalidDictValue", row, _localization.ReturnMsg($"{_thisExcel}SourceType"), rowValues["SourceType"]));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}InvalidDictValue", row, _localization.ReturnMsg($"{_thisExcel}SourceType"), rowValues["SourceType"]));
 
                 // 料号是否重复：文件内重复 或 数据库中已存在
                 var partNumber = rowValues["PartNumber"];
                 if (!seenPartNumbers.Add(partNumber) || existingCompanyNumbers.Contains(partNumber))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}DuplicatePartNumber", row, partNumber));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}DuplicatePartNumber", row, partNumber));
 
                 entities.Add(new CompanyNumberEntity
                 {
@@ -437,7 +437,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
             }
 
             if (entities.Count == 0)
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_thisImport}NoData"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_thisImport}NoData"));
 
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
@@ -448,7 +448,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_thisImport}Success", count))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>

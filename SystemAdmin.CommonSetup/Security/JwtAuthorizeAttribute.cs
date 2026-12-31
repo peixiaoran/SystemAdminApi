@@ -25,10 +25,7 @@ public class JwtAuthorizeAttribute : Attribute, IAsyncAuthorizationFilter
         // Origins 白名单形同虚设；要求带上该自定义头以强制预检，从而落到 CORS Origin 校验，防跨站请求伪造
         if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) && !HasCsrfHeader(request))
         {
-            context.Result = new JsonResult(Result<bool>.Failure(403, "Forbidden: Missing required request header"))
-            {
-                StatusCode = StatusCodes.Status403Forbidden
-            };
+            context.Result = new ObjectResult(Result<bool>.Failure("Forbidden: Missing required request header", ResultStatus.Forbidden));
             return Task.CompletedTask;
         }
 
@@ -36,10 +33,7 @@ public class JwtAuthorizeAttribute : Attribute, IAsyncAuthorizationFilter
 
         if (user?.Identity?.IsAuthenticated != true)
         {
-            context.Result = new JsonResult(Result<bool>.Failure(401, "Unauthorized: Invalid or expired token"))
-            {
-                StatusCode = StatusCodes.Status401Unauthorized
-            };
+            context.Result = new ObjectResult(Result<bool>.Failure("Unauthorized: Invalid or expired token", ResultStatus.Unauthorized));
         }
 
         return Task.CompletedTask;

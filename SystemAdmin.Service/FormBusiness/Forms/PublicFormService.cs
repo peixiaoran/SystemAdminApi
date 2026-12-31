@@ -77,11 +77,11 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             var entity = await _formmanger.GetFormNotifyTokenWithUser(token);
             if (entity == null)
             {
-                return Result<FormNotifyReturnDto>.Failure(401, _localization.ReturnMsg($"{_form}.NotCanView"));
+                return Result<FormNotifyReturnDto>.Failure(_localization.ReturnMsg($"{_form}.NotCanView"), ResultStatus.Unauthorized);
             }
             if (entity.ExpirationTime <= DateTime.Now)
             {
-                return Result<FormNotifyReturnDto>.Failure(401, _localization.ReturnMsg($"{_form}.TokenExpired"));
+                return Result<FormNotifyReturnDto>.Failure(_localization.ReturnMsg($"{_form}.TokenExpired"), ResultStatus.Unauthorized);
             }
             else
             {
@@ -110,27 +110,27 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             if (attachments == null || attachments.Count == 0)
             {
-                return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentNotNull"));
+                return Result<List<FormAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}.AttachmentNotNull"));
             }
 
             foreach (var attachment in attachments)
             {
                 if (attachment == null || attachment.Length == 0)
                 {
-                    return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentNotNull"));
+                    return Result<List<FormAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}.AttachmentNotNull"));
                 }
 
                 var attachmentExt = Path.GetExtension(attachment.FileName)?.ToLowerInvariant();
                 if (string.IsNullOrWhiteSpace(attachmentExt) || !_attachmentUpload.AllowExtensions.Contains(attachmentExt))
                 {
-                    return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentExtensionNotAllow"));
+                    return Result<List<FormAttachmentDto>>.Failure(_localization.ReturnMsg($"{_form}.AttachmentExtensionNotAllow"));
                 }
             }
 
             var id = long.Parse(formId);
             var isContract = await _formmanger.GetFormPrefix(id) == "CRF";
             if (isContract && !await _contractReview.CanEditAttachments(id))
-                return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+                return _formchecker.AccessDenied<List<FormAttachmentDto>>("Review");
 
             // 校验全部通过后再并发上传到 Minio，避免网络 I/O 逐个排队等待
             var uploadResults = await Task.WhenAll(attachments.Select(async attachment =>
@@ -173,7 +173,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             if (!saved)
             {
                 foreach (var (_, path) in uploadResults) await _minioService.DeleteFile(path);
-                return Result<List<FormAttachmentDto>>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+                return _formchecker.AccessDenied<List<FormAttachmentDto>>("Review");
             }
 
             return Result<List<FormAttachmentDto>>.Ok(formAttachmentList, _localization.ReturnMsg($"{_form}.UploadSuccess"));
@@ -186,19 +186,19 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             if (string.IsNullOrEmpty(attachmentId))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
             }
 
             var id = long.Parse(attachmentId);
             var file = await _db.Queryable<FormAttachmentEntity>().Where(a => a.AttachmentId == id).FirstAsync();
-            if (file == null) return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
+            if (file == null) return Result<int>.Failure(_localization.ReturnMsg($"{_form}.AttachmentIdNotNull"));
             var txResult = await _db.ExecuteInTranAsync(async () =>
             {
                 if (await _formmanger.GetFormPrefix(file.FormId) == "CRF")
                 {
                     await _formchecker.LockFormAsync(file.FormId);
                     if (!await _contractReview.CanEditAttachments(file.FormId))
-                        throw new BusinessException(_localization.ReturnMsg($"{_form}.NotCanReview"));
+                        throw new BusinessException(_localization.ReturnMsg($"{_form}.NotCanReview"), ResultStatus.FormReviewDenied);
                 }
                 var count = await _formmanger.DeleteAttachment(id);
                 return new { count };
@@ -238,11 +238,11 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             // 合同评审使用覆盖接口校验完整名单。
             if (await _formmanger.GetFormPrefix(formId) == "CRF")
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.ContractReviewersInvalid"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_form}.ContractReviewersInvalid"));
 
             if (await _formmanger.IsAddReviewExist(formId, userId))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewExist"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_form}.AddReviewExist"));
             }
 
             var entity = new FormAddReviewEntity
@@ -266,7 +266,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewInsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewInsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_form}.AddReviewInsertFailed"));
         }
 
         /// <summary>
@@ -276,14 +276,14 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         {
             if (upserts == null || upserts.Count == 0)
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
             }
 
             long formId = long.Parse(upserts[0].FormId);
             if (await _formmanger.GetFormPrefix(formId) == "CRF")
             {
                 if (upserts.Any(item => item.FormId != upserts[0].FormId))
-                    return Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.ContractReviewersInvalid"));
+                    return Result<int>.Failure(_localization.ReturnMsg($"{_form}.ContractReviewersInvalid"));
                 return await _contractReview.SaveContractReviewers(new ContractReviewSave
                 {
                     FormId = upserts[0].FormId,
@@ -312,7 +312,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_form}.AddReviewUpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_form}.AddReviewUpdateFailed"));
         }
 
         /// <summary>
@@ -380,10 +380,10 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// </summary>
         public async Task<Result<ReviewResultDto>> FromReject(RejectForm rejectForm)
         {
-            // 解析失败按 400 返回，不能落到仓储层抛异常成 500
+            // 校验驳回步骤编号
             if (!long.TryParse(rejectForm.RejectStepId, out long rejectStepId))
             {
-                return Result<ReviewResultDto>.Failure(400, _localization.ReturnMsg($"{_form}.RejectStepInvalid"));
+                return Result<ReviewResultDto>.Failure(_localization.ReturnMsg($"{_form}.RejectStepInvalid"));
             }
 
             return ToReviewResult(await ExecuteReviewAsync(
@@ -400,9 +400,9 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         /// </summary>
         private static Result<ReviewResultDto> ToReviewResult(Result<bool> result)
         {
-            if (result.Code != 200)
+            if (!result.Succeeded)
             {
-                return Result<ReviewResultDto>.Failure(result.Code, result.Message ?? string.Empty);
+                return Result<ReviewResultDto>.Failure(result.Message ?? string.Empty, result.Status);
             }
 
             return Result<ReviewResultDto>.Ok(new ReviewResultDto
@@ -431,14 +431,14 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 var lockedForm = await _formchecker.LockFormAsync(formIdValue);
                 if (lockedForm == null)
                 {
-                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+                    reviewResult = Result<bool>.Failure(_localization.ReturnMsg($"{_form}.FormUnavailable"));
                     return;
                 }
 
                 // 作废会清空待签，须先于待签判断，否则会提示成"无权限"
                 if (lockedForm.FormStatus == FormStatus.Voided.ToEnumString())
                 {
-                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
+                    reviewResult = Result<bool>.Failure(_localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
                     return;
                 }
 
@@ -458,7 +458,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                             ReviewStepCheck.AlreadyHandled => _localization.ReturnMsg($"{_form}.ReviewStepHandled"),
                             _ => _localization.ReturnMsg($"{_form}.NotCanReview"),
                         };
-                        reviewResult = Result<bool>.Failure(400, message);
+                        var status = stepCheck == ReviewStepCheck.NoPermission ? ResultStatus.FormReviewDenied : ResultStatus.BusinessFailure;
+                        reviewResult = Result<bool>.Failure(message, status);
                         return;
                     }
 
@@ -468,26 +469,22 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 // 已批准的单据不再允许签核或驳回（终态先于待签判断，提示更准确）
                 if (!CanBeReviewed(lockedForm.FormStatus))
                 {
-                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
+                    reviewResult = Result<bool>.Failure(_localization.ReturnMsg($"{_form}.NotCanReviewClosed"));
                     return;
                 }
 
                 // 页面步骤已判定放行时不必再查一次待签
                 if (!reviewStepPassed && !await _formchecker.CanReview(formIdValue))
                 {
-                    reviewResult = Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}.NotCanReview"));
+                    reviewResult = _formchecker.AccessDenied<bool>("Review");
                     return;
                 }
 
                 if (await _formmanger.GetFormPrefix(formIdValue) == "CRF")
                 {
-                    var error = await _contractReview.ValidateReview(formIdValue, lockedForm.ApplicantUserId,
+                    reviewResult = await _contractReview.ValidateReview(formIdValue, lockedForm.ApplicantUserId,
                         lockedForm.CurrentStepId, comment, operation == ReviewResult.Reject);
-                    if (error != null)
-                    {
-                        reviewResult = Result<bool>.Failure(400, error);
-                        return;
-                    }
+                    if (!reviewResult.Succeeded) return;
                 }
 
                 if (operation == ReviewResult.Approve)
@@ -496,14 +493,14 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                 }
 
                 reviewResult = await reviewAction();
-                if (reviewResult.Code != 200)
+                if (!reviewResult.Succeeded)
                 {
-                    throw new BusinessException(reviewResult.Message ?? string.Empty, reviewResult.Code); // 触发自动回滚，结果已存入 reviewResult
+                    throw new BusinessException(reviewResult.Message ?? string.Empty, reviewResult.Status); // 触发自动回滚，结果已存入 reviewResult
                 }
             });
 
-            // 业务校验失败或业务返回非 200：直接返回，事务已回滚
-            if (reviewResult.Code != 200)
+            // 保留审批失败原因
+            if (!reviewResult.Succeeded)
             {
                 return reviewResult;
             }

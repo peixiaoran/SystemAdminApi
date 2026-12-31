@@ -65,7 +65,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var isRepat = await _workflowRuleRepo.RuleIsRepeat(long.Parse(upsert.FormTypeId), long.TryParse(upsert.PositionId, out var positionId) ? positionId : null, upsert.Guidance);
             if (isRepat)
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Repat"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Repat"));
             }
             else
             {
@@ -94,7 +94,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
                 return count >= 1
                         ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                        : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
             }
         }
 
@@ -106,7 +106,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
             var isExistStep = await _workflowRuleRepo.GetWorkflowRuleStepIsExist(long.Parse(ruleId));
             if (isExistStep)
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}Exist"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}Exist"));
             }
             else
             {
@@ -119,7 +119,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
                 return count >= 1
                         ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                        : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                        : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
             }
         }
 
@@ -153,7 +153,7 @@ namespace SystemAdmin.Service.FormBusiness.FormWorkflow
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>

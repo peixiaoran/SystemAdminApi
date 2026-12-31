@@ -35,27 +35,27 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
 
             // 必填项
             if (currentLeave.StartDateTime == null || currentLeave.EndDateTime == null)
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}LeaveTimeRequired"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}LeaveTimeRequired"));
 
             var currentStart = currentLeave.StartDateTime.Value;
             var currentEnd = currentLeave.EndDateTime.Value;
             if (currentEnd <= currentStart)
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}LeaveTimeInvalid"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}LeaveTimeInvalid"));
 
             if (string.IsNullOrWhiteSpace(currentLeave.LeaveType))
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}LeaveTypeRequired"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}LeaveTypeRequired"));
 
             // 代理人必填
             if (!currentLeave.AgentUserId.HasValue)
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}AgentUserRequired"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}AgentUserRequired"));
 
             var applicantUserId = await _leaveRequest.GetApplicantUserId(formId);
 
             if (currentLeave.AgentUserId == applicantUserId)
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}AgentUserSameUser"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}AgentUserSameUser"));
             var available = await _leaveRequest.AreUsersAvailable(applicantUserId, currentLeave.AgentUserId.Value);
             if (!available)
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}AgentUserUnavailable"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}AgentUserUnavailable"));
 
             // 只校验请假单之间的时间冲突，与用户代理关系相互独立。
             var involvedUserIds = new List<long?> { applicantUserId, currentLeave.AgentUserId };
@@ -67,7 +67,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
 
             if (applicantConflict != null)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg(
+                return Result<bool>.Failure(_localization.ReturnMsg(
                     $"{_form}ApplicantTimeConflict",
                     args: new object[]
                     {
@@ -83,7 +83,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
 
             if (agentConflict != null)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg(
+                return Result<bool>.Failure(_localization.ReturnMsg(
                     $"{_form}AgentUserTimeConflict",
                     args: new object[]
                     {
@@ -120,7 +120,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
                     var leaveTypeDic = leaveTypeDics.FirstOrDefault(d => d.DicCode == leaveType);
                     var leaveTypeName = _lang.Locale == "zh-CN" ? leaveTypeDic?.DicNameCn : leaveTypeDic?.DicNameEn;
 
-                    return Result<bool>.Failure(400, _localization.ReturnMsg(
+                    return Result<bool>.Failure(_localization.ReturnMsg(
                         $"{_form}LeaveBalanceNotEnough",
                         year,
                         leaveTypeName,
@@ -157,7 +157,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
 
                 if (overlapped != null)
                 {
-                    return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}CancellPeriodOverlap", args: new object[]
+                    return Result<bool>.Failure(_localization.ReturnMsg($"{_form}CancellPeriodOverlap", args: new object[]
                     {
                         overlapped.StartDateTime!.Value.ToString("yyyy-MM-dd HH:mm"),
                         overlapped.EndDateTime!.Value.ToString("yyyy-MM-dd HH:mm")
@@ -174,12 +174,12 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
             // 没有本年度时数（未填或整段在往年）
             if (cancellHours <= 0)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}CancellHoursNone"));
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}CancellHoursNone"));
             }
 
             if (cancellHours > remainingHours)
             {
-                return Result<bool>.Failure(400, _localization.ReturnMsg($"{_form}CancellHoursExceed", args: new object[]
+                return Result<bool>.Failure(_localization.ReturnMsg($"{_form}CancellHoursExceed", args: new object[]
                 {
                     cancellHours.ToString("0.##"),
                     remainingHours.ToString("0.##")

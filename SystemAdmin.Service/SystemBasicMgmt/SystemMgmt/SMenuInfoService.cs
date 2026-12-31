@@ -80,7 +80,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}InsertSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}InsertFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}InsertFailed"));
         }
 
         /// <summary>
@@ -90,7 +90,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
         {
             if (!long.TryParse(menuId, out var id))
             {
-                return Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                return Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
             }
 
             var delSMenuCount = 0;
@@ -103,7 +103,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 
             return delSMenuCount >= 1
                     ? Result<int>.Ok(delSMenuCount, _localization.ReturnMsg($"{_this}DeleteSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}DeleteFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}DeleteFailed"));
         }
 
         /// <summary>
@@ -138,7 +138,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
 
             return count >= 1
                     ? Result<int>.Ok(count, _localization.ReturnMsg($"{_this}UpdateSuccess"))
-                    : Result<int>.Failure(400, _localization.ReturnMsg($"{_this}UpdateFailed"));
+                    : Result<int>.Failure(_localization.ReturnMsg($"{_this}UpdateFailed"));
         }
 
         /// <summary>
