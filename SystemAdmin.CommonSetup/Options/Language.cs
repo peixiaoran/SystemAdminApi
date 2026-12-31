@@ -47,6 +47,12 @@ namespace SystemAdmin.CommonSetup.Security
         }
 
         /// <summary>
+        /// 通知语言仅允许 zh-CN / en-US，其余回退 zh-CN
+        /// </summary>
+        public static string NormalizeNoticeLanguage(string? language)
+            => string.Equals(language?.Trim(), "en-US", StringComparison.OrdinalIgnoreCase) ? "en-US" : DefaultLocale;
+
+        /// <summary>
         /// 语言名称转 CultureInfo，无效时返回 null
         /// </summary>
         internal static CultureInfo? ToCulture(string? name)

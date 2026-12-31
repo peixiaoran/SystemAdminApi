@@ -23,19 +23,44 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
             services.AddSingleton<JwtTokenService>();
             services.AddScoped<CurrentUser>();
 
+            var rateLimits = configuration.GetSection("RateLimiting").Get<RateLimitOptions>() ?? new RateLimitOptions();
+
             services.AddRateLimiter(options =>
             {
-                options.RejectionStatusCode = StatusCodes.Status500InternalServerError;
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.OnRejected = async (context, cancellationToken) =>
                 {
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    {
+                        context.HttpContext.Response.Headers.RetryAfter =
+                            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                    }
                     var localization = context.HttpContext.RequestServices.GetRequiredService<LocalizationService>();
                     var message = localization.ReturnMsg("SystemBasicMgmt.SystemAuth.SysUserOperateRateLimited");
-                    context.HttpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                    await context.HttpContext.Response.WriteAsJsonAsync(Result<object>.Failure(message, ResultStatus.SystemError), cancellationToken);
+                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    await context.HttpContext.Response.WriteAsJsonAsync(
+                        Result<object>.Failure(message, ResultStatus.TooFrequent), cancellationToken);
                 };
+
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                {
+                    string? userId = context.User.Identity?.IsAuthenticated == true
+                        ? context.User.FindFirst(CurrentUser.ClaimUserId)?.Value
+                        : null;
+                    string partitionKey = string.IsNullOrEmpty(userId)
+                        ? $"ip:{GetClientIp(context)}"
+                        : $"user:{userId}";
+                    return RateLimitPartition.GetFixedWindowLimiter(partitionKey,
+                        _ => CreateWindowOptions(rateLimits.Global));
+                });
+
+                options.AddPolicy("Login", context => RateLimitPartition.GetFixedWindowLimiter(
+                    $"ip:{GetClientIp(context)}",
+                    _ => CreateWindowOptions(rateLimits.Login)));
+
                 options.AddPolicy("Unlock", context => RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(5), QueueLimit = 0 }));
+                    $"ip:{GetClientIp(context)}",
+                    _ => CreateWindowOptions(rateLimits.Unlock)));
             });
 
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -73,6 +98,21 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
             return request.Cookies.TryGetValue(cookieName, out var cookieToken) && !string.IsNullOrWhiteSpace(cookieToken)
                 ? cookieToken
                 : null;
+        }
+
+        private static FixedWindowRateLimiterOptions CreateWindowOptions(RateLimitRule rule) => new()
+        {
+            PermitLimit = Math.Max(1, rule.PermitLimit),
+            Window = TimeSpan.FromSeconds(Math.Max(1, rule.WindowSeconds)),
+            QueueLimit = 0
+        };
+
+        private static string GetClientIp(HttpContext context)
+        {
+            var address = context.Connection.RemoteIpAddress;
+            if (address is null) return "unknown";
+            if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+            return address.ToString();
         }
     }
 }

@@ -26,6 +26,7 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
         [Tags("系统基础管理-Auth")]
         [EndpointSummary("[身份验证] 登录")]
         [AllowAnonymous]
+        [EnableRateLimiting("Login")]
         public Task<Result<SysUserLoginReturnDto>> UserLogin([FromBody] UserLogin login)
             => _sysUserOperateService.UserLogin(Response, login);
 

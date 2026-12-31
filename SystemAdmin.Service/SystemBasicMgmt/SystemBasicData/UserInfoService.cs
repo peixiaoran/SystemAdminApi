@@ -188,7 +188,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 IsReview = upsert.IsReview,
                 IsRealtimeNotification = upsert.IsRealtimeNotification,
                 IsScheduledNotification = upsert.IsScheduledNotification,
-                NoticeLanguage = upsert.NoticeLanguage,
+                NoticeLanguage = Language.NormalizeNoticeLanguage(upsert.NoticeLanguage),
                 IsEmployed = upsert.IsEmployed,
                 IsFreeze = upsert.IsFreeze,
                 CreatedBy = _loginuser.UserId,
@@ -296,7 +296,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                 IsReview = upsert.IsReview,
                 IsRealtimeNotification = upsert.IsRealtimeNotification,
                 IsScheduledNotification = upsert.IsScheduledNotification,
-                NoticeLanguage = upsert.NoticeLanguage,
+                NoticeLanguage = Language.NormalizeNoticeLanguage(upsert.NoticeLanguage),
                 IsFreeze = upsert.IsFreeze,
                 ModifiedBy = _loginuser.UserId,
                 ModifiedDate = DateTime.Now

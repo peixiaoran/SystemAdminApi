@@ -63,8 +63,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 app.UseCorsSetup();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

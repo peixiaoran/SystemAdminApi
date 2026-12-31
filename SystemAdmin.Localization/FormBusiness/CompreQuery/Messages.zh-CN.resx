@@ -195,4 +195,106 @@
   <data name="AttachmentQueryExcel_CreatedDate" xml:space="preserve">
     <value>上传时间</value>
   </data>
+  <data name="WorkflowMonitorExcel_Title" xml:space="preserve">
+    <value>流程监控</value>
+  </data>
+  <data name="WorkflowMonitorExcel_FormTypeName" xml:space="preserve">
+    <value>表单类型</value>
+  </data>
+  <data name="WorkflowMonitorExcel_FormNo" xml:space="preserve">
+    <value>表单单号</value>
+  </data>
+  <data name="WorkflowMonitorExcel_ApplyUserName" xml:space="preserve">
+    <value>申请人</value>
+  </data>
+  <data name="WorkflowMonitorExcel_ApplyUserDeptName" xml:space="preserve">
+    <value>申请部门</value>
+  </data>
+  <data name="WorkflowMonitorExcel_CreatedDate" xml:space="preserve">
+    <value>申请时间</value>
+  </data>
+  <data name="WorkflowMonitorExcel_StepName" xml:space="preserve">
+    <value>当前步骤</value>
+  </data>
+  <data name="WorkflowMonitorExcel_PendingUserName" xml:space="preserve">
+    <value>待审批人</value>
+  </data>
+  <data name="WorkflowMonitorExcel_StepStartTime" xml:space="preserve">
+    <value>步骤开始时间</value>
+  </data>
+  <data name="AdvancedQueryExcel_Title" xml:space="preserve">
+    <value>高级查询</value>
+  </data>
+  <data name="StatisticsReportExcel_Title" xml:space="preserve">
+    <value>统计报表</value>
+  </data>
+  <data name="StatisticsReportExcel_FormGroupName" xml:space="preserve">
+    <value>表单组别</value>
+  </data>
+  <data name="StatisticsReportExcel_FormTypeName" xml:space="preserve">
+    <value>表单类型</value>
+  </data>
+  <data name="StatisticsReportExcel_TotalCount" xml:space="preserve">
+    <value>合计</value>
+  </data>
+  <data name="StatisticsReportExcel_PendingSubmitCount" xml:space="preserve">
+    <value>待送审</value>
+  </data>
+  <data name="StatisticsReportExcel_UnderReviewCount" xml:space="preserve">
+    <value>审批中</value>
+  </data>
+  <data name="StatisticsReportExcel_RejectedCount" xml:space="preserve">
+    <value>已驳回</value>
+  </data>
+  <data name="StatisticsReportExcel_ApprovedCount" xml:space="preserve">
+    <value>已批准</value>
+  </data>
+  <data name="StatisticsReportExcel_VoidedCount" xml:space="preserve">
+    <value>已作废</value>
+  </data>
+  <data name="HandoverRecordExcel_Title" xml:space="preserve">
+    <value>交接记录查询</value>
+  </data>
+  <data name="HandoverRecordExcel_HandoverDate" xml:space="preserve">
+    <value>交接时间</value>
+  </data>
+  <data name="HandoverRecordExcel_KindName" xml:space="preserve">
+    <value>交接类型</value>
+  </data>
+  <data name="HandoverRecordExcel_SourceUserNo" xml:space="preserve">
+    <value>原审批人工号</value>
+  </data>
+  <data name="HandoverRecordExcel_SourceUserName" xml:space="preserve">
+    <value>原审批人</value>
+  </data>
+  <data name="HandoverRecordExcel_TargetUserNo" xml:space="preserve">
+    <value>接手审批人工号</value>
+  </data>
+  <data name="HandoverRecordExcel_TargetUserName" xml:space="preserve">
+    <value>接手审批人</value>
+  </data>
+  <data name="HandoverRecordExcel_OperationUserNo" xml:space="preserve">
+    <value>操作人工号</value>
+  </data>
+  <data name="HandoverRecordExcel_OperationUserName" xml:space="preserve">
+    <value>操作人</value>
+  </data>
+  <data name="HandoverRecordExcel_FormTypeName" xml:space="preserve">
+    <value>表单类型</value>
+  </data>
+  <data name="HandoverRecordExcel_FormNo" xml:space="preserve">
+    <value>表单单号</value>
+  </data>
+  <data name="HandoverRecordExcel_ApplyUserName" xml:space="preserve">
+    <value>申请人</value>
+  </data>
+  <data name="HandoverRecordExcel_ApplyUserDeptName" xml:space="preserve">
+    <value>申请部门</value>
+  </data>
+  <data name="HandoverRecordExcel_StepName" xml:space="preserve">
+    <value>步骤名称</value>
+  </data>
+  <data name="HandoverRecordExcel_ReviewModeName" xml:space="preserve">
+    <value>审批方式</value>
+  </data>
 </root>

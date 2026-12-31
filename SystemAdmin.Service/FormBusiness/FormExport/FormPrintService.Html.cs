@@ -169,9 +169,11 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
                     return;
 
                 case "a":
-                    var url = node.GetAttributeValue("href", string.Empty);
+                    var url = node.GetAttributeValue("href", string.Empty).Trim();
                     var label = Regex.Replace(WebUtility.HtmlDecode(node.InnerText), @"\s+", " ");
-                    if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(label))
+                    if (string.IsNullOrWhiteSpace(label) ||
+                        !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                        (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                     {
                         break;
                     }

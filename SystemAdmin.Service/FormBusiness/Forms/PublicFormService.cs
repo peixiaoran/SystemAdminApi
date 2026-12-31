@@ -639,7 +639,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                                   .Replace("{{PartTimeTitle}}", EncodeMessage("EmailHandoverPartTimeTitle", lang))
                                   .Replace("{{PartTimeTable}}", BuildHandoverPartTimeTable(partTimes, chinese, lang))
                                   .Replace("{{BtnSignIn}}", EncodeMessage("EmailNoticeBtnSignIn", lang))
-                                  .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
+                                  .Replace("{{LoginUrl}}", WebUtility.HtmlEncode(_formNotice.LoginUrl))
                                   .Replace("{{FooterText}}", EncodeMessage("EmailNoticeFooter", lang));
 
                     messages.Add(new EmailMessage
@@ -1112,8 +1112,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                               .Replace("{{ApplicantUser}}", WebUtility.HtmlEncode(applicantUser ?? string.Empty))
                               .Replace("{{Comment}}", WebUtility.HtmlEncode(formNotice.Comment ?? string.Empty))
                               .Replace("{{CurrentStepName}}", WebUtility.HtmlEncode(currentStepName ?? string.Empty))
-                              .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
-                              .Replace("{{ReviewUrl}}", reviewUrl);
+                              .Replace("{{LoginUrl}}", WebUtility.HtmlEncode(_formNotice.LoginUrl))
+                              .Replace("{{ReviewUrl}}", WebUtility.HtmlEncode(reviewUrl));
 
                 messages.Add(new EmailMessage
                 {
@@ -1264,8 +1264,8 @@ namespace SystemAdmin.Service.FormBusiness.Forms
                           .Replace("{{FormNo}}", WebUtility.HtmlEncode(formNotice.FormNo ?? string.Empty))
                           .Replace("{{FormTypeName}}", WebUtility.HtmlEncode(formTypeName ?? string.Empty))
                           .Replace("{{ApplicantUser}}", WebUtility.HtmlEncode((lang == "zh-CN" ? formNotice.UserNameCn : formNotice.UserNameEn) ?? string.Empty))
-                          .Replace("{{LoginUrl}}", _formNotice.LoginUrl)
-                          .Replace("{{ViewUrl}}", viewUrl);
+                          .Replace("{{LoginUrl}}", WebUtility.HtmlEncode(_formNotice.LoginUrl))
+                          .Replace("{{ViewUrl}}", WebUtility.HtmlEncode(viewUrl));
 
             return new List<EmailMessage>
             {
@@ -1304,7 +1304,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
             string reviewPath,
             string noticeLanguage,
             string token) =>
-            $"{baseDomain}{reviewPath}?lang={noticeLanguage}&token={Uri.EscapeDataString(token)}";
+            $"{baseDomain}{reviewPath}?lang={Uri.EscapeDataString(Language.NormalizeNoticeLanguage(noticeLanguage))}&token={Uri.EscapeDataString(token)}";
 
         #endregion
     }

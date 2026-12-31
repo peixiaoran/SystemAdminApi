@@ -139,7 +139,7 @@
     <value>Applicant Department</value>
   </data>
   <data name="ReviewRecordExcel_Title" xml:space="preserve">
-    <value>Review Record Query</value>
+    <value>Review Records</value>
   </data>
   <data name="ReviewRecordExcel_FormTypeName" xml:space="preserve">
     <value>Form Type</value>
@@ -172,7 +172,7 @@
     <value>Comment</value>
   </data>
   <data name="AttachmentQueryExcel_Title" xml:space="preserve">
-    <value>Attachment Query</value>
+    <value>Attachments</value>
   </data>
   <data name="AttachmentQueryExcel_AttachmentName" xml:space="preserve">
     <value>Attachment Name</value>
@@ -194,5 +194,107 @@
   </data>
   <data name="AttachmentQueryExcel_CreatedDate" xml:space="preserve">
     <value>Upload Time</value>
+  </data>
+  <data name="WorkflowMonitorExcel_Title" xml:space="preserve">
+    <value>Flow Monitor</value>
+  </data>
+  <data name="WorkflowMonitorExcel_FormTypeName" xml:space="preserve">
+    <value>Form Type</value>
+  </data>
+  <data name="WorkflowMonitorExcel_FormNo" xml:space="preserve">
+    <value>Form No.</value>
+  </data>
+  <data name="WorkflowMonitorExcel_ApplyUserName" xml:space="preserve">
+    <value>Applicant</value>
+  </data>
+  <data name="WorkflowMonitorExcel_ApplyUserDeptName" xml:space="preserve">
+    <value>Applicant Department</value>
+  </data>
+  <data name="WorkflowMonitorExcel_CreatedDate" xml:space="preserve">
+    <value>Application Time</value>
+  </data>
+  <data name="WorkflowMonitorExcel_StepName" xml:space="preserve">
+    <value>Current Step</value>
+  </data>
+  <data name="WorkflowMonitorExcel_PendingUserName" xml:space="preserve">
+    <value>Pending Reviewers</value>
+  </data>
+  <data name="WorkflowMonitorExcel_StepStartTime" xml:space="preserve">
+    <value>Step Start Time</value>
+  </data>
+  <data name="AdvancedQueryExcel_Title" xml:space="preserve">
+    <value>Advanced Search</value>
+  </data>
+  <data name="StatisticsReportExcel_Title" xml:space="preserve">
+    <value>Statistics</value>
+  </data>
+  <data name="StatisticsReportExcel_FormGroupName" xml:space="preserve">
+    <value>Form Group</value>
+  </data>
+  <data name="StatisticsReportExcel_FormTypeName" xml:space="preserve">
+    <value>Form Type</value>
+  </data>
+  <data name="StatisticsReportExcel_TotalCount" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="StatisticsReportExcel_PendingSubmitCount" xml:space="preserve">
+    <value>Pending Submit</value>
+  </data>
+  <data name="StatisticsReportExcel_UnderReviewCount" xml:space="preserve">
+    <value>Under Review</value>
+  </data>
+  <data name="StatisticsReportExcel_RejectedCount" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="StatisticsReportExcel_ApprovedCount" xml:space="preserve">
+    <value>Approved</value>
+  </data>
+  <data name="StatisticsReportExcel_VoidedCount" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="HandoverRecordExcel_Title" xml:space="preserve">
+    <value>Handover Records</value>
+  </data>
+  <data name="HandoverRecordExcel_HandoverDate" xml:space="preserve">
+    <value>Handover Time</value>
+  </data>
+  <data name="HandoverRecordExcel_KindName" xml:space="preserve">
+    <value>Handover Type</value>
+  </data>
+  <data name="HandoverRecordExcel_SourceUserNo" xml:space="preserve">
+    <value>Original Reviewer No.</value>
+  </data>
+  <data name="HandoverRecordExcel_SourceUserName" xml:space="preserve">
+    <value>Original Reviewer</value>
+  </data>
+  <data name="HandoverRecordExcel_TargetUserNo" xml:space="preserve">
+    <value>Replacement No.</value>
+  </data>
+  <data name="HandoverRecordExcel_TargetUserName" xml:space="preserve">
+    <value>Replacement</value>
+  </data>
+  <data name="HandoverRecordExcel_OperationUserNo" xml:space="preserve">
+    <value>Operator No.</value>
+  </data>
+  <data name="HandoverRecordExcel_OperationUserName" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="HandoverRecordExcel_FormTypeName" xml:space="preserve">
+    <value>Form Type</value>
+  </data>
+  <data name="HandoverRecordExcel_FormNo" xml:space="preserve">
+    <value>Form No.</value>
+  </data>
+  <data name="HandoverRecordExcel_ApplyUserName" xml:space="preserve">
+    <value>Applicant</value>
+  </data>
+  <data name="HandoverRecordExcel_ApplyUserDeptName" xml:space="preserve">
+    <value>Applicant Department</value>
+  </data>
+  <data name="HandoverRecordExcel_StepName" xml:space="preserve">
+    <value>Step Name</value>
+  </data>
+  <data name="HandoverRecordExcel_ReviewModeName" xml:space="preserve">
+    <value>Review Mode</value>
   </data>
 </root>
