@@ -71,52 +71,8 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// </summary>
         public async Task<ResultPaged<CustomerNumberDto>> GetCustomerNumberPage(GetCustomerNumberPage getCustomerNumberPage)
         {
-            var query = _db.Queryable<CustomerNumberEntity>()
-                           .With(SqlWith.NoLock);
-
-            // 客户料号
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.PartNumber))
-            {
-                query = query.Where(customerNumber => customerNumber.PartNumber.Contains(getCustomerNumberPage.PartNumber));
-            }
-
-            // 客户代码
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.CustomerCode))
-            {
-                query = query.Where(customerNumber => customerNumber.CustomerCode.Contains(getCustomerNumberPage.CustomerCode));
-            }
-
-            // 品名（中英文模糊匹配）
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.PartName))
-            {
-                query = query.Where(customerNumber => customerNumber.PartNameCn.Contains(getCustomerNumberPage.PartName) || customerNumber.PartNameEn.Contains(getCustomerNumberPage.PartName));
-            }
-
-            // 规格型号
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.Specification))
-            {
-                query = query.Where(customerNumber => customerNumber.Specification.Contains(getCustomerNumberPage.Specification));
-            }
-
-            // 启用状态
-            if (getCustomerNumberPage.Status.HasValue)
-            {
-                query = query.Where(customerNumber => customerNumber.Status == getCustomerNumberPage.Status.Value);
-            }
-
             RefAsync<int> totalCount = 0;
-            var customerNumberPage = await query.OrderBy(customerNumber => customerNumber.CreatedDate)
-                                            .Select(customerNumber => new CustomerNumberDto
-                                            {
-                                                PartNumberId = customerNumber.PartNumberId,
-                                                PartNumber = customerNumber.PartNumber,
-                                                CustomerCode = customerNumber.CustomerCode,
-                                                PartNameCn = customerNumber.PartNameCn,
-                                                PartNameEn = customerNumber.PartNameEn,
-                                                Specification = customerNumber.Specification,
-                                                Unit = customerNumber.Unit,
-                                                Status = customerNumber.Status,
-                                            }).ToPageListAsync(getCustomerNumberPage.PageIndex, getCustomerNumberPage.PageSize, totalCount);
+            var customerNumberPage = await BuildQuery(getCustomerNumberPage).ToPageListAsync(getCustomerNumberPage.PageIndex, getCustomerNumberPage.PageSize, totalCount);
             return ResultPaged<CustomerNumberDto>.Ok(customerNumberPage, totalCount, "");
         }
 
@@ -125,51 +81,7 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// </summary>
         public async Task<List<CustomerNumberDto>> GetCustomerNumberList(GetCustomerNumberPage getCustomerNumberPage)
         {
-            var query = _db.Queryable<CustomerNumberEntity>()
-                           .With(SqlWith.NoLock);
-
-            // 客户料号
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.PartNumber))
-            {
-                query = query.Where(customerNumber => customerNumber.PartNumber.Contains(getCustomerNumberPage.PartNumber));
-            }
-
-            // 客户代码
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.CustomerCode))
-            {
-                query = query.Where(customerNumber => customerNumber.CustomerCode.Contains(getCustomerNumberPage.CustomerCode));
-            }
-
-            // 品名（中英文模糊匹配）
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.PartName))
-            {
-                query = query.Where(customerNumber => customerNumber.PartNameCn.Contains(getCustomerNumberPage.PartName) || customerNumber.PartNameEn.Contains(getCustomerNumberPage.PartName));
-            }
-
-            // 规格型号
-            if (!string.IsNullOrEmpty(getCustomerNumberPage.Specification))
-            {
-                query = query.Where(customerNumber => customerNumber.Specification.Contains(getCustomerNumberPage.Specification));
-            }
-
-            // 启用状态
-            if (getCustomerNumberPage.Status.HasValue)
-            {
-                query = query.Where(customerNumber => customerNumber.Status == getCustomerNumberPage.Status.Value);
-            }
-
-            return await query.OrderBy(customerNumber => customerNumber.CreatedDate)
-                              .Select(customerNumber => new CustomerNumberDto
-                              {
-                                  PartNumberId = customerNumber.PartNumberId,
-                                  PartNumber = customerNumber.PartNumber,
-                                  CustomerCode = customerNumber.CustomerCode,
-                                  PartNameCn = customerNumber.PartNameCn,
-                                  PartNameEn = customerNumber.PartNameEn,
-                                  Specification = customerNumber.Specification,
-                                  Unit = customerNumber.Unit,
-                                  Status = customerNumber.Status,
-                              }).ToListAsync();
+            return await BuildQuery(getCustomerNumberPage).ToListAsync();
         }
 
         /// <summary>
@@ -240,6 +152,58 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
                                                ? customer.CustomerNameCn
                                                : customer.CustomerNameEn,
                             }).ToListAsync();
+        }
+
+        /// <summary>
+        /// 组装分页与导出的共用查询
+        /// </summary>
+        private ISugarQueryable<CustomerNumberDto> BuildQuery(GetCustomerNumberPage getCustomerNumberPage)
+        {
+            var query = _db.Queryable<CustomerNumberEntity>()
+                           .With(SqlWith.NoLock);
+
+            // 客户料号
+            if (!string.IsNullOrEmpty(getCustomerNumberPage.PartNumber))
+            {
+                query = query.Where(customerNumber => customerNumber.PartNumber.Contains(getCustomerNumberPage.PartNumber));
+            }
+
+            // 客户代码
+            if (!string.IsNullOrEmpty(getCustomerNumberPage.CustomerCode))
+            {
+                query = query.Where(customerNumber => customerNumber.CustomerCode.Contains(getCustomerNumberPage.CustomerCode));
+            }
+
+            // 品名（中英文模糊匹配）
+            if (!string.IsNullOrEmpty(getCustomerNumberPage.PartName))
+            {
+                query = query.Where(customerNumber => customerNumber.PartNameCn.Contains(getCustomerNumberPage.PartName) || customerNumber.PartNameEn.Contains(getCustomerNumberPage.PartName));
+            }
+
+            // 规格型号
+            if (!string.IsNullOrEmpty(getCustomerNumberPage.Specification))
+            {
+                query = query.Where(customerNumber => customerNumber.Specification.Contains(getCustomerNumberPage.Specification));
+            }
+
+            // 启用状态
+            if (getCustomerNumberPage.Status.HasValue)
+            {
+                query = query.Where(customerNumber => customerNumber.Status == getCustomerNumberPage.Status.Value);
+            }
+
+            return query.OrderBy(customerNumber => customerNumber.CreatedDate)
+                        .Select(customerNumber => new CustomerNumberDto
+                        {
+                            PartNumberId = customerNumber.PartNumberId,
+                            PartNumber = customerNumber.PartNumber,
+                            CustomerCode = customerNumber.CustomerCode,
+                            PartNameCn = customerNumber.PartNameCn,
+                            PartNameEn = customerNumber.PartNameEn,
+                            Specification = customerNumber.Specification,
+                            Unit = customerNumber.Unit,
+                            Status = customerNumber.Status,
+                        });
         }
     }
 }

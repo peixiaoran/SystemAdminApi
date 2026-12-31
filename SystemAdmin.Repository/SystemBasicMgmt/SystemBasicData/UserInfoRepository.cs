@@ -275,28 +275,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         public async Task<ResultPaged<UserInfoPageDto>> GetUserInfoPage(GetUserInfoPage getPage)
         {
             RefAsync<int> totalCount = 0;
-            var query = _db.Queryable<UserInfoEntity>()
-                           .With(SqlWith.NoLock)
-                           .InnerJoin<UserRoleEntity>((user, userrole) => user.UserId == userrole.UserId)
-                           .InnerJoin<DepartmentInfoEntity>((user, userrole, dept) => user.DepartmentId == dept.DepartmentId)
-                           .InnerJoin<PositionInfoEntity>((user, userrole, dept, position) => user.PositionId == position.PositionId)
-                           .InnerJoin<NationalityInfoEntity>((user, userrole, dept, position, nation) => user.NationalityId == nation.NationalityId);
-
-            // 用户工号
-            if (!string.IsNullOrEmpty(getPage.UserNo))
-            {
-                query = query.Where(user => user.UserNo.Contains(getPage.UserNo));
-            }
-            // 用户姓名
-            if (!string.IsNullOrEmpty(getPage.UserName))
-            {
-                query = query.Where(user => user.UserNameCn.Contains(getPage.UserName) || user.UserNameEn.Contains(getPage.UserName));
-            }
-            // 部门Id
-            if (!string.IsNullOrEmpty(getPage.DepartmentId))
-            {
-                query = query.Where(user => user.DepartmentId == long.Parse(getPage.DepartmentId));
-            }
+            var query = BuildQuery(getPage.UserNo, getPage.UserName, getPage.DepartmentId);
 
             // 排序：职级 + 是否审批（1优先） + 入职时间
             query = query.OrderBy((user, userrole, dept, position, nation) => position.SortOrder)
@@ -355,28 +334,7 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
         /// </summary>
         public async Task<DataTable> GetUserInfoExcel(GetUserInfoExcel getUserExcel)
         {
-            var query = _db.Queryable<UserInfoEntity>()
-                           .With(SqlWith.NoLock)
-                           .InnerJoin<UserRoleEntity>((user, userrole) => user.UserId == userrole.UserId)
-                           .InnerJoin<DepartmentInfoEntity>((user, userrole, dept) => user.DepartmentId == dept.DepartmentId)
-                           .InnerJoin<PositionInfoEntity>((user, userrole, dept, position) => user.PositionId == position.PositionId)
-                           .InnerJoin<NationalityInfoEntity>((user, userrole, dept, position, nation) => user.NationalityId == nation.NationalityId);
-
-            // 用户工号
-            if (!string.IsNullOrEmpty(getUserExcel.UserNo))
-            {
-                query = query.Where(user => user.UserNo.Contains(getUserExcel.UserNo));
-            }
-            // 用户姓名
-            if (!string.IsNullOrEmpty(getUserExcel.UserName))
-            {
-                query = query.Where(user => user.UserNameCn.Contains(getUserExcel.UserName) || user.UserNameEn.Contains(getUserExcel.UserName));
-            }
-            // 部门Id
-            if (!string.IsNullOrEmpty(getUserExcel.DepartmentId))
-            {
-                query = query.Where(user => user.DepartmentId == long.Parse(getUserExcel.DepartmentId));
-            }
+            var query = BuildQuery(getUserExcel.UserNo, getUserExcel.UserName, getUserExcel.DepartmentId);
 
             // 排序
             query = query.OrderBy((user, userrole, dept, position, nation) => new { position.SortOrder, user.HireDate });
@@ -412,6 +370,36 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemBasicData
                                                     ? _localization.ReturnMsg($"{_thisExcel}IsReviewFrozen")
                                                     : _localization.ReturnMsg($"{_thisExcel}IsFreezeNormal"),
                                }).ToDataTableAsync();
+        }
+
+        /// <summary>
+        /// 组装分页与导出的共用查询
+        /// </summary>
+        private ISugarQueryable<UserInfoEntity, UserRoleEntity, DepartmentInfoEntity, PositionInfoEntity, NationalityInfoEntity> BuildQuery(string userNo, string userName, string departmentId)
+        {
+            var query = _db.Queryable<UserInfoEntity>()
+                           .With(SqlWith.NoLock)
+                           .InnerJoin<UserRoleEntity>((user, userrole) => user.UserId == userrole.UserId)
+                           .InnerJoin<DepartmentInfoEntity>((user, userrole, dept) => user.DepartmentId == dept.DepartmentId)
+                           .InnerJoin<PositionInfoEntity>((user, userrole, dept, position) => user.PositionId == position.PositionId)
+                           .InnerJoin<NationalityInfoEntity>((user, userrole, dept, position, nation) => user.NationalityId == nation.NationalityId);
+
+            // 用户工号
+            if (!string.IsNullOrEmpty(userNo))
+            {
+                query = query.Where(user => user.UserNo.Contains(userNo));
+            }
+            // 用户姓名
+            if (!string.IsNullOrEmpty(userName))
+            {
+                query = query.Where(user => user.UserNameCn.Contains(userName) || user.UserNameEn.Contains(userName));
+            }
+            // 部门Id
+            if (!string.IsNullOrEmpty(departmentId))
+            {
+                query = query.Where(user => user.DepartmentId == long.Parse(departmentId));
+            }
+            return query;
         }
     }
 }

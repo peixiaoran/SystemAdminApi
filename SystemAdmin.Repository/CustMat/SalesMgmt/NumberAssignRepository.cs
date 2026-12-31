@@ -105,39 +105,8 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// </summary>
         public async Task<ResultPaged<NumberAssignDto>> GetNumberAssignPage(GetNumberAssignPage getPage)
         {
-            var query = _db.Queryable<NumberAssignEntity>()
-                           .With(SqlWith.NoLock)
-                           .InnerJoin<CompanyNumberEntity>((salesNumber, companyNumber) => salesNumber.PartNumber == companyNumber.PartNumber)
-                           .InnerJoin<UserInfoEntity>((salesNumber, companyNumber, user) => salesNumber.SalesUserId == user.UserId);
-
-            // 公司料号
-            if (!string.IsNullOrEmpty(getPage.PartNumber))
-            {
-                query = query.Where((salesNumber, companyNumber) => companyNumber.PartNumber.Contains(getPage.PartNumber));
-            }
-
-            // 业务负责人Id
-            if (!string.IsNullOrEmpty(getPage.SalesUserId))
-            {
-                query = query.Where(salesNumber => salesNumber.SalesUserId == long.Parse(getPage.SalesUserId));
-            }
-
-            // 业务负责人姓名
-            if (!string.IsNullOrEmpty(getPage.UserName))
-            {
-                query = query.Where((salesNumber, companyNumber, user) => user.UserNameCn.Contains(getPage.UserName) || user.UserNameEn.Contains(getPage.UserName));
-            }
-
             RefAsync<int> totalCount = 0;
-            var page = await query.OrderBy(salesNumber => salesNumber.CreatedDate)
-                                  .Select((salesNumber, companyNumber, user) => new NumberAssignDto
-                                  {
-                                      PartNumber = salesNumber.PartNumber,
-                                      PartName = _lang.Locale == "zh-CN" ? companyNumber.PartNameCn : companyNumber.PartNameEn,
-                                      SalesUserId = salesNumber.SalesUserId,
-                                      UserNo = user.UserNo,
-                                      UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn,
-                                  }).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
+            var page = await BuildQuery(getPage.PartNumber, getPage.SalesUserId, getPage.UserName).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
 
             var customerCodeOfPartNumber = await GetCustomerCodesOfPartNumbers([.. page.Select(row => row.PartNumber)]);
             foreach (var row in page)
@@ -178,38 +147,7 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
         /// </summary>
         public async Task<DataTable> GetNumberAssignExcel(GetNumberAssignExcel getExcel)
         {
-            var query = _db.Queryable<NumberAssignEntity>()
-                           .With(SqlWith.NoLock)
-                           .InnerJoin<CompanyNumberEntity>((salesNumber, companyNumber) => salesNumber.PartNumber == companyNumber.PartNumber)
-                           .InnerJoin<UserInfoEntity>((salesNumber, companyNumber, user) => salesNumber.SalesUserId == user.UserId);
-
-            // 公司料号
-            if (!string.IsNullOrEmpty(getExcel.PartNumber))
-            {
-                query = query.Where((salesNumber, companyNumber) => companyNumber.PartNumber.Contains(getExcel.PartNumber));
-            }
-
-            // 业务负责人Id
-            if (!string.IsNullOrEmpty(getExcel.SalesUserId))
-            {
-                query = query.Where(salesNumber => salesNumber.SalesUserId == long.Parse(getExcel.SalesUserId));
-            }
-
-            // 业务负责人姓名
-            if (!string.IsNullOrEmpty(getExcel.UserName))
-            {
-                query = query.Where((salesNumber, companyNumber, user) => user.UserNameCn.Contains(getExcel.UserName) || user.UserNameEn.Contains(getExcel.UserName));
-            }
-
-            return await query.OrderBy(salesNumber => salesNumber.CreatedDate)
-                              .Select((salesNumber, companyNumber, user) => new NumberAssignDto
-                              {
-                                  PartNumber = salesNumber.PartNumber,
-                                  PartName = _lang.Locale == "zh-CN" ? companyNumber.PartNameCn : companyNumber.PartNameEn,
-                                  SalesUserId = salesNumber.SalesUserId,
-                                  UserNo = user.UserNo,
-                                  UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn,
-                              }).ToDataTableAsync();
+            return await BuildQuery(getExcel.PartNumber, getExcel.SalesUserId, getExcel.UserName).ToDataTableAsync();
         }
 
         /// <summary>
@@ -343,6 +281,45 @@ namespace SystemAdmin.Repository.CustMat.SalesMgmt
                                 Status = companyNumber.Status,
                                 Remark = companyNumber.Remark,
                             }).FirstAsync();
+        }
+
+        /// <summary>
+        /// 组装分页与导出的共用查询
+        /// </summary>
+        private ISugarQueryable<NumberAssignDto> BuildQuery(string partNumber, string salesUserId, string userName)
+        {
+            var query = _db.Queryable<NumberAssignEntity>()
+                           .With(SqlWith.NoLock)
+                           .InnerJoin<CompanyNumberEntity>((salesNumber, companyNumber) => salesNumber.PartNumber == companyNumber.PartNumber)
+                           .InnerJoin<UserInfoEntity>((salesNumber, companyNumber, user) => salesNumber.SalesUserId == user.UserId);
+
+            // 公司料号
+            if (!string.IsNullOrEmpty(partNumber))
+            {
+                query = query.Where((salesNumber, companyNumber) => companyNumber.PartNumber.Contains(partNumber));
+            }
+
+            // 业务负责人Id
+            if (!string.IsNullOrEmpty(salesUserId))
+            {
+                query = query.Where(salesNumber => salesNumber.SalesUserId == long.Parse(salesUserId));
+            }
+
+            // 业务负责人姓名
+            if (!string.IsNullOrEmpty(userName))
+            {
+                query = query.Where((salesNumber, companyNumber, user) => user.UserNameCn.Contains(userName) || user.UserNameEn.Contains(userName));
+            }
+
+            return query.OrderBy(salesNumber => salesNumber.CreatedDate)
+                        .Select((salesNumber, companyNumber, user) => new NumberAssignDto
+                        {
+                            PartNumber = salesNumber.PartNumber,
+                            PartName = _lang.Locale == "zh-CN" ? companyNumber.PartNameCn : companyNumber.PartNameEn,
+                            SalesUserId = salesNumber.SalesUserId,
+                            UserNo = user.UserNo,
+                            UserName = _lang.Locale == "zh-CN" ? user.UserNameCn : user.UserNameEn,
+                        });
         }
     }
 }

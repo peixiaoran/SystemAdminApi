@@ -69,31 +69,7 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         public async Task<ResultPaged<NumberMappingDto>> GetNumberMappingPage(GetNumberMappingPage getPage)
         {
             RefAsync<int> totalCount = 0;
-            var query = _db.Queryable<NumberMappingEntity>()
-                           .With(SqlWith.NoLock);
-
-            // 客户料号
-            if (!string.IsNullOrEmpty(getPage.CustomerPartNumber))
-            {
-                query = query.Where(mapping => mapping.CustomerPartNumber.Contains(getPage.CustomerPartNumber));
-            }
-
-            // 公司料号
-            if (!string.IsNullOrEmpty(getPage.CompanyPartNumber))
-            {
-                query = query.Where(mapping => mapping.CompanyPartNumber.Contains(getPage.CompanyPartNumber));
-            }
-
-            // 状态
-            if (getPage.Status.HasValue)
-            {
-                query = query.Where(mapping => mapping.Status == getPage.Status.Value);
-            }
-
-            // 排序
-            query = query.OrderBy(mapping => mapping.CreatedDate);
-
-            var mappingPage = await query.ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
+            var mappingPage = await BuildQuery(getPage).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
             return ResultPaged<NumberMappingDto>.Ok(mappingPage.Adapt<List<NumberMappingDto>>(), totalCount, "");
         }
 
@@ -102,28 +78,7 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// </summary>
         public async Task<List<NumberMappingDto>> GetNumberMappingList(GetNumberMappingPage getPage)
         {
-            var query = _db.Queryable<NumberMappingEntity>()
-                           .With(SqlWith.NoLock);
-
-            // 客户料号
-            if (!string.IsNullOrEmpty(getPage.CustomerPartNumber))
-            {
-                query = query.Where(mapping => mapping.CustomerPartNumber.Contains(getPage.CustomerPartNumber));
-            }
-
-            // 公司料号
-            if (!string.IsNullOrEmpty(getPage.CompanyPartNumber))
-            {
-                query = query.Where(mapping => mapping.CompanyPartNumber.Contains(getPage.CompanyPartNumber));
-            }
-
-            // 状态
-            if (getPage.Status.HasValue)
-            {
-                query = query.Where(mapping => mapping.Status == getPage.Status.Value);
-            }
-
-            var mappingList = await query.OrderBy(mapping => mapping.CreatedDate).ToListAsync();
+            var mappingList = await BuildQuery(getPage).ToListAsync();
             return mappingList.Adapt<List<NumberMappingDto>>();
         }
 
@@ -274,6 +229,37 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
                             .SetColumns(mapping => new NumberMappingEntity { Status = 0, ModifiedBy = modifiedBy, ModifiedDate = modifiedDate })
                             .Where(mapping => mapping.CustomerPartNumber == customerPartNumber && mapping.Status != 0)
                             .ExecuteCommandAsync();
+        }
+
+        /// <summary>
+        /// 组装分页与导出的共用查询
+        /// </summary>
+        private ISugarQueryable<NumberMappingEntity> BuildQuery(GetNumberMappingPage getPage)
+        {
+            var query = _db.Queryable<NumberMappingEntity>()
+                           .With(SqlWith.NoLock);
+
+            // 客户料号
+            if (!string.IsNullOrEmpty(getPage.CustomerPartNumber))
+            {
+                query = query.Where(mapping => mapping.CustomerPartNumber.Contains(getPage.CustomerPartNumber));
+            }
+
+            // 公司料号
+            if (!string.IsNullOrEmpty(getPage.CompanyPartNumber))
+            {
+                query = query.Where(mapping => mapping.CompanyPartNumber.Contains(getPage.CompanyPartNumber));
+            }
+
+            // 状态
+            if (getPage.Status.HasValue)
+            {
+                query = query.Where(mapping => mapping.Status == getPage.Status.Value);
+            }
+
+            // 排序
+            query = query.OrderBy(mapping => mapping.CreatedDate);
+            return query;
         }
     }
 }

@@ -69,24 +69,7 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         public async Task<ResultPaged<CustomerInfoDto>> GetCustomerPage(GetCustomerPage getPage)
         {
             RefAsync<int> totalCount = 0;
-            var query = _db.Queryable<CustomerInfoEntity>()
-                           .With(SqlWith.NoLock);
-
-            // 客户编码
-            if (!string.IsNullOrEmpty(getPage.CustomerCode))
-            {
-                query.Where(customer => customer.CustomerCode.Contains(getPage.CustomerCode));
-            }
-            // 客户名称
-            if (!string.IsNullOrEmpty(getPage.CustomerName))
-            {
-                query.Where(customer => customer.CustomerNameCn.Contains(getPage.CustomerName) || customer.CustomerNameEn.Contains(getPage.CustomerName));
-            }
-
-            // 排序
-            query = query.OrderBy(customer => customer.CreatedDate);
-
-            var customerPage = await query.ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
+            var customerPage = await BuildQuery(getPage).ToPageListAsync(getPage.PageIndex, getPage.PageSize, totalCount);
             return ResultPaged<CustomerInfoDto>.Ok(customerPage.Adapt<List<CustomerInfoDto>>(), totalCount, "");
         }
 
@@ -95,21 +78,7 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
         /// </summary>
         public async Task<List<CustomerInfoDto>> GetCustomerList(GetCustomerPage getPage)
         {
-            var query = _db.Queryable<CustomerInfoEntity>()
-                           .With(SqlWith.NoLock);
-
-            // 客户编码
-            if (!string.IsNullOrEmpty(getPage.CustomerCode))
-            {
-                query.Where(customer => customer.CustomerCode.Contains(getPage.CustomerCode));
-            }
-            // 客户名称
-            if (!string.IsNullOrEmpty(getPage.CustomerName))
-            {
-                query.Where(customer => customer.CustomerNameCn.Contains(getPage.CustomerName) || customer.CustomerNameEn.Contains(getPage.CustomerName));
-            }
-
-            var customerList = await query.OrderBy(customer => customer.CreatedDate).ToListAsync();
+            var customerList = await BuildQuery(getPage).ToListAsync();
             return customerList.Adapt<List<CustomerInfoDto>>();
         }
 
@@ -142,6 +111,30 @@ namespace SystemAdmin.Repository.CustMat.CustMatBasicInfo
                             .Where(customer => customerCodes.Contains(customer.CustomerCode))
                             .Select(customer => customer.CustomerCode)
                             .ToListAsync();
+        }
+
+        /// <summary>
+        /// 组装分页与导出的共用查询
+        /// </summary>
+        private ISugarQueryable<CustomerInfoEntity> BuildQuery(GetCustomerPage getPage)
+        {
+            var query = _db.Queryable<CustomerInfoEntity>()
+                           .With(SqlWith.NoLock);
+
+            // 客户编码
+            if (!string.IsNullOrEmpty(getPage.CustomerCode))
+            {
+                query.Where(customer => customer.CustomerCode.Contains(getPage.CustomerCode));
+            }
+            // 客户名称
+            if (!string.IsNullOrEmpty(getPage.CustomerName))
+            {
+                query.Where(customer => customer.CustomerNameCn.Contains(getPage.CustomerName) || customer.CustomerNameEn.Contains(getPage.CustomerName));
+            }
+
+            // 排序
+            query = query.OrderBy(customer => customer.CreatedDate);
+            return query;
         }
     }
 }
