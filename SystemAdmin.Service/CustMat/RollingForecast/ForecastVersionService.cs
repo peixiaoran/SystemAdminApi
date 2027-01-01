@@ -26,10 +26,10 @@ namespace SystemAdmin.Service.CustMat.RollingForecast
         private readonly SqlSugarScope _db;
         private readonly ForecastVersionRepository _forecastVersionRepo;
         private readonly LocalizationService _localization;
-        private readonly EmailQueue _email;
+        private readonly IEmailQueue _email;
         private readonly string _this = "CustMat.RollingForecast.ForecastVersion";
 
-        public ForecastVersionService(CurrentUser loginuser, ILogger<ForecastVersionService> logger, SqlSugarScope db, ForecastVersionRepository forecastVersionRepo, LocalizationService localization, EmailQueue email)
+        public ForecastVersionService(CurrentUser loginuser, ILogger<ForecastVersionService> logger, SqlSugarScope db, ForecastVersionRepository forecastVersionRepo, LocalizationService localization, IEmailQueue email)
         {
             _loginuser = loginuser;
             _logger = logger;

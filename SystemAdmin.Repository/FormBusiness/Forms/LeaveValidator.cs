@@ -212,7 +212,7 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 某年度某假别的可用时数 = 余额表剩余时数 - 其他请假单占用时数
         /// </summary>
-        public static decimal CalcAvailableHours(IEnumerable<UserLeaveBalanceEntity> balances, int year, string leaveType, Dictionary<(int Year, string LeaveType), decimal> pendingHours)
+        public static decimal CalcAvailableHours(IEnumerable<LeaveBalanceEntity> balances, int year, string leaveType, Dictionary<(int Year, string LeaveType), decimal> pendingHours)
         {
             var remainingHours = balances
                 .Where(balance => balance.Year == year && balance.LeaveType == leaveType)

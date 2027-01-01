@@ -125,7 +125,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             using var package = new ExcelPackage();
             var ws = package.Workbook.Worksheets.Add(sheetName);
 
-            ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, false, columnConfigs);
+            ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, columnConfigs);
             package.Workbook.CalcMode = ExcelCalcMode.Manual;
 
             var stream = new MemoryStream(package.GetAsByteArray());

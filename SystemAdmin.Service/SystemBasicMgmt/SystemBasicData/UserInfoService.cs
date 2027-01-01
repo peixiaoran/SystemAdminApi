@@ -27,13 +27,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
         private readonly CurrentUser _loginuser;
         private readonly ILogger<UserInfoService> _logger;
         private readonly SqlSugarScope _db;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly UserInfoRepository _userInfoRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.UserInfo";
         private readonly string _thisExcel = "SystemBasicMgmt.SystemBasicData.UserExcel_";
 
-        public UserInfoService(CurrentUser loginuser, ILogger<UserInfoService> logger, SqlSugarScope db, MinioService minioService, UserInfoRepository userInfoRepo, LocalizationService localization)
+        public UserInfoService(CurrentUser loginuser, ILogger<UserInfoService> logger, SqlSugarScope db, IFileStorage minioService, UserInfoRepository userInfoRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _logger = logger;
@@ -384,7 +384,7 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
                     { "IsFreezeName", _localization.ReturnMsg($"{_thisExcel}IsFreezeName") }
                 };
 
-                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, false, columnConfigs);
+                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, columnConfigs);
                 package.Workbook.CalcMode = ExcelCalcMode.Manual;
 
                 return package.GetAsByteArray();

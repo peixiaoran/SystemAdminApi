@@ -38,20 +38,20 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly ILogger<PublicFormService> _logger;
         private readonly JwtTokenService _jwt;
         private readonly SqlSugarScope _db;
-        private readonly EmailQueue _email;
+        private readonly IEmailQueue _email;
         private readonly AppUrlOptions _formNotice;
         private readonly FileUploadOptions _attachmentUpload;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly FormManager _formmanger;
         private readonly FormPermissionChecker _formchecker;
-        private readonly FormReviewAction _formction;
-        private readonly FormReviewFlow _formflow;
+        private readonly IFormReviewAction _formction;
+        private readonly IFormReviewFlow _formflow;
         private readonly ContractReviewService _contractReview;
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms";
         private const string WorkflowLocalizationPrefix = "FormBusiness.Workflow";
 
-        public PublicFormService(CurrentUser loginuser, ILogger<PublicFormService> logger, SqlSugarScope db, EmailQueue email, IOptions<AppUrlOptions> formNotice, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService, JwtTokenService jwt, FormManager formmanger, FormPermissionChecker formchecker, FormReviewAction formaction, FormReviewFlow formflow, LocalizationService localization, ContractReviewService contractReview)
+        public PublicFormService(CurrentUser loginuser, ILogger<PublicFormService> logger, SqlSugarScope db, IEmailQueue email, IOptions<AppUrlOptions> formNotice, IOptions<FileUploadOptions> attachmentUpload, IFileStorage minioService, JwtTokenService jwt, FormManager formmanger, FormPermissionChecker formchecker, IFormReviewAction formaction, IFormReviewFlow formflow, LocalizationService localization, ContractReviewService contractReview)
         {
             _loginuser = loginuser;
             _logger = logger;

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="SiteUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="DepartmentUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="PositionUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="LaborUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="NationalityUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="TenureUnder1" xml:space="preserve"><value>1年以内</value></data>
+  <data name="Tenure1To3" xml:space="preserve"><value>1-3年</value></data>
+  <data name="Tenure3To5" xml:space="preserve"><value>3-5年</value></data>
+  <data name="Tenure5To10" xml:space="preserve"><value>5-10年</value></data>
+  <data name="TenureOver10" xml:space="preserve"><value>10年及以上</value></data>
+  <data name="SummaryTotal" xml:space="preserve"><value>总人数</value></data>
+  <data name="SummaryMale" xml:space="preserve"><value>男性</value></data>
+  <data name="SummaryFemale" xml:space="preserve"><value>女性</value></data>
+  <data name="SummaryGenderUnknown" xml:space="preserve"><value>未填写性别</value></data>
+  <data name="SummaryAverageTenure" xml:space="preserve"><value>平均司龄（年）</value></data>
+  <data name="SummaryPartTime" xml:space="preserve"><value>兼职人数</value></data>
+  <data name="ExcelSummaryTitle" xml:space="preserve"><value>人员结构汇总</value></data>
+  <data name="ExcelSummaryHeaders" xml:space="preserve"><value>指标|人数</value></data>
+  <data name="DimensionSite" xml:space="preserve"><value>厂区分布</value></data>
+  <data name="DimensionDepartment" xml:space="preserve"><value>部门分布</value></data>
+  <data name="DimensionPosition" xml:space="preserve"><value>职级分布</value></data>
+  <data name="DimensionLabor" xml:space="preserve"><value>职业分布</value></data>
+  <data name="DimensionNationality" xml:space="preserve"><value>国籍分布</value></data>
+  <data name="DimensionTenure" xml:space="preserve"><value>司龄分布</value></data>
+  <data name="ExcelDistributionHeaders" xml:space="preserve"><value>名称|人数|占比</value></data>
+  <data name="ExcelPartTimeTitle" xml:space="preserve"><value>兼职人员</value></data>
+  <data name="ExcelPartTimeHeaders" xml:space="preserve"><value>工号|姓名|主部门|兼职部门|兼职职位|开始日期|结束日期</value></data>
+</root>

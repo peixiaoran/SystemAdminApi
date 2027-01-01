@@ -28,14 +28,14 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         private readonly JwtTokenService _jwt;
         private readonly SqlSugarScope _db;
         private readonly SysUserOperateRepository _sysUserOperateRepo;
-        private readonly EmailQueue _email;
+        private readonly IEmailQueue _email;
         private readonly LocalizationService _localization;
         private readonly HybridCache _cache;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly string _this = "SystemBasicMgmt.SystemAuth.SysUserOperate";
         private static readonly SemaphoreSlim UnlockLock = new(1, 1);
 
-        public SysUserOperateService(CurrentUser loginuser, JwtTokenService jwt, SqlSugarScope db, SysUserOperateRepository sysUserOperateRepo, EmailQueue email, LocalizationService localization, HybridCache cache, IHttpContextAccessor httpContextAccessor)
+        public SysUserOperateService(CurrentUser loginuser, JwtTokenService jwt, SqlSugarScope db, SysUserOperateRepository sysUserOperateRepo, IEmailQueue email, LocalizationService localization, HybridCache cache, IHttpContextAccessor httpContextAccessor)
         {
             _loginuser = loginuser;
             _jwt = jwt;

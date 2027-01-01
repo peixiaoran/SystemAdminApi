@@ -11,13 +11,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemConfig
     public class EmailOutboxService
     {
         private readonly EmailOutboxRepository _emailOutboxRepo;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemConfig.EmailOutbox";
 
         public EmailOutboxService(
             EmailOutboxRepository emailOutboxRepo,
-            MinioService minioService,
+            IFileStorage minioService,
             LocalizationService localization)
         {
             _emailOutboxRepo = emailOutboxRepo;

@@ -13,7 +13,7 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
         /// </summary>
         public static IServiceCollection AddEmailQueueSetup(this IServiceCollection services)
         {
-            services.AddSingleton<EmailQueue>();
+            services.AddSingleton<IEmailQueue, EmailQueue>();
             return services;
         }
     }

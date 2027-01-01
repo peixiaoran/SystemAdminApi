@@ -36,7 +36,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
         private readonly SealApplicationRepository _sealApplicationRepo;
         private readonly FormManager _formmanger;
         private readonly LocalizationService _localization;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
         private readonly string _forms = "FormBusiness.Forms.";
 
@@ -62,7 +62,7 @@ namespace SystemAdmin.Service.FormBusiness.FormExport
             }
         }
 
-        public FormPrintService(CurrentUser loginuser, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, SealApplicationRepository sealApplicationRepo, FormManager formmanger, LocalizationService localization, MinioService minioService)
+        public FormPrintService(CurrentUser loginuser, Language lang, FormPermissionChecker formChecker, LeaveRequestRepository leaveRequestRepo, LeaveCancellRepository leaveCancellRepo, DocumentCirculateRepository documentCirculateRepo, OverseasTripAppRepository overseasTripAppRepo, InformationRequestRepository informationRequestRepo, SystemAccountRequestRepository systemAccountRequestRepo, SealApplicationRepository sealApplicationRepo, FormManager formmanger, LocalizationService localization, IFileStorage minioService)
         {
             _loginuser = loginuser;
             _lang = lang;

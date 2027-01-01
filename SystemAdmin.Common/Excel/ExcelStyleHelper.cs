@@ -11,6 +11,9 @@ namespace SystemAdmin.Common.Excel
     /// </summary>
     public class ExcelStyleHelper
     {
+        public const string StandardHeaderColor = "#DBEAFE";
+        public const double StandardHeaderHeight = 22;
+
         /// <summary>
         /// Excel 列宽上限
         /// </summary>
@@ -24,7 +27,7 @@ namespace SystemAdmin.Common.Excel
         /// <summary>
         /// Excel表格数据填充-标准
         /// </summary>
-        public static void ApplyStandardStyle(ExcelWorksheet ws, DataTable dt, Dictionary<string, string> headers, bool enableFilter, Dictionary<string, ExcelColumnConfig>? columnConfigs)
+        public static void ApplyStandardStyle(ExcelWorksheet ws, DataTable dt, Dictionary<string, string> headers, Dictionary<string, ExcelColumnConfig>? columnConfigs)
         {
             ArgumentNullException.ThrowIfNull(ws);
             ArgumentNullException.ThrowIfNull(dt);
@@ -117,14 +120,10 @@ namespace SystemAdmin.Common.Excel
             // AutoFitColumns 会逐格测量字体，数据量大时耗时明显；这里按写入时统计的字符宽度估算，也不依赖 GDI
             ApplyColumnWidths(ws, widths);
 
-            ws.Row(1).Height = 25;
+            ws.Row(1).Height = StandardHeaderHeight;
 
             // 冻结
             ws.View.FreezePanes(2, 1);
-
-            // 筛选范围要包含数据行，只覆盖表头行时数据不参与筛选
-            if (enableFilter)
-                ws.Cells[1, 1, totalRowCount, colCount].AutoFilter = true;
         }
 
         /// <summary>
@@ -139,7 +138,7 @@ namespace SystemAdmin.Common.Excel
             try
             {
                 var headerCell = scratch.Cells[1, 1];
-                ApplyHeaderStyle(headerCell);
+                ApplyStandardHeaderStyle(headerCell);
 
                 var dataStyleIds = new int[columns.Length];
                 if (hasData)
@@ -162,11 +161,11 @@ namespace SystemAdmin.Common.Excel
         }
 
         /// <summary>
-        /// 表头样式：加粗、居中、浅灰底、细边框
+        /// 标准表头使用浅蓝底、加粗文字、居中对齐和细边框。
         /// </summary>
-        private static void ApplyHeaderStyle(ExcelRange cell)
+        public static void ApplyStandardHeaderStyle(ExcelRange header)
         {
-            var style = cell.Style;
+            var style = header.Style;
 
             style.Font.Name = "微软雅黑";
             style.Font.Bold = true;
@@ -174,7 +173,7 @@ namespace SystemAdmin.Common.Excel
             style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
             style.VerticalAlignment = ExcelVerticalAlignment.Center;
             style.Fill.PatternType = ExcelFillStyle.Solid;
-            style.Fill.BackgroundColor.SetColor(Color.LightGray);
+            style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml(StandardHeaderColor));
 
             ApplyTableBorder(style);
         }

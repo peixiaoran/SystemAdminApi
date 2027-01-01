@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InvalidKey" xml:space="preserve"><value>Select an active employee, a four-digit year and a supported leave type.</value></data>
+  <data name="InvalidHours" xml:space="preserve"><value>Enter between 0 and 9999.99 hours with up to two decimal places.</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>A balance already exists for this employee, year and leave type.</value></data>
+  <data name="Changed" xml:space="preserve"><value>This balance has changed. Refresh the list and try again.</value></data>
+  <data name="Used" xml:space="preserve"><value>You cannot delete a used balance or reduce the entitlement below the hours already used.</value></data>
+  <data name="Reserved" xml:space="preserve"><value>Leave requests under review or returned for revision still require these hours.</value></data>
+  <data name="ExcelHeaders" xml:space="preserve"><value>Year|No.|Name|Department|Leave type|Granted days|Granted hours|Used hours|Remaining hours</value></data>
+  <data name="ExcelTitle" xml:space="preserve"><value>Leave balances</value></data>
+  <data name="ExcelFile" xml:space="preserve"><value>Upload a readable .xlsx file with up to 10,000 rows and a maximum size of 5 MB.</value></data>
+  <data name="ExcelHeader" xml:space="preserve"><value>The headers do not match the current language. Download the template and use its column headings.</value></data>
+  <data name="ExcelEmpty" xml:space="preserve"><value>The workbook contains no data to import.</value></data>
+  <data name="ExcelYear" xml:space="preserve"><value>Enter a four-digit year.</value></data>
+  <data name="ExcelNumber" xml:space="preserve"><value>The employee number must match exactly one active employee.</value></data>
+  <data name="ExcelType" xml:space="preserve"><value>Row {0}. Select a leave type from the English template ({1}).</value></data>
+  <data name="ExcelDictionary" xml:space="preserve"><value>Check that annual and personal leave have distinct names in the leave dictionary.</value></data>
+  <data name="ExcelImportHeaders" xml:space="preserve"><value>Year|No.|Name|Department|Leave type|Granted hours</value></data>
+  <data name="ExcelHours" xml:space="preserve"><value>Granted hours must be a whole number from 0 to 9,999.</value></data>
+  <data name="ExcelFormula" xml:space="preserve"><value>Enter values without formulas for year, employee number, leave type and granted days.</value></data>
+  <data name="ExcelDuplicate" xml:space="preserve"><value>This year, employee number and leave type appear more than once in the file.</value></data>
+  <data name="ExcelRow" xml:space="preserve"><value>Row {0}. {1}</value></data>
+</root>

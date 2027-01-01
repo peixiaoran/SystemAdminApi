@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="SiteUnset" xml:space="preserve"><value>Not set</value></data>
+  <data name="DepartmentUnset" xml:space="preserve"><value>Not set</value></data>
+  <data name="LeaveTypeUnset" xml:space="preserve"><value>Not set</value></data>
+  <data name="MonthName" xml:space="preserve"><value>Month {0}</value></data>
+  <data name="SummaryApprovedForms" xml:space="preserve"><value>Approved leave forms</value></data>
+  <data name="SummaryTotalLeaveHours" xml:space="preserve"><value>Total leave hours</value></data>
+  <data name="SummaryLeaveUsers" xml:space="preserve"><value>Employees on leave</value></data>
+  <data name="SummaryTotalRender" xml:space="preserve"><value>Total entitlement (hours)</value></data>
+  <data name="SummaryTotalUsed" xml:space="preserve"><value>Total used (hours)</value></data>
+  <data name="SummaryUsageRate" xml:space="preserve"><value>Overall utilization rate</value></data>
+  <data name="ExcelSummaryTitle" xml:space="preserve"><value>Leave summary</value></data>
+  <data name="ExcelSummaryHeaders" xml:space="preserve"><value>Metric|Value</value></data>
+  <data name="DimensionLeaveType" xml:space="preserve"><value>By leave type</value></data>
+  <data name="DimensionDepartment" xml:space="preserve"><value>By department</value></data>
+  <data name="DimensionMonth" xml:space="preserve"><value>By month</value></data>
+  <data name="ExcelLeaveTypeHeaders" xml:space="preserve"><value>Leave type|Forms|Leave hours|Entitlement|Used|Utilization</value></data>
+  <data name="ExcelDepartmentHeaders" xml:space="preserve"><value>Department|Forms|Leave hours|Entitlement|Used|Utilization</value></data>
+  <data name="ExcelMonthHeaders" xml:space="preserve"><value>Month|Forms|Leave hours</value></data>
+</root>

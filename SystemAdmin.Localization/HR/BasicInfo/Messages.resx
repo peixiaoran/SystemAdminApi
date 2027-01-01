@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InvalidKey" xml:space="preserve"><value>请选择在职人员、四位年度和有效假别。</value></data>
+  <data name="InvalidHours" xml:space="preserve"><value>给予时数须在 0 至 9999.99 之间，最多保留两位小数。</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>该人员本年度已有此假别额度，请核对记录。</value></data>
+  <data name="Changed" xml:space="preserve"><value>额度或余额已变动，请刷新后重试。</value></data>
+  <data name="Used" xml:space="preserve"><value>不能删除已使用的额度或将给予时数调至低于已用时数。</value></data>
+  <data name="Reserved" xml:space="preserve"><value>有审批中或已驳回的请假单占用额度，请保留足够的时数。</value></data>
+  <data name="ExcelHeaders" xml:space="preserve"><value>年度|工号|姓名|部门|假别|给予天数|给予时数|已用时数|剩余时数</value></data>
+  <data name="ExcelTitle" xml:space="preserve"><value>年度假别</value></data>
+  <data name="ExcelFile" xml:space="preserve"><value>请上传可读取的 .xlsx 文件，大小不超过 5 MB，数据不超过 10000 行。</value></data>
+  <data name="ExcelHeader" xml:space="preserve"><value>表头与当前语言的导入模板不符，请下载模板后重新填写。</value></data>
+  <data name="ExcelEmpty" xml:space="preserve"><value>没有可导入的数据。</value></data>
+  <data name="ExcelYear" xml:space="preserve"><value>年度须为四位整数。</value></data>
+  <data name="ExcelNumber" xml:space="preserve"><value>工号须对应唯一一名在职人员。</value></data>
+  <data name="ExcelType" xml:space="preserve"><value>第 {0} 行，请从中文模板中选择假别（{1}）。</value></data>
+  <data name="ExcelDictionary" xml:space="preserve"><value>请检查假别字典中年假和事假的名称是否完整且唯一。</value></data>
+  <data name="ExcelImportHeaders" xml:space="preserve"><value>年度|工号|姓名|部门|假别|给予时数</value></data>
+  <data name="ExcelHours" xml:space="preserve"><value>给予时数须为 0 至 9999 的整数。</value></data>
+  <data name="ExcelFormula" xml:space="preserve"><value>年度、工号、假别和给予天数请填写实际值，不支持公式。</value></data>
+  <data name="ExcelDuplicate" xml:space="preserve"><value>文件中该年度、工号和假别重复。</value></data>
+  <data name="ExcelRow" xml:space="preserve"><value>第 {0} 行，{1}</value></data>
+</root>

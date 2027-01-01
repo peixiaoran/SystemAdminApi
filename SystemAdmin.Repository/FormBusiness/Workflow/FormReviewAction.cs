@@ -16,11 +16,12 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     /// <summary>
     /// 表单签核、驳回、撤回
     /// </summary>
-    public class FormReviewAction
+    public class FormReviewAction : IFormReviewAction
     {
         private readonly CurrentUser _loginuser;
         private readonly SqlSugarScope _db;
         private readonly WorkflowCustomResolver _personResolver;
+        private readonly ReviewUserResolverRegistry _resolvers;
         private readonly WorkflowStepCompletion _stepcomletion;
         private readonly LocalizationService _localization;
         private readonly string _form = "FormBusiness.Forms.";
@@ -29,12 +30,14 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             CurrentUser loginuser,
             SqlSugarScope db,
             WorkflowCustomResolver personResolver,
+            ReviewUserResolverRegistry resolvers,
             WorkflowStepCompletion stepcomletion,
             LocalizationService localization)
         {
             _loginuser = loginuser;
             _db = db;
             _personResolver = personResolver;
+            _resolvers = resolvers;
             _stepcomletion = stepcomletion;
             _localization = localization;
         }
@@ -608,78 +611,10 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     ? await GetStartReviewUser(formDetail.UserId)
                     : await GetActualConStartReviewUser(formDetail.UserId);
             }
-            else if (stepInfo.Assignment == Assignment.Org.ToEnumString())
-            {
-                var orgInfo = await _db.Queryable<WorkflowStepOrgEntity>()
-                                       .With(SqlWith.NoLock)
-                                       .Where(steporg => steporg.StepId == stepInfo.StepId)
-                                       .FirstAsync();
-                if (orgInfo == null) return new List<UserAppointment>();
-                var applyParentDept = await _db.Queryable<DepartmentInfoEntity>()
-                                               .With(SqlWith.NoLock)
-                                               .ToParentListAsync(dept => dept.ParentId, formDetail.DeptId);
-                result = await GetOrgReviewUserCore(applyParentDept, orgInfo.DeptLeaveId, orgInfo.PositionId, stepInfo.ReviewMode, withAgent);
-            }
-            else if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
-            {
-                var config = await _db.Queryable<WorkflowStepOrgFunctionEntity>()
-                    .FirstAsync(row => row.StepId == stepInfo.StepId);
-                if (config == null) return new List<UserAppointment>();
-
-                var candidates = await OrgFunctionResolver.Resolve(_db, formDetail.DeptId, [config]);
-                result = new List<UserAppointment>();
-                if (candidates.TryGetValue(stepInfo.StepId, out var departmentIds) && departmentIds.Count > 0)
-                {
-                    foreach (var departmentId in departmentIds)
-                    {
-                        result = await GetDeptUserReviewUserCore(departmentId, config.PositionId,
-                            stepInfo.ReviewMode, withAgent, allowDowngrade: false);
-                        if (result.Count > 0) break;
-                    }
-                }
-            }
-            else if (stepInfo.Assignment == Assignment.DeptUser.ToEnumString())
-            {
-                var deptUserInfo = await _db.Queryable<WorkflowStepDeptUserEntity>()
-                    .With(SqlWith.NoLock)
-                    .FirstAsync(row => row.StepId == stepInfo.StepId);
-                if (deptUserInfo == null) return new List<UserAppointment>();
-                result = await GetDeptUserReviewUserCore(deptUserInfo.DepartmentId, deptUserInfo.PositionId, stepInfo.ReviewMode, withAgent);
-            }
-            else if (stepInfo.Assignment == Assignment.AssignedUser.ToEnumString())
-            {
-                var userConfigs = await _db.Queryable<WorkflowStepUserEntity>()
-                                           .With(SqlWith.NoLock)
-                                           .Where(stepuser => stepuser.StepId == stepInfo.StepId)
-                                           .OrderBy(stepuser => stepuser.UserId)
-                                           .ToListAsync();
-                result = new List<UserAppointment>();
-                foreach (var config in userConfigs)
-                {
-                    result.AddRange(await GetUserReviewUserCore(config.UserId, withAgent));
-                }
-                result = result.DistinctBy(user => (user.ReviewUserId, user.AgentUserId, user.AppointmentType)).ToList();
-            }
-            else if (stepInfo.Assignment == Assignment.Custom.ToEnumString())
-            {
-                var customInfo = await _db.Queryable<WorkflowStepCustomEntity>()
-                                          .With(SqlWith.NoLock)
-                                          .Where(stepcustom => stepcustom.StepId == stepInfo.StepId)
-                                          .FirstAsync();
-                if (customInfo == null) return new List<UserAppointment>();
-                result = await GetCustomReviewUserCore(formDetail.FormId, customInfo.Guidance, stepInfo.ReviewMode, withAgent);
-            }
-            else if (stepInfo.Assignment == Assignment.AddReview.ToEnumString())
-            {
-                int? addReviewSortOrder = await GetAddReviewSortOrder(stepInfo.StepId);
-
-                result = addReviewSortOrder == null
-                    ? new List<UserAppointment>()
-                    : await GetAddReviewAppointments(formId, addReviewSortOrder.Value, withAgent);
-            }
             else
             {
-                return new List<UserAppointment>();
+                var target = await _resolvers.ResolveAsync(formDetail, stepInfo);
+                result = await QueryTargetAppointments(target, stepInfo.ReviewMode, withAgent);
             }
 
             // 只返回匹配该人的记录
@@ -691,52 +626,59 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             return result;
         }
 
+        /// <summary>
+        /// 按取人条件查询单个步骤的审批身份
+        /// </summary>
+        private async Task<List<UserAppointment>> QueryTargetAppointments(ReviewTarget? target, string reviewMode, bool withAgent)
+        {
+            switch (target)
+            {
+                case ReviewTarget.Org org:
+                    var chain = await _db.Queryable<DepartmentInfoEntity>().With(SqlWith.NoLock)
+                        .ToParentListAsync(dept => dept.ParentId, org.ApplicantDepartmentId);
+                    return await GetOrgReviewUserCore(chain, org.DepartmentLevelId, org.PositionId, reviewMode, withAgent);
+
+                case ReviewTarget.Department dept:
+                    return await GetDeptUserReviewUserCore(dept.DepartmentId, dept.PositionId, reviewMode, withAgent);
+
+                case ReviewTarget.Function function:
+                    foreach (var departmentId in function.Departments)
+                    {
+                        var matches = await GetDeptUserReviewUserCore(departmentId, function.PositionId,
+                            reviewMode, withAgent, allowDowngrade: false);
+                        if (matches.Count > 0) return matches;
+                    }
+                    return [];
+
+                case ReviewTarget.Users { FallbackPerUser: true } assigned:
+                    var result = new List<UserAppointment>();
+                    foreach (var userId in assigned.Ids)
+                        result.AddRange(await GetUserReviewUserCore(userId, withAgent));
+                    return result.DistinctBy(user => (user.ReviewUserId, user.AgentUserId, user.AppointmentType)).ToList();
+
+                case ReviewTarget.Users named:
+                    return await GetNamedUserAppointments(named.Ids, named.PickOne, withAgent);
+
+                default:
+                    return [];
+            }
+        }
+
         #endregion
 
         #region 加审
 
         /// <summary>
-        /// 查询加审步骤的加审顺序，未配规则返回 null
+        /// 查询步骤加审顺序
         /// </summary>
-        public async Task<int?> GetAddReviewSortOrder(long stepId)
-        {
-            return await _db.Queryable<WorkflowStepAddReviewEntity>()
-                            .With(SqlWith.NoLock)
-                            .Where(stepaddreview => stepaddreview.StepId == stepId)
-                            .Select(stepaddreview => (int?)stepaddreview.SortOrder)
-                            .FirstAsync();
-        }
+        public Task<int?> GetAddReviewSortOrder(long stepId)
+            => AddReviewResolver.GetSortOrderAsync(_db, stepId);
 
         /// <summary>
-        /// 查询表单上该加审顺序的加审人Id
+        /// 查询表单加审人
         /// </summary>
-        public async Task<List<long>> GetAddReviewUserIds(long formId, int addReviewSortOrder)
-        {
-            return await _db.Queryable<FormAddReviewEntity>()
-                            .With(SqlWith.NoLock)
-                            .Where(addreview => addreview.FormId == formId && addreview.SortOrder == addReviewSortOrder)
-                            .Select(addreview => addreview.UserId)
-                            .ToListAsync();
-        }
-
-        /// <summary>
-        /// 查询加审人身份（点名指派，查不到即略过，不降级）
-        /// </summary>
-        private async Task<List<UserAppointment>> GetAddReviewAppointments(long formId, int addReviewSortOrder, bool withAgent)
-        {
-            var result = new List<UserAppointment>();
-
-            foreach (long addReviewUserId in await GetAddReviewUserIds(formId, addReviewSortOrder))
-            {
-                // 取身份优先级最高一笔，避免专兼职重复；加审不校验审批权限
-                var appointments = await QueryExactAppointments(ReviewUserFilter.User, parentDeptIds: string.Empty, isReview: true, withAgent, requireReviewAuth: false,
-                    new SugarParameter("@UserId", addReviewUserId));
-
-                result.AddRange(appointments);
-            }
-
-            return result;
-        }
+        public Task<List<long>> GetAddReviewUserIds(long formId, int addReviewSortOrder)
+            => AddReviewResolver.GetUsersAsync(_db, formId, addReviewSortOrder);
 
         #endregion
 
@@ -948,32 +890,16 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// <summary>
         /// 查询审批人身份 - 按自定义（含代理人）
         /// </summary>
-        public Task<List<UserAppointment>> GetCustomReviewUser(long formId, string guidance, string reviewMode)
-            => GetCustomReviewUserCore(formId, guidance, reviewMode, withAgent: true);
-
-        private async Task<List<UserAppointment>> GetCustomReviewUserCore(long formId, string guidance, string reviewMode, bool withAgent)
+        public async Task<List<UserAppointment>> GetCustomReviewUser(long formId, string guidance, string reviewMode)
         {
-            var custom = await _personResolver.Resolve(guidance, formId);
-
-            if (custom == null)
-            {
-                return new List<UserAppointment>();
-            }
-
-            // 解析器点名人员：按步骤审批方式取人
-            if (custom.UserIds.Count > 0)
-            {
-                return await GetCustomUserAppointments(custom.UserIds, reviewMode, withAgent);
-            }
-
-            // 解析器定位到「部门 + 职级」角色，复用部门职级指派的取人逻辑
-            return await GetDeptUserReviewUserCore(custom.DepartmentId, custom.PositionId, reviewMode, withAgent);
+            var target = await CustomResolver.ResolveGuidanceAsync(_personResolver, formId, guidance, reviewMode);
+            return await QueryTargetAppointments(target, reviewMode, withAgent: true);
         }
 
         /// <summary>
         /// 查询点名人员的优先身份；不校验审批权限，无人时跳过
         /// </summary>
-        private async Task<List<UserAppointment>> GetCustomUserAppointments(List<long> userIds, string reviewMode, bool withAgent)
+        private async Task<List<UserAppointment>> GetNamedUserAppointments(List<long> userIds, bool pickOne, bool withAgent)
         {
             var result = new List<UserAppointment>();
 
@@ -985,7 +911,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 result.AddRange(appointments);
             }
 
-            if (reviewMode == ReviewMode.Review.ToEnumString() && result.Count > 1)
+            if (pickOne && result.Count > 1)
             {
                 // 稳定排序：同优先级保留配置顺序
                 return result.OrderBy(user => ReviewUserSql.AppointmentPriority(user.AppointmentType))
@@ -1095,7 +1021,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                         ApplicantSort = applicant.SortOrder,
                         ConfiguredSort = configured.SortOrder
                     }).FirstAsync();
-                if (ranks != null && ranks.ApplicantSort <= ranks.ConfiguredSort) return true;
+                if (ranks != null && OrgResolver.ShouldSkip(ranks.ApplicantSort, ranks.ConfiguredSort)) return true;
             }
 
             return hasReviewers.HasValue

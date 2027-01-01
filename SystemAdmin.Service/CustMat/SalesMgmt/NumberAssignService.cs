@@ -214,7 +214,7 @@ namespace SystemAdmin.Service.CustMat.SalesMgmt
                     { "UserName", _localization.ReturnMsg($"{_thisExcel}UserName") },
                 };
 
-                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, false, columnConfigs);
+                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, columnConfigs);
                 package.Workbook.CalcMode = ExcelCalcMode.Manual;
 
                 return package.GetAsByteArray();

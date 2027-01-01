@@ -21,10 +21,10 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         private readonly FormPermissionChecker _formChecker;
         private readonly LocalizationService _localization;
         private readonly SqlSugarScope _db;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public VoidedFormService(CurrentUser loginuser, ILogger<VoidedFormService> logger, VoidedFormRepository voidedFormRepo, FormPermissionChecker formChecker, LocalizationService localization, SqlSugarScope db, MinioService minioService)
+        public VoidedFormService(CurrentUser loginuser, ILogger<VoidedFormService> logger, VoidedFormRepository voidedFormRepo, FormPermissionChecker formChecker, LocalizationService localization, SqlSugarScope db, IFileStorage minioService)
         {
             _loginuser = loginuser;
             _logger = logger;

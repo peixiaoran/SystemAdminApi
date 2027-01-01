@@ -16,13 +16,13 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemBasicData
     public class PersonalInfoService
     {
         private readonly CurrentUser _loginuser;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly SqlSugarScope _db;
         private readonly PersonalInfoRepository _personalInfoRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "SystemBasicMgmt.SystemBasicData.Personal";
 
-        public PersonalInfoService(CurrentUser loginuser, MinioService minioService, SqlSugarScope db, PersonalInfoRepository personalInfoRepo, LocalizationService localization)
+        public PersonalInfoService(CurrentUser loginuser, IFileStorage minioService, SqlSugarScope db, PersonalInfoRepository personalInfoRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _minioService = minioService;

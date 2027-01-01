@@ -16,19 +16,19 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
     /// <summary>
     /// 表单流程
     /// </summary>
-    public class FormReviewFlow
+    public class FormReviewFlow : IFormReviewFlow
     {
         private readonly CurrentUser _loginuser;
         private readonly SqlSugarScope _db;
         private readonly Language _lang;
-        private readonly WorkflowCustomResolver _personResolver;
+        private readonly ReviewUserResolverRegistry _resolvers;
 
-        public FormReviewFlow(CurrentUser loginuser, SqlSugarScope db, Language lang, WorkflowCustomResolver personResolver)
+        public FormReviewFlow(CurrentUser loginuser, SqlSugarScope db, Language lang, ReviewUserResolverRegistry resolvers)
         {
             _loginuser = loginuser;
             _db = db;
             _lang = lang;
-            _personResolver = personResolver;
+            _resolvers = resolvers;
         }
 
         private ReviewUserProjection Projection => ReviewUserProjection.Named(_lang.Locale == "zh-CN");
@@ -411,118 +411,43 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             request.SkipWhenEmpty = true;
             request.IsReview = stepInfo.ReviewMode == ReviewMode.Review.ToEnumString();
 
-            if (stepInfo.Assignment == Assignment.Org.ToEnumString())
+            var target = await _resolvers.ResolveAsync(formDetail, stepInfo, context);
+            switch (target)
             {
-                if (!context.OrgConfigMap.TryGetValue(stepInfo.StepId, out var orgInfo))
-                {
-                    return request;
-                }
+                case ReviewTarget.Org org:
+                    request.PositionSort = context.PositionSort(org.PositionId);
+                    if (OrgResolver.ShouldSkip(formDetail.PositionSort, request.PositionSort))
+                    {
+                        stepReview.Skip = 1;
+                        break;
+                    }
+                    request.Filter = ReviewUserFilter.Org;
+                    request.DeptLevelSort = context.DeptLevelSort(org.DepartmentLevelId);
+                    request.DowngradeFromApplicant = true;
+                    break;
 
-                int deptLevelSort = context.DeptLevelSort(orgInfo.DeptLeaveId);
-                int positionSort = context.PositionSort(orgInfo.PositionId);
+                case ReviewTarget.Department dept:
+                    request.Filter = ReviewUserFilter.Dept;
+                    request.DepartmentId = dept.DepartmentId;
+                    request.PositionSort = context.PositionSort(dept.PositionId);
+                    request.DeptLevelSort = context.DeptLevelSort(dept.DepartmentLevelId.GetValueOrDefault());
+                    break;
 
-                if (formDetail.PositionSort <= positionSort)
-                {
-                    stepReview.Skip = 1;
-                    return request;
-                }
+                case ReviewTarget.Function function:
+                    request.AllowDowngrade = false;
+                    request.DepartmentCandidates = function.Departments;
+                    request.PositionSort = context.PositionSort(function.PositionId);
+                    break;
 
-                request.Filter = ReviewUserFilter.Org;
-                request.DeptLevelSort = deptLevelSort;
-                request.PositionSort = positionSort;
-                request.DowngradeFromApplicant = true;
-                return request;
-            }
-
-            if (stepInfo.Assignment == Assignment.OrgFunction.ToEnumString())
-            {
-                request.AllowDowngrade = false;
-                if (context.OrgFunctionConfigMap.TryGetValue(stepInfo.StepId, out var config)
-                    && context.OrgFunctionDepartments.TryGetValue(stepInfo.StepId, out var departments))
-                {
-                    request.DepartmentCandidates = departments;
-                    request.PositionSort = context.PositionSort(config.PositionId);
-                }
-                return request;
-            }
-
-            if (stepInfo.Assignment == Assignment.DeptUser.ToEnumString())
-            {
-                if (!context.DeptUserConfigMap.TryGetValue(stepInfo.StepId, out var deptUserInfo)
-                    || !context.DeptMap.TryGetValue(deptUserInfo.DepartmentId, out var targetDept))
-                {
-                    return request;
-                }
-
-                request.Filter = ReviewUserFilter.Dept;
-                request.DepartmentId = deptUserInfo.DepartmentId;
-                request.PositionSort = context.PositionSort(deptUserInfo.PositionId);
-                request.DeptLevelSort = context.DeptLevelSort(targetDept.DepartmentLevelId);
-                return request;
-            }
-
-            if (stepInfo.Assignment == Assignment.AssignedUser.ToEnumString())
-            {
-                request.IsAssignedUser = true;
-                request.IsReview = true; // 每名指定人员只取一个优先身份
-                request.RequireReviewAuth = false;
-                request.AllowDowngrade = false; // 下面按缺失人员分别降级
-                request.Filter = ReviewUserFilter.User;
-                if (context.UserConfigMap.TryGetValue(stepInfo.StepId, out var configs))
-                    request.UserIds.AddRange(configs.Select(config => config.UserId).Distinct());
-                return request;
-            }
-
-            if (stepInfo.Assignment == Assignment.Custom.ToEnumString())
-            {
-                if (!context.CustomConfigMap.TryGetValue(stepInfo.StepId, out var customInfo))
-                {
-                    stepReview.Skip = 1;
-                    return request;
-                }
-
-                // 解析器定位到「部门 + 职级」角色，复用部门职级指派的取人方式
-                var custom = await _personResolver.Resolve(customInfo.Guidance, formDetail.FormId);
-                if (custom == null)
-                {
-                    stepReview.Skip = 1;
-                    return request;
-                }
-
-                // 解析器点名人员：每人取最高优先级身份，单审取一人；不降级、不校验权限
-                if (custom.UserIds.Count > 0)
-                {
-                    request.PickOneAcrossUsers = request.IsReview;
+                case ReviewTarget.Users users:
+                    request.IsAssignedUser = users.FallbackPerUser;
+                    request.PickOneAcrossUsers = users.PickOne;
                     request.IsReview = true;
                     request.AllowDowngrade = false;
                     request.RequireReviewAuth = false;
                     request.Filter = ReviewUserFilter.User;
-                    request.UserIds.AddRange(custom.UserIds);
-                    return request;
-                }
-
-                request.Filter = ReviewUserFilter.Dept;
-                request.DepartmentId = custom.DepartmentId;
-                request.PositionSort = context.PositionSort(custom.PositionId);
-                request.DeptLevelSort = context.DeptLevelSort(custom.DepartmentLevelId);
-                return request;
-            }
-
-            if (stepInfo.Assignment == Assignment.AddReview.ToEnumString())
-            {
-                if (!context.AddReviewConfigMap.TryGetValue(stepInfo.StepId, out var addReviewInfo))
-                {
-                    stepReview.Skip = 1;
-                    return request;
-                }
-
-                // 加审为点名指派：查不到即略过、不降级、不校验审批权限
-                request.AllowDowngrade = false;
-                request.IsReview = true;
-                request.RequireReviewAuth = false;
-                request.Filter = ReviewUserFilter.User;
-                request.UserIds.AddRange(context.AddReviewUserIds(addReviewInfo.SortOrder));
-                return request;
+                    request.UserIds.AddRange(users.Ids);
+                    break;
             }
 
             return request;

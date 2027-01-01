@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="SiteUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="DepartmentUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="LeaveTypeUnset" xml:space="preserve"><value>未设置</value></data>
+  <data name="MonthName" xml:space="preserve"><value>{0}月</value></data>
+  <data name="SummaryApprovedForms" xml:space="preserve"><value>已批准请假单数</value></data>
+  <data name="SummaryTotalLeaveHours" xml:space="preserve"><value>请假总时数</value></data>
+  <data name="SummaryLeaveUsers" xml:space="preserve"><value>请假人数</value></data>
+  <data name="SummaryTotalRender" xml:space="preserve"><value>给予总时数</value></data>
+  <data name="SummaryTotalUsed" xml:space="preserve"><value>已用总时数</value></data>
+  <data name="SummaryUsageRate" xml:space="preserve"><value>总体使用率</value></data>
+  <data name="ExcelSummaryTitle" xml:space="preserve"><value>请假统计汇总</value></data>
+  <data name="ExcelSummaryHeaders" xml:space="preserve"><value>指标|数值</value></data>
+  <data name="DimensionLeaveType" xml:space="preserve"><value>假别统计</value></data>
+  <data name="DimensionDepartment" xml:space="preserve"><value>部门统计</value></data>
+  <data name="DimensionMonth" xml:space="preserve"><value>月度统计</value></data>
+  <data name="ExcelLeaveTypeHeaders" xml:space="preserve"><value>假别|请假单数|请假时数|给予时数|已用时数|使用率</value></data>
+  <data name="ExcelDepartmentHeaders" xml:space="preserve"><value>部门|请假单数|请假时数|给予时数|已用时数|使用率</value></data>
+  <data name="ExcelMonthHeaders" xml:space="preserve"><value>月份|请假单数|请假时数</value></data>
+</root>

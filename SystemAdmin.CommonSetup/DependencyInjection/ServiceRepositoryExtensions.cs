@@ -30,7 +30,12 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
                             && !Attribute.IsDefined(t, typeof(CompilerGeneratedAttribute)));
 
             foreach (var type in types)
+            {
                 services.AddScoped(type);
+                // 同一请求内，接口和具体类共用实例。
+                foreach (var contract in type.GetInterfaces().Where(i => i.Assembly == type.Assembly && i.IsPublic))
+                    services.AddScoped(contract, provider => provider.GetRequiredService(type));
+            }
         }
     }
 }

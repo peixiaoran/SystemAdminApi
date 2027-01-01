@@ -5,7 +5,7 @@ namespace SystemAdmin.CommonSetup.Security
     /// <summary>
     /// 邮件待发送队列：只写入 EmailOutbox 表，发送由独立的邮件服务完成
     /// </summary>
-    public class EmailQueue
+    public class EmailQueue : IEmailQueue
     {
         private readonly SqlSugarScope _db;
 

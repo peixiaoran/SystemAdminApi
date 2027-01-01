@@ -7,7 +7,7 @@ namespace SystemAdmin.CommonSetup.Security
     /// <summary>
     /// Minio 对象存储
     /// </summary>
-    public class MinioService
+    public class MinioService : IFileStorage
     {
         private readonly IMinioClient _client;
         private readonly MinioSettings _settings;

@@ -144,7 +144,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
 
                 foreach (var (year, hours) in leaveHoursByYear)
                 {
-                    var leaveAnnual = await _db.Queryable<UserLeaveBalanceEntity>()
+                    var leaveAnnual = await _db.Queryable<LeaveBalanceEntity>()
                                                .FirstAsync(annual => annual.UserId == formInstance.ApplicantUserId && annual.Year == year && annual.LeaveType == leaveRequest.LeaveType);
 
                     if (leaveAnnual == null)
@@ -158,8 +158,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                     }
 
                     // 条件扣减：余额充足才扣，防止并发覆盖和超扣
-                    updateBlance = await _db.Updateable<UserLeaveBalanceEntity>()
-                                            .SetColumns(annual => new UserLeaveBalanceEntity
+                    updateBlance = await _db.Updateable<LeaveBalanceEntity>()
+                                            .SetColumns(annual => new LeaveBalanceEntity
                                             {
                                                 RemainingHours = annual.RemainingHours - hours,
                                                 ModifiedBy = formInstance.CreatedBy,
@@ -265,7 +265,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
                 return Result<bool>.Failure(_localization.ReturnMsg("FormBusiness.Forms.LeaveBusy"), ResultStatus.Conflict);
             }
 
-            var leaveAnnual = await _db.Queryable<UserLeaveBalanceEntity>()
+            var leaveAnnual = await _db.Queryable<LeaveBalanceEntity>()
                                        .FirstAsync(annual => annual.UserId == formInstance.ApplicantUserId && annual.Year == year && annual.LeaveType == leaveType);
 
             if (leaveAnnual == null)
@@ -279,8 +279,8 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
             }
 
             // 加回，不超过给予时数
-            var updateBalance = await _db.Updateable<UserLeaveBalanceEntity>()
-                                         .SetColumns(annual => new UserLeaveBalanceEntity
+            var updateBalance = await _db.Updateable<LeaveBalanceEntity>()
+                                         .SetColumns(annual => new LeaveBalanceEntity
                                          {
                                              RemainingHours = SqlFunc.IIF(annual.RemainingHours + hours > annual.RenderHours, annual.RenderHours, annual.RemainingHours + hours),
                                              ModifiedBy = formInstance.CreatedBy,

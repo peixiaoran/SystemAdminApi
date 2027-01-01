@@ -183,7 +183,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
                 var headers = _templateColumns.ToDictionary(c => c.Key, c => _localization.ReturnMsg($"{_thisExcel}{c.Key}"));
                 var columnConfigs = _templateColumns.ToDictionary(c => c.Key, c => ExcelColumnConfig.Text);
 
-                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, true, columnConfigs);
+                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, columnConfigs);
                 package.Workbook.CalcMode = ExcelCalcMode.Manual;
 
                 return package.GetAsByteArray();
@@ -217,7 +217,7 @@ namespace SystemAdmin.Service.CustMat.CustMatBasicInfo
                     columnConfigs[col.Key] = ExcelColumnConfig.Text;
                 }
 
-                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, false, columnConfigs);
+                ExcelStyleHelper.ApplyStandardStyle(ws, dt, headers, columnConfigs);
                 package.Workbook.CalcMode = ExcelCalcMode.Manual;
 
                 return Task.FromResult(package.GetAsByteArray());

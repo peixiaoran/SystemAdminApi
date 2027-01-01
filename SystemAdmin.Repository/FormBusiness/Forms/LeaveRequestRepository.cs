@@ -139,9 +139,9 @@ namespace SystemAdmin.Repository.FormBusiness.Forms
         /// <summary>
         /// 查询假期基础余额
         /// </summary>
-        public async Task<List<UserLeaveBalanceEntity>> GetApplicantLeaveBalances(long formId, List<int> yearList)
+        public async Task<List<LeaveBalanceEntity>> GetApplicantLeaveBalances(long formId, List<int> yearList)
         {
-            var balanceList = await _db.Queryable<UserLeaveBalanceEntity>()
+            var balanceList = await _db.Queryable<LeaveBalanceEntity>()
                                        .With(SqlWith.NoLock)
                                        .InnerJoin<FormInstanceEntity>((balance, instance) => balance.UserId == instance.ApplicantUserId)
                                        .Where((balance, instance) => instance.FormId == formId)

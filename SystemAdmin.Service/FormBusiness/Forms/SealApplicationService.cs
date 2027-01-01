@@ -27,7 +27,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private readonly FormManager _formmanger;
         private readonly LocalizationService _localization;
         private readonly FileUploadOptions _attachmentUpload;
-        private readonly MinioService _minioService;
+        private readonly IFileStorage _minioService;
         private readonly string _form = "FormBusiness.Forms.";
 
         // 法务编号/作废单号：英数字、短横线、空格；供应商代码/保证：英数字与中文；采购单号：再加上空格与短横线
@@ -35,7 +35,7 @@ namespace SystemAdmin.Service.FormBusiness.Forms
         private const string REGEX_CODE_WITH_CHINESE = @"^[A-Za-z0-9\u4e00-\u9fa5]+$";
         private const string REGEX_PO_NO = @"^[A-Za-z0-9\u4e00-\u9fa5\s-]+$";
 
-        public SealApplicationService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, SealApplicationRepository sealApplication, FormManager formmanger, LocalizationService localization, IOptions<FileUploadOptions> attachmentUpload, MinioService minioService)
+        public SealApplicationService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formchecker, SealApplicationRepository sealApplication, FormManager formmanger, LocalizationService localization, IOptions<FileUploadOptions> attachmentUpload, IFileStorage minioService)
         {
             _loginuser = loginuser;
             _db = db;

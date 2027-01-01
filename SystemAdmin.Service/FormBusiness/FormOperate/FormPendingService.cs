@@ -17,12 +17,12 @@ namespace SystemAdmin.Service.FormBusiness.FormOperate
         private readonly CurrentUser _loginuser;
         private readonly SqlSugarScope _db;
         private readonly FormPermissionChecker _formChecker;
-        private readonly FormReviewAction _formReviewAction;
+        private readonly IFormReviewAction _formReviewAction;
         private readonly FormPendingRepository _formPendingRepo;
         private readonly LocalizationService _localization;
         private readonly string _this = "FormBusiness.FormOperate.FormPending";
 
-        public FormPendingService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formChecker, FormReviewAction formReviewAction, FormPendingRepository formPendingRepo, LocalizationService localization)
+        public FormPendingService(CurrentUser loginuser, SqlSugarScope db, FormPermissionChecker formChecker, IFormReviewAction formReviewAction, FormPendingRepository formPendingRepo, LocalizationService localization)
         {
             _loginuser = loginuser;
             _db = db;

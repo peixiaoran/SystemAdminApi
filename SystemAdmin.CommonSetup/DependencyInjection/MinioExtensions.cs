@@ -32,7 +32,7 @@ namespace SystemAdmin.CommonSetup.DependencyInjection
                 return client.Build();
             });
 
-            services.AddSingleton<MinioService>();
+            services.AddSingleton<IFileStorage, MinioService>();
             return services;
         }
     }
