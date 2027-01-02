@@ -63,5 +63,17 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemMgmt
         [EndpointSummary("[角色信息] 修改角色模块菜单权限配置")]
         public Task<Result<int>> UpdateRolePermissionConfig([FromBody] RolePermissionUpsert upsert)
             => _roleService.UpdateRolePermissionConfig(upsert);
+
+        [HttpPost]
+        [Tags("系统基础管理-系统管理模块")]
+        [EndpointSummary("[角色信息] 查询角色表单核查权限配置")]
+        public Task<Result<List<RoleFormVerifyGroupDto>>> GetRoleFormVerifyConfig([FromBody] GetRoleFormVerifyConfig getConfig)
+            => _roleService.GetRoleFormVerifyConfig(getConfig);
+
+        [HttpPost]
+        [Tags("系统基础管理-系统管理模块")]
+        [EndpointSummary("[角色信息] 修改角色表单核查权限配置")]
+        public Task<Result<int>> UpdateRoleFormVerifyConfig([FromBody] RoleFormVerifyUpsert upsert)
+            => _roleService.UpdateRoleFormVerifyConfig(upsert);
     }
 }

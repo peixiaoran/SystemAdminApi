@@ -6,6 +6,8 @@ using SystemAdmin.Model.FormBusiness.FormOperate.Entity;
 using SystemAdmin.Model.FormBusiness.FormWorkflow.Entity;
 using SystemAdmin.Model.FormBusiness.Forms.PublicForm.Entity;
 using SystemAdmin.Model.FormBusiness.Workflow.FormReviewAction.Dto;
+using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
+using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.UserSettings.Entity;
 
 namespace SystemAdmin.Repository.FormBusiness.Workflow
@@ -33,9 +35,17 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// </summary>
         public Result<T> AccessDenied<T>(string permissionType)
         {
-            return permissionType == "Review"
-                ? Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanReview"), ResultStatus.FormReviewDenied)
-                : Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanView"), ResultStatus.FormViewDenied);
+            if (permissionType == "Review")
+            {
+                return Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanReview"), ResultStatus.FormReviewDenied);
+            }
+
+            if (permissionType == "Verification")
+            {
+                return Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanVerify"), ResultStatus.FormVerifyDenied);
+            }
+
+            return Result<T>.Failure(_localization.ReturnMsg("FormBusiness.Forms.NotCanView"), ResultStatus.FormViewDenied);
         }
 
         /// <summary>
@@ -45,7 +55,7 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         {
             if (permissionType == "Verification")
             {
-                return true;
+                return await CanVerify(formId);
             }
             else if (permissionType == "Review")
             {
@@ -92,6 +102,33 @@ namespace SystemAdmin.Repository.FormBusiness.Workflow
         /// 验证是否可以审批
         /// </summary>
         public Task<bool> CanReview(long formId) => HasSelfPending(formId, null);
+
+        /// <summary>
+        /// 验证登录用户角色是否配置了该表单类别的核查权限
+        /// </summary>
+        private async Task<bool> CanVerify(long formId)
+        {
+            var instance = await _db.Queryable<FormInstanceEntity>()
+                                    .With(SqlWith.NoLock)
+                                    .Where(instance => instance.FormId == formId)
+                                    .Select(instance => new { instance.FormTypeId })
+                                    .FirstAsync();
+
+            // 单据不存在时交由业务层返回不可用提示
+            if (instance == null)
+            {
+                return true;
+            }
+
+            long targetFormTypeId = instance.FormTypeId;
+            long loginUserId = _loginuser.UserId;
+
+            return await _db.Queryable<UserRoleEntity>()
+                            .With(SqlWith.NoLock)
+                            .InnerJoin<RoleFormVerifyEntity>((userrole, roleformverify) => userrole.RoleId == roleformverify.RoleId && roleformverify.FormTypeId == targetFormTypeId)
+                            .Where((userrole, roleformverify) => userrole.UserId == loginUserId)
+                            .AnyAsync();
+        }
 
         /// <summary>
         /// 锁定单据后校验页面步骤是否仍可操作

@@ -159,6 +159,9 @@
   <data name="NotCanView" xml:space="preserve">
     <value>您无权限查看此表单</value>
   </data>
+  <data name="NotCanVerify" xml:space="preserve">
+    <value>您无权限核查此表单</value>
+  </data>
   <data name="LeaveBalanceNotEnough" xml:space="preserve">
     <value>{0} 年度「{1}」假期余额不足，本次申请 {2} 小时，剩余可用 {3} 小时</value>
   </data>

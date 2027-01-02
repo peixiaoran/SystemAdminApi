@@ -74,6 +74,8 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
                     int delRoleModuleCount = await _roleRepo.DeleteRoleModule(long.Parse(roleId));
                     // 删除角色菜单绑定
                     int delRoleMenuCount = await _roleRepo.DeleteRoleMenu(long.Parse(roleId));
+                    // 删除角色表单核查权限绑定
+                    int delRoleFormVerifyCount = await _roleRepo.DeleteRoleFormVerify(long.Parse(roleId));
 
                     return new { delRoleCount };
                 });
@@ -197,6 +199,56 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemMgmt
             });
 
             return Result<int>.Ok(selectedModuleIds.Count, _localization.ReturnMsg($"{_this}RolePermissionUpdateSuccess"));
+        }
+
+        /// <summary>
+        /// 查询角色表单核查权限配置
+        /// </summary>
+        public async Task<Result<List<RoleFormVerifyGroupDto>>> GetRoleFormVerifyConfig(GetRoleFormVerifyConfig getConfig)
+        {
+            var list = await _roleRepo.GetRoleFormVerifyConfig(long.Parse(getConfig.RoleId));
+            return Result<List<RoleFormVerifyGroupDto>>.Ok(list, "");
+        }
+
+        /// <summary>
+        /// 修改角色表单核查权限配置
+        /// </summary>
+        public async Task<Result<int>> UpdateRoleFormVerifyConfig(RoleFormVerifyUpsert upsert)
+        {
+            var roleId = long.Parse(upsert.RoleId);
+            var requestedFormTypeIds = upsert.SelectedFormTypeIds
+                                             .Where(formTypeId => long.TryParse(formTypeId, out _))
+                                             .Select(long.Parse)
+                                             .Distinct()
+                                             .ToList();
+
+            // 只保留实际存在的表单类别，避免写入无效绑定
+            var allowedFormTypeIds = (await _roleRepo.GetFormTypeIds(requestedFormTypeIds)).ToHashSet();
+            var selectedFormTypeIds = requestedFormTypeIds
+                                      .Where(allowedFormTypeIds.Contains)
+                                      .ToList();
+
+            var userId = _loginuser.UserId;
+            var now = DateTime.Now;
+
+            await _db.ExecuteInTranAsync(async () =>
+            {
+                await _roleRepo.DeleteRoleFormVerify(roleId);
+
+                var roleFormVerifyList = selectedFormTypeIds
+                    .Select(formTypeId => new RoleFormVerifyEntity
+                    {
+                        RoleId = roleId,
+                        FormTypeId = formTypeId,
+                        CreatedBy = userId,
+                        CreatedDate = now,
+                        ModifiedBy = userId,
+                        ModifiedDate = now
+                    }).ToList();
+                await _roleRepo.InsertRoleFormVerify(roleFormVerifyList);
+            });
+
+            return Result<int>.Ok(selectedFormTypeIds.Count, _localization.ReturnMsg($"{_this}FormVerifyUpdateSuccess"));
         }
     }
 }

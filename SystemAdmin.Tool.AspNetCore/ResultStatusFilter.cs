@@ -40,12 +40,13 @@ public sealed class ResultStatusFilter : IAlwaysRunResultFilter
         ResultStatus.Unauthorized => StatusCodes.Status401Unauthorized,
         ResultStatus.Forbidden => StatusCodes.Status403Forbidden,
         ResultStatus.TooFrequent => StatusCodes.Status429TooManyRequests,
-        // 550–552、554–555 为项目自定义业务状态。
+        // 550–552、554–556 为项目自定义业务状态。
         ResultStatus.BusinessFailure => 550,
         ResultStatus.Conflict => 551,
         ResultStatus.AccountLocked => 552,
         ResultStatus.FormViewDenied => 554,
         ResultStatus.FormReviewDenied => 555,
+        ResultStatus.FormVerifyDenied => 556,
         _ => StatusCodes.Status500InternalServerError
     };
 }

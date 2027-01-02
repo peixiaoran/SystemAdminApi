@@ -1,6 +1,7 @@
 ﻿using Mapster;
 using SqlSugar;
 using SystemAdmin.CommonSetup.Security;
+using SystemAdmin.Model.FormBusiness.FormBasicInfo.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemBasicData.Entity;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Dto;
 using SystemAdmin.Model.SystemBasicMgmt.SystemMgmt.Entity;
@@ -208,6 +209,82 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemMgmt
                             .Where(menu => moduleIds.Contains(menu.ModuleId))
                             .Select(menu => menu.MenuId)
                             .ToListAsync();
+        }
+
+        /// <summary>
+        /// 删除角色表单核查权限绑定
+        /// </summary>
+        public async Task<int> DeleteRoleFormVerify(long roleId)
+        {
+            return await _db.Deleteable<RoleFormVerifyEntity>()
+                            .Where(roleformverify => roleformverify.RoleId == roleId)
+                            .ExecuteCommandAsync();
+        }
+
+        /// <summary>
+        /// 查询角色表单核查权限配置
+        /// </summary>
+        public async Task<List<RoleFormVerifyGroupDto>> GetRoleFormVerifyConfig(long roleId)
+        {
+            var formGroups = await _db.Queryable<FormGroupEntity>()
+                                      .With(SqlWith.NoLock)
+                                      .OrderBy(formgroup => formgroup.SortOrder)
+                                      .Select(formgroup => new RoleFormVerifyGroupDto
+                                      {
+                                          FormGroupId = formgroup.FormGroupId,
+                                          FormGroupName = _lang.Locale == "zh-CN"
+                                                          ? formgroup.FormGroupNameCn
+                                                          : formgroup.FormGroupNameEn
+                                      }).ToListAsync();
+
+            var formTypes = await _db.Queryable<FormTypeEntity>()
+                                     .With(SqlWith.NoLock)
+                                     .LeftJoin<RoleFormVerifyEntity>((formtype, roleformverify) => formtype.FormTypeId == roleformverify.FormTypeId && roleformverify.RoleId == roleId)
+                                     .OrderBy((formtype, roleformverify) => formtype.SortOrder)
+                                     .Select((formtype, roleformverify) => new RoleFormVerifyTypeDto
+                                     {
+                                         FormGroupId = formtype.FormGroupId,
+                                         FormTypeId = formtype.FormTypeId,
+                                         FormTypeName = _lang.Locale == "zh-CN"
+                                                        ? formtype.FormTypeNameCn
+                                                        : formtype.FormTypeNameEn,
+                                         IsChecked = SqlFunc.IsNull(roleformverify.RoleId, 0) > 0
+                                     }).ToListAsync();
+
+            var typeGroups = formTypes.GroupBy(formtype => formtype.FormGroupId)
+                                      .ToDictionary(group => group.Key, group => group.ToList());
+
+            return formGroups.Where(formgroup => typeGroups.ContainsKey(formgroup.FormGroupId))
+                             .Select(formgroup =>
+                             {
+                                 formgroup.FormTypeChildren = typeGroups[formgroup.FormGroupId];
+                                 return formgroup;
+                             })
+                             .ToList();
+        }
+
+        /// <summary>
+        /// 查询指定表单类别Ids中存在的类别
+        /// </summary>
+        public async Task<List<long>> GetFormTypeIds(List<long> formTypeIds)
+        {
+            if (formTypeIds.Count == 0) return new List<long>();
+
+            return await _db.Queryable<FormTypeEntity>()
+                            .With(SqlWith.NoLock)
+                            .Where(formtype => formTypeIds.Contains(formtype.FormTypeId))
+                            .Select(formtype => formtype.FormTypeId)
+                            .ToListAsync();
+        }
+
+        /// <summary>
+        /// 新增角色表单核查权限绑定
+        /// </summary>
+        public async Task<int> InsertRoleFormVerify(List<RoleFormVerifyEntity> entityList)
+        {
+            if (entityList.Count == 0) return 0;
+
+            return await _db.Insertable(entityList).ExecuteCommandAsync();
         }
 
         /// <summary>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ExcelLeaveSheetName" xml:space="preserve"><value>请假明细</value></data>
+  <data name="ExcelLeaveHeaders" xml:space="preserve"><value>单号|工号|姓名|部门|假别|开始时间|结束时间|请假时数|请假事由|申请日期|表单状态</value></data>
+  <data name="ExcelLeaveCancelSheetName" xml:space="preserve"><value>销假明细</value></data>
+  <data name="ExcelLeaveCancelHeaders" xml:space="preserve"><value>单号|原请假单号|工号|姓名|部门|开始时间|结束时间|销假时数|申请日期|表单状态</value></data>
+  <data name="ExcelTripSheetName" xml:space="preserve"><value>出差明细</value></data>
+  <data name="ExcelTripHeaders" xml:space="preserve"><value>单号|工号|姓名|部门|出发厂区|目的厂区|出差事由|开始日期|结束日期|出差天数|申请日期|表单状态</value></data>
+</root>

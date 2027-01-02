@@ -12,7 +12,8 @@ public enum ResultStatus
     AccountLocked,
     TooFrequent,
     FormViewDenied,
-    FormReviewDenied
+    FormReviewDenied,
+    FormVerifyDenied
 }
 
 /// <summary>

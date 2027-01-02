@@ -159,6 +159,9 @@
   <data name="NotCanView" xml:space="preserve">
     <value>You do not have permission to view this form</value>
   </data>
+  <data name="NotCanVerify" xml:space="preserve">
+    <value>You do not have permission to verify this form</value>
+  </data>
   <data name="LeaveBalanceNotEnough" xml:space="preserve">
     <value>Insufficient {1} leave balance for {0}. Requested {2} hour(s), only {3} hour(s) available</value>
   </data>
