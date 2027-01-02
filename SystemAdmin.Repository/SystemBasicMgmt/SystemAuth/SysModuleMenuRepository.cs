@@ -46,6 +46,38 @@ namespace SystemAdmin.Repository.SystemBasicMgmt.SystemAuth
         }
 
         /// <summary>
+        /// 查询用户可访问的模块路径
+        /// </summary>
+        public async Task<List<string>> GetModulePathList(long loginUserId)
+        {
+            return await _db.Queryable<SysUserInfoEntity>()
+                            .With(SqlWith.NoLock)
+                            .InnerJoin<SysUserRoleEntity>((user, userrole) => user.UserId == userrole.UserId)
+                            .InnerJoin<SysRoleInfoEntity>((user, userrole, role) => userrole.RoleId == role.RoleId)
+                            .InnerJoin<SysRoleModuleEntity>((user, userrole, role, rolemodule) => role.RoleId == rolemodule.RoleId)
+                            .InnerJoin<SysModuleInfoEntity>((user, userrole, role, rolemodule, module) => rolemodule.ModuleId == module.ModuleId)
+                            .Where((user, userrole, role, rolemodule, module) => user.UserId == loginUserId)
+                            .Select((user, userrole, role, rolemodule, module) => module.Path)
+                            .Distinct()
+                            .ToListAsync();
+        }
+
+        /// <summary>
+        /// 查询用户可访问的菜单路径
+        /// </summary>
+        public async Task<List<string>> GetMenuPathList(long loginUserId)
+        {
+            return await _db.Queryable<SysMenuInfoEntity>()
+                            .With(SqlWith.NoLock)
+                            .InnerJoin<SysRoleMenuEntity>((menu, rolemenu) => menu.MenuId == rolemenu.MenuId)
+                            .InnerJoin<SysUserRoleEntity>((menu, rolemenu, userrole) => rolemenu.RoleId == userrole.RoleId)
+                            .Where((menu, rolemenu, userrole) => userrole.UserId == loginUserId)
+                            .Select((menu, rolemenu, userrole) => menu.Path)
+                            .Distinct()
+                            .ToListAsync();
+        }
+
+        /// <summary>
         /// 查询菜单树
         /// </summary>
         public async Task<List<SysMenuInfoDto>> GetMenuTreeList(long moduleId, long userId)

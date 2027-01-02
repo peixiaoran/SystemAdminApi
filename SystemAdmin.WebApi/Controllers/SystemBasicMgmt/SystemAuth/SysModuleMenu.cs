@@ -27,6 +27,12 @@ namespace SystemAdmin.WebApi.Controllers.SystemBasicMgmt.SystemAuth
 
         [HttpPost]
         [Tags("系统基础管理-Auth")]
+        [EndpointSummary("[模块菜单] 查询当前用户可访问的路由路径")]
+        public Task<Result<List<string>>> GetUserRoutePathList()
+            => _sysModuleMenuService.GetUserRoutePathList();
+
+        [HttpPost]
+        [Tags("系统基础管理-Auth")]
         [EndpointSummary("[模块菜单] 查询菜单树")]
         public Task<Result<List<SysMenuInfoDto>>> GetMenuTreeList([FromForm] string moduleId)
             => _sysModuleMenuService.GetMenuTreeList(moduleId);

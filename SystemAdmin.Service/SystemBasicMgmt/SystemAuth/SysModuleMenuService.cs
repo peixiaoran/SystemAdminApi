@@ -28,6 +28,20 @@ namespace SystemAdmin.Service.SystemBasicMgmt.SystemAuth
         }
 
         /// <summary>
+        /// 查询当前用户可访问的路由路径（模块路径 + 菜单路径）
+        /// </summary>
+        public async Task<Result<List<string>>> GetUserRoutePathList()
+        {
+            var modulePathList = await _sysModuleMenuRepo.GetModulePathList(_loginuser.UserId);
+            var menuPathList = await _sysModuleMenuRepo.GetMenuPathList(_loginuser.UserId);
+            var pathList = modulePathList.Concat(menuPathList)
+                                         .Where(path => !string.IsNullOrWhiteSpace(path))
+                                         .Distinct()
+                                         .ToList();
+            return Result<List<string>>.Ok(pathList, "");
+        }
+
+        /// <summary>
         /// 查询菜单树
         /// </summary>
         public async Task<Result<List<SysMenuInfoDto>>> GetMenuTreeList(string moduleId)
